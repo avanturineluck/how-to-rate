@@ -523,9 +523,9 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
                        for level, name, key in rows if level <= 3 or chapter == cases)
         hero = visual_atlas.cali_mascot(chapter.pose, chapter.tips)
         if slug in plates:
-            hero += visual_atlas.hero_plate(slug, plates[slug])
+            hero += f'<div class="hero">{visual_atlas.hero_plate(slug, plates[slug])}</div>'
         strip = "".join(f"<li>{prompt}</li>" for prompt in PROMPTS[index].split(" / "))
-        hero = f'<div class="hero">{hero}</div><ol class="strip" aria-label="TL;DR">{strip}</ol>'
+        hero += f'<ol class="strip" aria-label="TL;DR">{strip}</ol>'
         intro = ""
         if chapter == home:
             first = groups[slug][0][0]
@@ -581,10 +581,11 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
     return files
 
 
-SITE_STYLE = """body.atlas{display:block;background:#fbf8f1;color:#182633;max-width:84rem;padding:0 4vw 3rem}
+SITE_STYLE = """body.atlas{display:block;background:#fbf8f1;color:#182633;max-width:98rem;padding:0 clamp(1rem,3vw,3rem) 12rem}
 .atlas main,.atlas nav{max-width:none}.atlas .chapter{width:100%;margin-block:0}
-.atlas .hero>*{min-width:0}.atlas :is(button,input){max-width:100%}
+.atlas :is(button,input){max-width:100%}
 .atlas button{color:#182633;background:#fffdf9;border:1px solid #0f5c6e}
+.atlas [data-playground]>p{max-width:68ch}
 .atlas [data-playground]{overflow:auto}.atlas figure figcaption{font:1rem/1.5 system-ui,sans-serif}
 .atlas .page-panel:focus{outline:none}.atlas>nav a{transition:background .16s,color .16s}
 .atlas .chapter>h1{font-size:clamp(2rem,4.4vw,3.8rem);margin-bottom:1rem}
@@ -597,16 +598,17 @@ background:#fbf8f1;border-bottom:2px solid #d9822b;padding:.6rem 0;gap:.25rem}
 .atlas>nav a:not([aria-current=page]):hover,.card:hover{background:#ffead6}
 .atlas [aria-current=page],.atlas button[aria-pressed=true]{background:#0f5c6e;color:white}
 .atlas :focus-visible{outline:3px solid #c85a32;outline-offset:3px}
-.atlas [id]{scroll-margin-top:8rem}.chapter{min-width:0;max-width:56rem;margin:auto}
-.chapter>p,.chapter>ul,.chapter>ol:not(.strip){max-width:68ch}
+html:has(body.cali-floating){scroll-padding-bottom:12rem}
+.atlas [id]{scroll-margin-top:8rem;scroll-margin-bottom:12rem}.chapter{min-width:0;max-width:78rem;margin:auto}
+.chapter>:is(p,ul,ol:not(.strip),blockquote){max-width:68ch}
 .atlas h1{letter-spacing:-.04em;line-height:1.08;text-wrap:balance}
 .atlas h2{border-color:#d9822b}.atlas h3,.subtitle{color:#0f5c6e}
 .page-panel>nav{position:static;font-size:.9rem;margin:1rem auto;border-left:3px solid #c85a32;padding-left:.8rem}
 .level-3,.level-4{margin-left:1rem}.level-4{font-size:.85em}
-.hero,.cards,.strip{display:grid;gap:1rem;align-items:center;margin:2rem 0}
-.hero{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.cards,.strip{display:grid;gap:1rem;align-items:center;margin:2rem 0}
+.hero{display:block;margin:1.6rem 0}
 .atlas figure{margin:1rem 0;overflow:auto}.atlas img{width:100%;height:auto;border-radius:1rem}
-.atlas svg{max-width:100%;height:auto}
+:where(.atlas) svg{max-width:100%;height:auto}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:stretch}
 .card,.strip,.atlas [data-playground]{padding:1.2rem;background:#fffdf9;border:1px solid #dbcdb8;
 border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-serif}
@@ -616,12 +618,15 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 [hidden],.hidden{display:none!important}.rejected circle{fill:none;stroke:#c85a32}
 .dominated{text-decoration:line-through}.future{opacity:.35}.highlight{stroke:#c85a32;stroke-width:4}
 [data-bar]{transition:y .3s,height .3s}.atlas button{cursor:pointer}
-@media(min-width:64rem){.page-panel{display:grid;grid-template-columns:16rem minmax(0,1fr);gap:3rem}
+@media(min-width:64rem){.page-panel{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.5rem}
 .page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem)}}
-@media(max-width:42rem){.hero,.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
+@media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
 @media(prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.atlas .page-panel[hidden],.atlas .page-panel{display:block!important;break-before:page}
 .atlas nav{display:none}.atlas table,.atlas figure,.atlas pre{overflow:visible}
+.atlas .cali,.atlas.cali-floating .cali{position:static;pointer-events:auto;flex-direction:row;flex-wrap:wrap;
+  max-width:none;margin:1rem 0;filter:none}
+.atlas .cali svg{filter:none}.atlas .cali button{display:none}
 .atlas .art-scroll,.atlas [data-playground]{overflow:visible}
 .atlas .art-scroll svg,.atlas [data-playground] svg{min-width:0}}"""
 

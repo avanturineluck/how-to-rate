@@ -125,6 +125,21 @@ class PublicationTests(unittest.TestCase):
         self.assertNotIn("unsafe-eval", html)
         return surface
 
+    def test_plate_dimensions(self) -> None:
+        plates = sorted((ROOT / "docs/assets").glob("*.webp"))
+        self.assertEqual(len(plates), 5)
+        for plate in plates:
+            with self.subTest(plate=plate.name), plate.open("rb") as stream:
+                header = stream.read(30)
+                self.assertEqual(len(header), 30)
+                self.assertEqual(header[:4], b"RIFF")
+                self.assertEqual(header[8:16], b"WEBPVP8 ")
+                self.assertEqual(header[20] & 1, 0)
+                self.assertEqual(header[23:26], bytes.fromhex("9d 01 2a"))
+                width = int.from_bytes(header[26:28], "little") & 0x3FFF
+                height = int.from_bytes(header[28:30], "little") & 0x3FFF
+                self.assertEqual((width, height), (1248, 832))
+
     def test_book(self) -> None:
         gate = importlib.import_module("scripts.gate")
         atlas = importlib.import_module("scripts.visual_atlas")
@@ -144,7 +159,12 @@ class PublicationTests(unittest.TestCase):
             gate.verify_tree(single, True)
             html = path.read_bytes().decode("utf-8-sig")
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
+        self.assertIn('width="1248" height="832"', html)
+        self.assertIn("position:fixed", html)
+        for token in ("infinite", "cali-floating", "cali-tucked", ":where(.atlas) svg", "scroll-margin-bottom:12rem"):
+            self.assertIn(token, html)
         surface = self.assert_policy(html)
+        self.assertEqual(len(surface.controls["data-cali-dock"]), 6)
         chapter_ids = {spec.filename: self.assert_policy(doc).ids for spec, doc in zip(atlas.PAGES, chapters, strict=True)}
         for doc, name in zip(chapters + [html], [*chapter_ids, ""], strict=True):
             for values in self.assert_policy(doc).anchors:

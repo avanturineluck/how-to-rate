@@ -165,7 +165,7 @@ def hero_plate(page_slug: str, src: str) -> str:
     alt, caption = _PLATES[page_slug]
     uid = "webp-" + page_slug
     return (visual_beacon("webp", uid, caption) +
-            f'<figure class="plate" id="{uid}"><img width="780" height="520" src="{escape(src)}" '
+            f'<figure class="plate" id="{uid}"><img width="1248" height="832" src="{escape(src)}" '
             f'alt="{escape(alt)}"><figcaption>{escape(caption)}</figcaption></figure>')
 
 
@@ -262,7 +262,9 @@ def cali_mascot(pose: str, tips: tuple[str, ...]) -> str:
     return (visual_beacon("mascot", uid, title) + f'<aside class="cali" id="{uid}">' +
             _svg(uid, title, "A curious cuttlefish with brass Vernier calipers. " + tips[0], drawing, 410, 220) +
             f'<div><button type="button" data-cali-tips="{escape(json.dumps(tips, ensure_ascii=False))}">'
-            f'Ask Cali</button><output aria-live="polite">{escape(tips[0])}</output></div></aside>')
+            'Ask Cali</button>'
+            '<button type="button" class="cali-dock" data-cali-dock="" aria-expanded="true">Tuck ▾</button>'
+            f'<output aria-live="polite">{escape(tips[0])}</output></div></aside>')
 
 
 def _trail(words: tuple[str, ...]) -> str:
@@ -595,27 +597,53 @@ VISUAL_STYLE: str = """
   background:#fbf8f1; color:#182633; border:1px solid #c79d58; border-radius:1rem;
   font-family:system-ui,sans-serif; overflow-wrap:anywhere; min-width:0;
 }
-.plate {max-width:52rem}
+.hero .plate {max-width:78rem;width:100%;margin:1.6rem 0}
+.atlas-figure {width:100%;max-width:78rem}
 .plate img,.atlas-art {display:block;width:100%;height:auto;margin:auto}
 .plate img {border-radius:.7rem}
 .atlas-art {fill:#182633;font:16px system-ui,sans-serif}
 .atlas-art text {font:16px system-ui,sans-serif;fill:#182633}
+[data-playground] {width:100%;max-width:78rem}
 .art-scroll,[data-playground] {overflow-x:auto}
-.art-scroll svg {min-width:43rem}
-[data-playground] svg {min-width:32rem;max-width:48rem}
-#play-budget svg {min-width:21rem;max-width:26rem}
+.art-scroll svg {min-width:48rem;width:100%}
+[data-playground] svg {min-width:34rem;max-width:72rem}
+#play-budget svg {min-width:24rem;max-width:38rem}
 [hidden].atlas-art,[data-playground] [hidden] {display:none!important}
 .atlas-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem;margin-block:1rem}
 .atlas-grid a,.dossier {display:block;padding:1rem;border-radius:.75rem;border:1px solid #0f5c6e;
   color:#0f5c6e;background:#fbf8f1;border-top:5px solid #d9822b}
 .atlas-grid a:hover {background:#d3f0e9}
 .comic figure {margin:0}
-.dossier svg {max-width:11rem}
+.atlas-grid.comic {grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:1.25rem}
+.dossier {padding:1.25rem}
+.dossier svg {width:100%;max-width:24rem;margin:.75rem auto}
 .dossier a {overflow-wrap:anywhere}
 .atlas-figure figcaption,.plate figcaption,.comic figcaption {padding-top:.75rem;line-height:1.55}
-.cali {display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+@media(min-width:42rem){.atlas-grid.comic{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cali {position:static;pointer-events:auto;display:flex;align-items:center;flex-direction:row;flex-wrap:wrap;
+  gap:1rem;max-width:none;margin:1.3rem auto;padding:clamp(.65rem,2vw,1.3rem);background:#fbf8f1;
+  border:1px solid #c79d58;border-radius:1rem}
 .cali svg {flex:0 1 22rem;max-width:26rem}
-.cali div {flex:1 1 12rem}
+.cali>div {flex:1 1 12rem;min-width:0}
+.cali button {display:none}
+.cali-floating .cali button {display:inline-block}
+.cali-floating .cali {position:fixed;right:clamp(.75rem,2.2vw,1.75rem);bottom:clamp(.75rem,2.2vw,1.5rem);z-index:30;
+  align-items:flex-end;flex-wrap:nowrap;flex-direction:row-reverse;gap:.75rem;max-width:min(31rem,calc(100vw - 1.5rem));
+  margin:0;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
+.cali-floating .cali svg {flex:0 0 clamp(9rem,14vw,13.5rem);width:clamp(9rem,14vw,13.5rem);max-width:13.5rem;
+  filter:drop-shadow(0 12px 18px #18263338);pointer-events:none}
+.cali-floating .cali>div {pointer-events:auto;flex:0 1 16rem;background:#fffdf9f5;border:2px solid #0f5c6e;
+  border-radius:1.1rem;padding:.75rem .9rem;box-shadow:0 10px 26px #18263329}
+.cali-floating.cali-tucked .cali output,.cali-floating.cali-tucked .cali [data-cali-tips] {display:none}
+.cali-floating.cali-tucked .cali svg {flex-basis:6rem;width:6rem;max-width:6rem}
+.cali-floating.cali-tucked .cali>div {padding:.35rem .5rem;flex:0 0 auto}
+.cali-floating .cali button:hover {background:#d3f0e9;color:#182633}
+@media(max-width:42rem) {
+  .cali-floating .cali svg {flex-basis:6.5rem;width:6.5rem}
+  .cali-floating .cali>div {padding:.4rem;font-size:.875rem}
+  .cali-floating .cali>div button {padding:.35rem .45rem;margin:.125rem}
+  .cali-floating .cali>div output {padding:.4rem}
+}
 .cali output,[data-result] {display:block;padding:.8rem;border-left:4px solid #c85a32;background:#fff0d6}
 .cali button,[data-playground] button {background:#0f5c6e;color:white;font:inherit;border:2px solid #0f5c6e;
   border-radius:2rem;padding:.5rem .85rem;margin:.25rem;cursor:pointer}
@@ -630,13 +658,16 @@ VISUAL_STYLE: str = """
 [data-point] {transition:transform .25s}
 :is(.cali,.atlas-grid,.dossier,[data-playground],.atlas-figure) :focus-visible {
   outline:3px solid #913817;outline-offset:3px}
-@keyframes cali-bob {50%{transform:translateY(4px)}}
-@keyframes cali-blink {48%,56%{transform:scaleY(1)}52%{transform:scaleY(.08)}}
-@keyframes cali-lift {50%{transform:rotate(-4deg)}}
-.cali-float {animation:cali-bob 1.8s 2}
+@keyframes cali-hover {0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-10px) rotate(1.2deg)}}
+@keyframes cali-bob {0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes cali-blink {0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}}
+@keyframes cali-lift {0%,100%{transform:rotate(0deg)}50%{transform:rotate(-4deg)}}
+.cali-floating .cali svg {animation:cali-hover 3.8s ease-in-out infinite}
+.cali-floating .cali-float {animation:cali-bob 2.9s ease-in-out infinite}
 .cali-eyes,.cali-prop {transform-box:fill-box;transform-origin:center}
-.cali-eyes {animation:cali-blink 2s 2}
-.cali-prop {animation:cali-lift 1.4s 3}
+.cali-floating .cali-eyes {animation:cali-blink 5.4s ease-in-out infinite}
+.cali-floating .cali-prop {animation:cali-lift 3.2s ease-in-out infinite}
+.cali-floating.cali-tucked .cali :is(svg,g) {animation:none}
 @media (prefers-reduced-motion: reduce) {
   html,body,*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -644,12 +675,24 @@ VISUAL_STYLE: str = """
 
 VISUAL_SCRIPT: str = """
 (() => {
+  document.body.classList.add("cali-floating");
   const positions = new WeakMap();
   document.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest("button");
-    if (!button || !button.hasAttribute("data-cali-tips")) return;
-    const speech = button.nextElementSibling;
+    if (!button) return;
+    const cali = button.closest(".cali");
+    if (!cali) return;
+    if (button.hasAttribute("data-cali-dock")) {
+      const tucked = document.body.classList.toggle("cali-tucked");
+      document.querySelectorAll("[data-cali-dock]").forEach(dock => {
+        dock.setAttribute("aria-expanded", String(!tucked));
+        dock.textContent = tucked ? "Cali ▴" : "Tuck ▾";
+      });
+      return;
+    }
+    if (!button.hasAttribute("data-cali-tips")) return;
+    const speech = cali.querySelector("output");
     if (!(speech instanceof HTMLOutputElement)) return;
     const tips = JSON.parse(button.dataset.caliTips);
     const next = ((positions.get(button) || 0) + 1) % tips.length;
