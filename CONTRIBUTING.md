@@ -11,3 +11,24 @@ Contributions pass the pure-stdlib Python unit and manifest-audit suite, strict 
 ## Style and hygiene
 
 Use single-line unwrapped Markdown paragraphs, list items, and table rows outside fenced blocks, plain natural prose without multi-part internal labels, explicit UTC timestamps ending in `Z` on empirical snapshots, and constructive engineering arguments grounded in reproducible sources.
+
+## Reproduce the checks
+
+On a provisioned Linux checkout with Python 3.11 or later, the pinned Lean toolchain, strict type checker and wheel prerequisites installed, run `python scripts/gate.py` at the root. Keep the JSON step records alongside diagnostics. The gate uses local dependencies and stops at the first failing step.
+
+For a publication change run `python -m unittest discover -s tests -p test_pages_build.py` and `python scripts/build_pages.py --output-dir _site`. Open `_site/index.html` offline, navigate by keyboard and compare the equations and table headers with the source. Use `--input-md PATH` to build an independent document and `--out-dir` as an output alias.
+
+## Writing for the compiler
+
+Use ATX headings, simple pipe tables with a header row, flat lists, emphasis, backtick spans and fenced examples. Use fragments, relative links or HTTPS. Write inline math between single dollars and display math between double dollars. Group multi-token arguments in braces. Use Unicode for additional symbols.
+
+| Commands | Meaning |
+| --- | --- |
+| `\frac{a}{b}`, `\sqrt{x}`, `\text{two words}` | Fraction, square root and literal text with nonbreaking spaces |
+| `_`, `^`, `\sum`, `\max`, `\log` | Scripts in either order, summation and named operators |
+| `\le`, `\leq`, `\ge`, `\geq`, `\ne`, `\neq`, `\iff`, `\preceq` | Comparisons and equivalence |
+| `\times`, `\cdot`, `\pm`, `\in`, `\subseteq`, `\to`, `\infty`, `\forall`, `\exists` | Arithmetic, sets, limits and quantifiers |
+| `\alpha`, `\beta`, `\gamma`, `\delta`, `\epsilon`, `\theta`, `\lambda`, `\mu`, `\pi`, `\rho`, `\sigma`, `\phi`, `\omega` | Lowercase Greek |
+| `\Gamma`, `\Delta`, `\Theta`, `\Lambda`, `\Pi`, `\Sigma`, `\Phi`, `\Omega` | Uppercase Greek |
+
+For a new empirical claim include the revision, capture instant, raw fields, expected comparison and limits of the observation. Configure Pages to use GitHub Actions before publishing. Replace version tags with verified immutable action revisions at publication.
