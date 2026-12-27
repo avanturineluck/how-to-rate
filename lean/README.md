@@ -20,6 +20,10 @@ Cross-products compare natural numbers with positive denominators. Clearing a co
 
 For each cell, express all five losses in a common unit and clear rational denominators by the same positive factor. Subtract the later loss from the earlier loss. Positive differences measure savings. Interpreting a difference requires evidence for each intermediate state and for the factors held fixed.
 
+## Reading the calculus
+
+The order and guard results explain [Eligibility and exact frontiers](../docs/how-to-rate.md#eligibility-and-exact-frontiers). The collision witnesses in [What the kernel checks](../docs/how-to-rate.md#what-the-kernel-checks) show how rounding changes a comparison. The signed differences justify the accounting in [Attribution across a panel](../docs/how-to-rate.md#attribution-across-a-panel).
+
 ## Theorems
 
 | Name | Statement in words |

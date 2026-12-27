@@ -22,6 +22,13 @@ For a publication change run `python -m unittest discover -s tests -p test_pages
 
 Use ATX headings, simple pipe tables with a header row, flat lists, emphasis, backtick spans and fenced examples. Use fragments, relative links or HTTPS. Write inline math between single dollars and display math between double dollars. Group multi-token arguments in braces. Use Unicode for additional symbols.
 
+Keep published headings stable because their text determines bookmarks. Link claims to immutable source revisions and date issue snapshots separately. Keep every paragraph, list item and table row on one physical line outside fences.
+
+| Syntax | Meaning |
+| --- | --- |
+| `> text` | One nonempty quoted line at column zero becomes a callout paragraph with inline markup. Consecutive quoted lines share a blockquote. A blank or unquoted line ends it. |
+| Three or more matching backticks on one line around code | An inline code span may start at column zero. A backtick fence opener cannot contain another backtick after its opening run. |
+
 | Commands | Meaning |
 | --- | --- |
 | `\frac{a}{b}`, `\sqrt{x}`, `\text{two words}` | Fraction, square root and literal text with nonbreaking spaces |

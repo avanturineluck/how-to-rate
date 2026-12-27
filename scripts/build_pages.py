@@ -12,7 +12,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).parents[1]
 BOOK = ROOT / "docs/how-to-rate.md"
 SYMBOLS = dict(zip(
     "iff preceq sum le leq ge geq ne neq times cdot pm in subseteq to infty forall exists "
@@ -23,16 +23,22 @@ SYMBOLS = dict(zip(
 ))
 
 
+def python_files(folder: Path) -> list[Path]:
+    if folder.is_symlink():
+        return []
+    return [path for path in folder.glob("*.py") if not path.is_symlink()]
+
+
 def repo_metrics(repo_root: Path) -> dict[str, int]:
-    tests = list((repo_root / "tests").glob("*.py"))
-    sources = [repo_root / "how_to_rate.py", *(repo_root / "scripts").glob("*.py"), *tests]
+    tests = python_files(repo_root / "tests")
+    sources = [repo_root / "how_to_rate.py", *python_files(repo_root / "scripts"), *tests]
     lean = repo_root / "lean"
     library = lean / "HowToRate"
     proofs = [lean / "HowToRate.lean"]
     if library.is_dir() and not library.is_symlink():
         proofs.extend(nested_lean(library))
     return {
-        "python_files": sum(p.is_file() for p in sources),
+        "python_files": sum(not p.is_symlink() and p.is_file() for p in sources),
         "test_files": sum(p.is_file() and p.match("test_*.py") for p in tests),
         "lean_files": sum(p.is_file() for p in proofs),
     }
@@ -159,6 +165,17 @@ TITLE = re.compile(r" {0,3}(#{1,6})(?:\s+|$)(.*)")
 ITEM = re.compile(r" {0,3}([-+*]|\d+\.)\s+(.*)")
 
 
+def opener(line: str) -> str:
+    match = FENCE.match(line)
+    if not match or (match[1].startswith("`") and "`" in line[match.end():]):
+        return ""
+    return match.group(1)
+
+
+def quoted(line: str) -> bool:
+    return line.startswith("> ") and bool(line[2:].strip())
+
+
 def blocks(markdown: str) -> Iterator[tuple[int, str, str]]:
     lines = markdown.splitlines()
     i = 0
@@ -168,8 +185,7 @@ def blocks(markdown: str) -> Iterator[tuple[int, str, str]]:
         i += 1
         if not line.strip():
             continue
-        if fence := FENCE.match(line):
-            marker = fence[1]
+        if marker := opener(line):
             close = re.compile(r" {0,3}" + marker[0] + "{%d,}" % len(marker) + r"\s*")
             while i < len(lines) and not close.fullmatch(lines[i]):
                 i += 1
@@ -177,6 +193,10 @@ def blocks(markdown: str) -> Iterator[tuple[int, str, str]]:
                 raise ValueError(f"line {start}: unclosed fence")
             yield start, "pre", "\n".join(lines[start:i])
             i += 1
+        elif quoted(line):
+            while i < len(lines) and quoted(lines[i]):
+                i += 1
+            yield start, "quote", "\n".join(row[2:] for row in lines[start - 1:i])
         elif title := TITLE.fullmatch(line):
             yield start, f"h{len(title[1])}", re.sub(r"\s+#+\s*$", "", title[2]).strip()
         elif item := ITEM.fullmatch(line):
@@ -187,8 +207,8 @@ def blocks(markdown: str) -> Iterator[tuple[int, str, str]]:
                 i += 1
             yield start, "table", "\n".join([line, *lines[start + 1:i]])
         else:
-            while i < len(lines) and lines[i].strip() and not any(p.match(lines[i]) for p in (FENCE, TITLE, ITEM)):
-                if lines[i].strip().startswith("|"):
+            while i < len(lines) and lines[i].strip() and not TITLE.match(lines[i]) and not ITEM.match(lines[i]):
+                if lines[i].strip().startswith("|") or opener(lines[i]) or quoted(lines[i]):
                     break
                 i += 1
             yield start, "p", "\n".join(lines[start - 1:i])
@@ -238,6 +258,9 @@ def document(markdown: str) -> tuple[list[Heading], str]:
                     active = tag
                     body.append(f"<{tag}>")
                 body.append(f"<li>{inline(value)}</li>")
+            elif tag == "quote":
+                paragraphs = "".join(f"<p>{inline(row)}</p>" for row in value.splitlines())
+                body.append(f"<blockquote>{paragraphs}</blockquote>")
             elif tag == "pre":
                 body.append(f"<pre><code>{escape(value)}</code></pre>")
             elif tag == "table":
@@ -255,13 +278,21 @@ def headings(markdown: str) -> list[tuple[int, str, str]]:
     return document(markdown)[0]
 
 
-STYLE = """body{max-width:76ch;margin:auto;padding:2rem;font:1.13rem/1.6 Georgia,serif;color:#192838;background:#fffcf6}
-h1,h2,h3,nav,aside{font-family:system-ui,sans-serif;line-height:1.3}
-h1{font-size:clamp(2rem,6vw,3.8rem)}h2{margin-top:3rem;border-top:2px solid;padding-top:1rem}
-a{color:#075e69}a:focus-visible,:target{outline:3px solid #b54b13;outline-offset:3px}
-nav a{display:block;padding:.25rem}table,pre,math[display=block]{display:block;overflow:auto}
-table{border-collapse:collapse;font-size:.95em}th,td{padding:.5rem;text-align:left;border-bottom:1px solid #aaa}
-th,pre,aside{background:#e5efeb}pre,aside{padding:1rem}code{overflow-wrap:anywhere}"""
+STYLE = """body{margin:auto;padding:1rem;font:1.125rem/1.65 ui-serif,Georgia,serif;color:#182633;background:#ffffff;overflow-wrap:anywhere}
+main,aside,nav{min-width:0;max-width:72ch;margin-inline:auto;width:100%}
+h1,h2,h3,h4,h5,h6,nav,aside{font-family:system-ui,sans-serif;line-height:1.3}
+h1{font-size:clamp(2rem,4vw,3.2rem)}h2{font-size:clamp(1.6rem,3vw,2.2rem);margin-top:4rem;border-top:1px solid;padding-top:1.5rem}
+h3{margin-top:2.5rem}a{color:#154f73;text-decoration:underline}
+:focus-visible,:target{outline:3px solid #095879;outline-offset:3px}
+nav{font-size:1rem}nav ul{list-style:none;padding:0}nav ul ul{padding-left:1rem}nav a{display:block;padding:.3rem}
+table,pre,math[display=block]{display:block;max-width:100%;overflow:auto}
+table{border-collapse:collapse;font-size:.95em}th,td{padding:.5rem;text-align:left;border:1px solid #78909c}
+th,blockquote,pre,aside{background:#eef5f7}pre,aside,blockquote{padding:1rem;margin:1rem 0;box-sizing:border-box}
+blockquote{border-left:4px solid #154f73}blockquote p{margin:.25rem}code{overflow-wrap:anywhere}
+@media (width > 64rem){
+body{display:grid;grid-template-columns:18rem minmax(0,72ch);justify-content:center;column-gap:3rem}
+nav{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto;align-self:start;padding:.5rem;box-sizing:border-box}
+main,aside{grid-column:2}}"""
 SCRIPT = """function navigate(){
   try {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -280,10 +311,31 @@ def render(markdown: str) -> str:
     return page(markdown, None)
 
 
+def contents(titles: list[Heading]) -> str:
+    entries: list[tuple[str, list[str]]] = []
+    children: list[str] | None = None
+    for level, name, key in titles:
+        if level > 3:
+            continue
+        link = f'<a href="#{quote(key)}">{escape(name)}</a>'
+        if level == 3 and children is not None:
+            children.append(f"<li>{link}</li>")
+            continue
+        nested: list[str] = []
+        entries.append((link, nested))
+        children = nested if level == 2 else None
+
+    items: list[str] = []
+    for link, group in entries:
+        sublist = "<ul>" + "".join(group) + "</ul>" if group else ""
+        items.append(f"<li>{link}{sublist}</li>")
+    return "<ul>" + "".join(items) + "</ul>"
+
+
 def page(markdown: str, metrics: dict[str, int] | None) -> str:
     titles, body = document(markdown)
     title = escape(titles[0][1]) if titles else "Document"
-    nav = "".join(f'<a href="#{quote(key)}">{escape(name)}</a>' for level, name, key in titles if level <= 2)
+    nav = contents(titles)
     banner = ""
     if metrics is not None:
         banner = (f'<aside>{metrics["python_files"]} Python files including {metrics["test_files"]} test modules · '
@@ -295,7 +347,7 @@ def page(markdown: str, metrics: dict[str, int] | None) -> str:
 <meta http-equiv="Content-Security-Policy" content="{policy}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><style>{STYLE}</style></head>
-<body>{banner}<nav aria-label="Contents">{nav}</nav><main>{body}</main>
+<body><nav aria-label="Contents">{nav}</nav><main>{body}</main>{banner}
 <script>{SCRIPT}</script></body></html>
 """
 
@@ -303,17 +355,17 @@ def page(markdown: str, metrics: dict[str, int] | None) -> str:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", "--out-dir", required=True, type=Path)
-    parser.add_argument("--input-md", type=Path, default=BOOK)
+    parser.add_argument("--input-md", type=Path)
     args = parser.parse_args(argv)
     try:
-        source = Path(args.input_md).resolve()
+        source = BOOK if args.input_md is None else Path(args.input_md)
         output = Path(args.output_dir)
-        metrics = repo_metrics(ROOT) if source == BOOK.resolve() else None
+        metrics = repo_metrics(ROOT) if args.input_md is None else None
         html = page(source.read_text(encoding="utf-8"), metrics)
         output.mkdir(parents=True, exist_ok=True)
         (output / "index.html").write_bytes(html.encode())
     except (OSError, ValueError, RuntimeError) as error:
-        print(f"{args.input_md}: {error}", file=sys.stderr)
+        print(f"{source}: {error}", file=sys.stderr)
         return 2
     return 0
 

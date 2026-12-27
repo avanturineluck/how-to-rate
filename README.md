@@ -1,23 +1,37 @@
-# How to rate a benchmark result
+# How to rate algorithmic progress
 
-Two cycles and six bytes have the same product as three cycles and four bytes. Only the second result fits a five-byte packet. Keep both coordinates when you publish a score.
+When someone makes an algorithm faster, what can the next researcher build on? Imagine handing them the idea, the program that runs it and a proof they can check together. They can change the workload, ask which guarantee still holds and see where the saving came from.
 
 SPDX-License-Identifier: MIT-0
 
-[Read the book](docs/how-to-rate.md) · [Inspect the proofs](lean/README.md) · [Contribute](CONTRIBUTING.md)
+**Truth without trust.** Which artifact does the proof cover, and what remains trusted?
+
+**Real-world deployment fitness.** Who pays for transmission, storage and verification?
+
+**Cumulative, reusable science.** Which lemma and experiment survive a change of workload?
+
+**Honest attribution of progress.** What was held fixed when the result improved?
+
+- **Structural and algebraic invention.** Which saving survives a change of implementation?
+- **Model fidelity and security-boundary integrity.** Which guarantees and charges travel with the result?
+- **Composable proof architecture.** What can a second proof import unchanged?
+- **Multi-regime trade-off mastery.** Which consumer would choose each point?
+- **Asymptotic-to-finite scaling coherence.** Where does the growth claim become useful?
+- **Systems and hardware realization craft.** What changed on the same machine at fixed abstract work?
+
+[Read the monograph](docs/how-to-rate.md). The four Parts replace the ten numbered chapters. Refresh old bookmarks using [the vision](docs/how-to-rate.md#part-i--the-shared-vision-and-four-common-goals), [the concepts](docs/how-to-rate.md#part-ii--six-core-concepts-the-community-wants-to-shine-in), [measurement pitfalls](docs/how-to-rate.md#part-iii--how-narrow-measurement-sticks-drift-into-micro-golf) and [the calculus](docs/how-to-rate.md#part-iv--the-rating-and-attribution-calculus-in-service-of-the-vision). The former five cases now appear under [Seven case studies](docs/how-to-rate.md#seven-case-studies).
 
 ## Try it offline
 
-From the checkout with Python 3.11 or later, run the exact arithmetic examples, inspect the five evidence records and build a self-contained reading copy.
+With the package installed, read the six questions, inspect the evidence, audit a small manifest from standard input and run the arithmetic check.
 
 ```sh
-python -m how_to_rate self-check
-python -m how_to_rate cases
-python scripts/build_pages.py --output-dir _site
+how-to-rate concepts
+how-to-rate cases
+echo '{"schemaVersion":1,"name":"sample","direction":"-"}' | how-to-rate audit -
+how-to-rate self-check
 ```
 
-Open `_site/index.html` in a browser. To inspect a captured Yukon manifest, run `python -m how_to_rate audit manifest.json` or pipe the same JSON into `python -m how_to_rate audit -`. Findings identify checks to perform before interpreting a ranking.
+The first two commands return JSON arrays. Consumers of the original five cases should accept seven records and the added `concepts` array of identifiers in each record. The sample declares a single minimizing track with no description to trigger a finding. Empty findings leave the quality of the evidence open. The final command prints `{"ok":true}`.
 
-## Read a claim
-
-Start with the workload and eligibility conditions. Keep the exact resource vector alongside the score. Use the book's signed intervention table to separate measured changes from hypotheses about their cause.
+From a checkout with Python 3.11 or later substitute `python -m how_to_rate` for `how-to-rate`. Build an offline edition with `python scripts/build_pages.py --output-dir _site` and open `_site/index.html`. The [proofs](lean/README.md) check abstract order and savings results. Python execution and benchmark artifacts require their own checks. See [reproduction instructions](CONTRIBUTING.md#reproduce-the-checks).

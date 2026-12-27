@@ -1,237 +1,406 @@
-# How to rate a benchmark result
+# How to rate algorithmic progress
 
 SPDX-License-Identifier: MIT-0
 
-## 1. What changed?
+## Part I — The Shared Vision and Four Common Goals
 
-A sender can spend two cycles to send six bytes or three cycles to send four. Both products are twelve. Which implementation fits a receiver with room for five bytes? Which fits a sender with a two-cycle deadline?
+### Machine-Checked Algorithmic Science
 
-| Synthetic result | Cycles | Bytes | Product | Fits five bytes | Meets two cycles |
+When someone makes an algorithm faster, what can the next researcher build on? Imagine handing them the idea, the program that runs it and a proof they can check together. They can change the workload, ask which guarantee still holds and see where the saving came from.
+
+Imagine a paper about a sensor that sends a record to a distant receiver every evening. The authors have found a way to send a shorter record. What I want to take home from the paper is the little sentence that makes the saving possible. If two readings share a time stamp, we can store it once and still recover both readings in order.
+
+A second laboratory takes measurements at sea. Its instruments sometimes wake up a minute apart. The researchers can use the first laboratory’s work almost immediately if they can see where equality of the time stamps enters the argument. They keep the decoder for equal times, give a separate encoding to the other pairs and measure how often each path runs. A beautifully explicit hypothesis has just become an experimental design.
+
+Follow that first claim down to the device. A mathematical statement says that decoding an encoded pair returns the original pair. A second statement relates the bytes produced by a particular executable image to that encoding. A third bounds the space needed on the receiver, including temporary storage. Give the next lab the image, its digest, the definitions of a legal pair and the proofs with their dependencies. Now someone who has never met the authors can ask which of the three statements still applies on a smaller receiver.
+
+Automated search and AI can suggest layouts, programs and witnesses. A kernel can check a proposed proof term against the definitions. People bring two kinds of judgment to that wonderfully mechanical act. They decide whether the definitions express the need, and they follow the object named in the theorem all the way to the object installed on the instrument. A proof about a neat sequence of bytes leaves a real question if a driver inserts padding before transmission.
+
+### Four common goals
+
+**Truth without trust.** Which artifact does the proof cover, and what remains trusted? Give a curious stranger the shortest route from the statement to the exact image and a way to check it. Name the kernel, the input assumptions and the link from the device to the model. The stranger can now disagree with one assumption while using the rest of the argument.
+
+**Real-world deployment fitness.** Who pays for transmission, storage and verification? A smaller packet sent to ten thousand receivers can earn back considerable extra preparation at the sender. A little extra space at every receiver can reverse the decision. Invite a receiver designer to write a column in the experiment.
+
+**Cumulative, reusable science.** Which lemma and experiment survive a change of workload? Put the equal-time decoder in a form that someone else can import. Keep an example with unequal times beside it. That example gives the next scientist a starting point for extending the result and a test for accidental overstatement.
+
+**Honest attribution of progress.** What was held fixed when the result improved? Keep the old encoder running while changing the input schedule. Run the new encoder on that schedule before tuning it for the busiest station. Each intermediate result gives one more contributor a chance to point to a saving that another team can reproduce.
+
+## Part II — Six Core Concepts the Community Wants to Shine In
+
+The same submission can teach us several things. Choose a question that fits the contribution, then ask what the next person could carry away. The six questions below work independently. Averaging the answers would make the most interesting distinctions disappear.
+
+### Structural and algebraic invention
+
+A contributor notices that several paths through a computation ask for the same intermediate object. She draws the dependency graph twice, first with a separate copy on every path and then with a shared node. Her colleague immediately asks how long that node has to stay alive. That question improves the paper. Now the drawing tells us both how many operations disappear and which piece of storage makes the saving possible.
+
+Consider a synthetic family with $m$ requests sharing a preparation of cost $a$ and each requiring a finishing step of cost $b$. With permission to share, the bill falls from $m(a+b)$ to $a+mb$. The saving is $(m-1)a$ before charging storage. At one request it vanishes. At eight requests with a ten-cycle preparation it is seventy cycles. If the tariff changes, the count of seven preparations avoided still has meaning.
+
+The separate prices in [Layr-Labs/commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) `f86a4e12660e10b0256fd06587d6244048e03524` captured 2026-12-27T10:14:16Z give a second team a way to repeat that thought experiment. Publish the call vector for commitment and opening, the reference program, a second realization and matched rows for a family of opening sizes. For [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z the analogous gift is a bound covering both servers with the other resources stated at the same parameter choice. In both settings a reader can test a structural claim even after the fastest binary has gone out of date.
+
+> Which saving survives a change of implementation?
+
+### Model fidelity and security-boundary integrity
+
+A colleague reading a signature result asks whether the first block of a hash can be prepared once. Two unusually clear specifications let us ask a better question. What information does each program receive at the beginning of a call, and how does its contract charge the call?
+
+The left card comes from [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z. The right follows the experimental [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip/tree/f1af5a76edaec3dc7330bad2a237c08b0f78fc1b) `f1af5a76edaec3dc7330bad2a237c08b0f78fc1b` captured 2026-12-27T11:52:46Z.
+
+| Field | Stateless benchmark | Experimental draft |
+| --- | --- | --- |
+| Public input | A 16-byte public key | A 48-byte public key with a 16-byte public seed and two roots |
+| State | Each signing call receives the original secret key | Stateless and stateful components have distinct roots |
+| Evidence | Oracle experiment and program charges in the rules | Draft definitions and reference function `T_sl` |
+| Repetition | The full valid input contributes to the compression count | Matching first blocks permit reuse of a SHA-256 midstate |
+
+The draft gives a programmer something concrete to look for in a trace. The benchmark gives a reader something equally valuable, a way to reconstruct the invoice without guessing about the programmer’s cache. Write down when a cache is created, who may retain it, what invalidates it and who pays to fill it. This is how careful specification and faithful execution make each other more valuable.
+
+A similar courtesy appears in [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z. The authors explicitly call their latency synthetic. That word tells a network engineer exactly where a new experiment could begin. A different fault population, state lifetime or price schedule deserves its own card.
+
+> Which guarantees and charges travel with the result?
+
+### Composable proof architecture
+
+A client needs a guarantee through dimension sixteen. A colleague hands over a certificate through thirty-two. Can the client use it? The answer depends on the little word *through*. In [Layr-Labs/hermite-svp](https://github.com/Layr-Labs/hermite-svp/tree/f07becf105b498dd398432d0f7c419c0ffa5da71) `f07becf105b498dd398432d0f7c419c0ffa5da71` captured 2026-12-27T10:14:16Z the obligation covers every dimension from one through the cutoff. The client can specialize the statement by showing that the chosen dimension lies in the prefix and that the basis meets the eligibility assumptions. One successful run at dimension thirty-two would leave the smaller dimensions open.
+
+For a new candidate, separate the witness that changes from the proposition a client can rely on. In [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z the author supplies `Consensus.Certificate submission` through `Solution.lean` against the fixed `Consensus/` definitions. A second author can read the obligations before writing a candidate. In this library a client of the order lemmas similarly supplies an index type and discharges the relation hypotheses. Publish the exact statement, imports and artifact link so the next author can tell which work is already done.
+
+A good proof also needs to be found. The authors of [shrincs.golf #929](https://github.com/Layr-Labs/shrincs.golf/issues/929) propose a bibliography, submission lineage and wiki. The body captured at 2026-12-27T11:52:46Z reports an update at 2026-12-15T04:42:04Z. The authors of [hermite-svp #546](https://github.com/Layr-Labs/hermite-svp/issues/546) advertise a bibliography, frontier snapshot and wiki in the body captured at 2026-12-27T11:52:46Z, updated at 2026-12-18T21:47:36Z. Use these Research Commons proposals to find a predecessor, then check its actual theorem and dependencies.
+
+> What can a second proof import unchanged?
+
+### Multi-regime trade-off mastery
+
+Imagine walking a proof down a corridor to three offices. The first engineer sends it across a broadcast network. The second runs a bridge that checks it once. The third has to finish producing it before a queue closes. They all like short proofs. They would buy different machines to use them.
+
+| Synthetic bid | Key bytes | Proof bytes | Worst check cycles | Prover seconds | Peak MiB |
 | --- | --- | --- | --- | --- | --- |
-| A | 2 | 6 | 12 | No | Yes |
-| B | 3 | 4 | 12 | Yes | No |
+| A | 20 | 80 | 80 | 8 | 40 |
+| B | 90 | 40 | 60 | 6 | 60 |
+| C | 20 | 100 | 90 | 2 | 30 |
 
-Neither meets both constraints. A tie preserves the product and discards the answer to each feasibility question. Publish the pair so readers can apply their own limits.
+The broadcaster allows 100 bytes for key plus proof and 80 cycles per node. Only A fits. The bridge allows 50 proof bytes and 70 cycles for one check. It takes B. The prover allows three seconds and 32 MiB. It takes C. A second office can reuse the whole table by changing two cells in its budget sheet. Give it the exact efficient set and the budget sheet together.
 
-To evaluate a claim, establish the question and comparison in sections 1–3, then follow the evidence through sections 7–9. For the arguments behind the ranking, read sections 4–6 and use section 10 to locate the proofs.
+The published fields of [Layr-Labs/ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) `a47300a2c2b9618daa705750b71ee862a2ee2961` captured 2026-12-27T11:52:46Z offer a compact illustration. A reader with a width limit needs the qubit coordinate even when the product is known. A reader scheduling operations needs the Toffoli count. Preserving both is a small act of hospitality toward consumers we have yet to meet.
 
-## 2. Four strata
+> Which consumer would choose each point?
 
-Start a contract card with the task and its typed inputs and outputs. Record admissible environments $E$, predicates $G$ on behavior and observation conventions $D$. A reader should be able to decide whether a proposed workload belongs on the card before looking at its score.
+### Asymptotic-to-finite scaling coherence
 
-| Contract field | Questions to settle |
+A theorem can tell us that a construction will eventually win. A purchaser has a database of a particular size this morning. To bring the two readers together, take the growth index from [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z and put the bound beside a finite experiment. Here is a synthetic planning sheet for two candidate upper envelopes. The constants are illustrative. No timings have been inferred from them.
+
+| Database bits n | Bound A in bit operations, 64 times log base two cubed | Bound B in bit operations, n | Measured bit operations | Peak bits | Measured crossover |
+| --- | --- | --- | --- | --- | --- |
+| 65536 | 262144 | 65536 | Unknown | Unknown | Unknown |
+| 131072 | 314432 | 131072 | Unknown | Unknown | Unknown |
+| 262144 | 373248 | 262144 | Unknown | Unknown | Unknown |
+| 524288 | 438976 | 524288 | Unknown | Unknown | Unknown |
+
+Watch the last two rows. The order of the bounds changes. The order of actual programs could change much earlier, much later or never. Fill the missing columns under the same memory convention and test nearby sizes. If the distributions overlap, preserve that uncertainty in the reported crossover interval.
+
+The 128 positions of [Layr-Labs/commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) `f86a4e12660e10b0256fd06587d6244048e03524` captured 2026-12-27T10:14:16Z and the seven nodes of [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z give two precise places to begin. Measurements at other opening counts or network sizes would be additional experiments outside those frozen scores. Keep the original row visible so readers can see where extrapolation begins.
+
+> Where does the growth claim become useful?
+
+### Systems and hardware realization craft
+
+Two implementations visit the same nodes in the same graph. One lays out the nodes in traversal order and releases scratch space as soon as its last reader leaves. On a constrained device this can turn an out-of-memory failure into a complete run. The graph gives us a control for recognizing the engineer’s contribution.
+
+A smaller RV64IM image in [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z can matter even if the abstract count stays fixed. The wall clock on Zen 4 in [Layr-Labs/recursion.fast](https://github.com/Layr-Labs/recursion.fast/tree/58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13) `58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13` captured 2026-12-27T10:14:16Z answers a different question. For a SIMD comparison keep the machine, workload, compiler options except the intended switch, thread count and output check together. Report paired raw ticks, warmup, sample count, dispersion, peak storage and image bytes including data. When the measured time falls, look for a change in instructions, cache traffic or allocation behavior that a second engineer can reproduce.
+
+A safer allocator deserves a separate argument about initialization and lifetime. A constant-time claim needs a leakage model and evidence about the observations it permits. Timing distributions alone leave both questions open. Give the next engineer a matched pair of builds, an output comparison and the evidence appropriate to each claim.
+
+> What changed on the same machine at fixed abstract work?
+
+## Part III — How Narrow Measurement Sticks Drift into Micro-Golf
+
+### Contract and counter collapse
+
+Micro-golf begins innocently. A designer makes an experiment small enough that anyone can replay it. Someone else learns to excel at exactly that experiment. The difficulty comes when a reader wants to carry the victory across a boundary the experiment was designed to hold still.
+
+Here is a counter sheet for [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z. Imagine a valid 192-byte input. The first two cells describe the same call. The third belongs to a run that could contain many such calls.
+
+| Oracle calls per valid HASH in the experiment | Compressions per 192-byte HASH in the program | Cycles per direct verification over all inputs |
+| --- | --- | --- |
+| 1 | 3 | At most $200S$ for S signature bytes |
+
+The shared call budget includes key generation, signing, adversary queries and final verification. A compression counter answers a question about input length. The certified cycle bound covers every direct verification. A physical cycle counter samples one realization under particular conditions. Preserve the published signature and image ranking and put a warning directly beside any cross-card display.
+
+> Scope warning. The experimental draft [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip/tree/f1af5a76edaec3dc7330bad2a237c08b0f78fc1b) `f1af5a76edaec3dc7330bad2a237c08b0f78fc1b` captured 2026-12-27T11:52:46Z describes matching prefixes in a different interface. Its implementation can reuse internal state where the prefixes match. A cache hit there leaves the full benchmark input charge in force on the other card.
+
+### Scalar products, fixed weights and ceiling cliffs
+
+Take two invented bids, (2,6) and (3,4). The first buyer has two cycles. The second has room for four bytes. A product gives each buyer precisely the same number for both bids.
+
+| Bid | Cycles | Bytes | Product | Two-cycle limit | Four-byte limit |
+| --- | --- | --- | --- | --- | --- |
+| A | 2 | 6 | 12 | Fits | Exceeds |
+| B | 3 | 4 | 12 | Exceeds | Fits |
+
+A product is a perfectly intelligible preference for proportional savings. Halving either positive factor halves the bill. Carry that interpretation to cycles times proof bytes in [Layr-Labs/commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) `f86a4e12660e10b0256fd06587d6244048e03524` captured 2026-12-27T10:14:16Z, qubits times Toffoli count in [Layr-Labs/ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) `a47300a2c2b9618daa705750b71ee862a2ee2961` captured 2026-12-27T11:52:46Z and `prover_time_s × proof_size_bytes` in [Layr-Labs/recursion.fast](https://github.com/Layr-Labs/recursion.fast/tree/58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13) `58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13` captured 2026-12-27T10:14:16Z. The buyer needs the factors as well as that preference.
+
+Fixed weights give a community a common workload to improve. Under [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z a ten-unit improvement in the first behavior contributes four units before rounding. The same improvement in the last contributes two. A person facing frequent failures can use the disaggregated rows to ask a different question without disturbing the published result.
+
+There is a more subtle reason to keep the rows. Consider three synthetic loss pairs. Moving right always improves the second coordinate, so each point is efficient. Even a reader allowed to choose any positive linear weights can miss one of them.
+
+| Point | Losses | Score with weights w and one minus w | Fits limits (6,6) |
+| --- | --- | --- | --- |
+| Left | (1,9) | $9-8w$ | No |
+| Middle | (6,6) | $6$ | Yes |
+| Right | (9,1) | $1+8w$ | No |
+
+Add the endpoint scores. The weight cancels, leaving ten. Their average is five, so at least one endpoint beats six for every such choice of weights. The only bid the buyer can use never wins the auction. The buyer’s question is a pair of inequalities. We will give it a numerical answer in [Consumer budgets](#consumer-budgets).
+
+A hard ceiling loses a different piece of information. The verification rules of [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z give two independent margins, $200S-C$ cycles and $4121S-5024N$ in scaled compression units. At $S=5024$ the cycle ceiling is 1004800. Substituting $N=4121$ gives $4121S-5024N=0$. Reducing N by one frees 5024 scaled units. Both counts pass that inequality. Only the latter leaves room for one more compression. These are arithmetic examples. Actual eligibility requires the universal bounds and the other obligations. Publishing the margins helps a contributor decide which changes can still fit even when the tie breaker rewards a different resource.
+
+### Single-point and asymptotic-only collapse
+
+A single observation can be exact and leave the slope entirely open. Suppose the only measured cost is 256 operations at size 128. Consider the constant function 256, twice the size, and the square of the size divided by 64. Each tells the truth about that row.
+
+| Size | Constant | Linear | Quadratic |
+| --- | --- | --- | --- |
+| 64 | 256 | 128 | 64 |
+| 128 | 256 | 256 | 256 |
+| 256 | 256 | 512 | 1024 |
+
+A second row would distinguish these three hypotheses. Even a thousand rows leave room for a function that agrees everywhere tested and changes course tomorrow. A bound gives the reader a reason to expect something outside the panel. Keep its threshold and constants. A proof of an upper bound can leave considerable room below it.
+
+At the other extreme the index in [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z gives both constant and cubed logarithmic work exponent zero. Write $n=2^k$. For the second envelope the numerator eventually becomes $3\log_2 k$ and the denominator becomes $k$. Their ratio tends to zero. At $k=20$ the unscaled cube already amounts to 8000 units against one for constant work. Both the limit and the adjacent rows earn their space on the page.
+
+### Quantization and summary collapse
+
+Imagine that you maintain the report generator. A reader sends two rows from a local fixture. You can reconstruct the decision with a pencil. The context is cutoff two in [Layr-Labs/hermite-svp](https://github.com/Layr-Labs/hermite-svp/tree/f07becf105b498dd398432d0f7c419c0ffa5da71) `f07becf105b498dd398432d0f7c419c0ffa5da71` captured 2026-12-27T10:14:16Z and the fixture comes from [issue #148](https://github.com/Layr-Labs/hermite-svp/issues/148), captured 2026-12-27T10:14:16Z.
+
+| Candidate | W in cycles | S in bits | Exact gamma | Reported summary gamma |
+| --- | --- | --- | --- | --- |
+| A | 16 | 2880 | $262144+2/10^{18}$ | 262144.00000000006 |
+| B | 16 | 2888 | $262144+1/10^{18}$ | 262144.00000000006 |
+
+Subtract the common integer part and multiply both remaining fractions by the same positive denominator. A asks for eight fewer bits and allows two units of excess where B allows one. If the summary becomes the input to comparison, the last column ties and the eight bits give A a strict victory. This tiny example supplies a regression test with a known answer on each side of the export boundary.
+
+[Issue #3741](https://github.com/Layr-Labs/hermite-svp/issues/3741), captured 2026-12-27T10:14:16Z, gives `cyclesExact` of 56392931679990097728 and `scores[0]` of 56392931679990100000. Subtract the decimal strings as integers to obtain 2272. Binary64 ceases to cover consecutive integers above $2^{53}$. Some larger integers still have exact representations. Test the precise conversion path before assigning a cause. Both reports leave hosted decisions open.
+
+Keep integers as strings at interchange boundaries where readers may convert numbers to floating point. Carry fractions through comparison, then round a separate display copy. A reader should be able to regenerate the pretty table and independently recover every pairwise decision. How do we issue a rating that survives that replay?
+
+## Part IV — The Rating and Attribution Calculus in Service of the Vision
+
+### From six questions to six instruments
+
+Read down the middle column for the work a reader can do today. Read across to find the point at which another kind of evidence has to enter. The guide returned by `concepts` is a directory. Changing a title or a question has no effect on ordering.
+
+| Concept | Instrument | What to bring and where inference stops |
+| --- | --- | --- |
+| [Structural and algebraic invention](#structural-and-algebraic-invention) | [ΔA](#attribution-across-a-panel) | A family of work bounds and matched baselines. A work claim still needs a realization. |
+| [Model fidelity and security-boundary integrity](#model-fidelity-and-security-boundary-integrity) | [Contract and compare](#eligibility-and-exact-frontiers) | Paired contract cards and a scope statement. The author must justify the encoding. |
+| [Composable proof architecture](#composable-proof-architecture) | [Guard and order lemmas](#what-the-kernel-checks) | A statement, its dependencies and an artifact link. The client must establish the premises. |
+| [Multi-regime trade-off mastery](#multi-regime-trade-off-mastery) | [Chebyshev boxes](#consumer-budgets) | An exact frontier and declared budgets. Consumer preferences determine the box. |
+| [Asymptotic-to-finite scaling coherence](#asymptotic-to-finite-scaling-coherence) | [Ordered panels and Δθ₀](#attribution-across-a-panel) | A bound and a finite panel with units. Sampling leaves unobserved sizes open. |
+| [Systems and hardware realization craft](#systems-and-hardware-realization-craft) | [ΔI](#attribution-across-a-panel) | Matched runs and a resource breakdown. Changing machines needs new runs. |
+
+### Eligibility and exact frontiers
+
+Begin with an admission decision. An author supplies the executable, a correctness witness and the records needed to check the resource conditions. Someone checks them against the rules. Only then does it make sense to ask how this entry compares with another eligible entry. Here is a filled synthetic `Contract` for the evening instrument. Construct each nested tuple in lexicographic key order.
+
+| Field | Contents in field order |
 | --- | --- |
-| Population | Which input distribution or worst case, users, keys, lifetime and workload? Is a key fixed after generation or universally quantified? |
-| Behavior | What constitutes success, what failure is allowed, and which proof or measurement establishes it? |
-| State | Is each request independent, bounded by a bit cap with a reset rule, or stateful? Who chooses public seeds? |
-| Observation | Which calls are visible and charged? Do repeated calls count? Who pays for cached work? |
-| Feasibility | Which caps bind, which phases share setup and which equipment and sampling rules apply? |
+| task | lossless-pair |
+| environments | inputs two unsigned 16-bit readings sharing a 32-bit time, lifetime one night, state reset per pair, users one receiver, workload equal-time pairs |
+| guarantees | correctness exact ordered recovery, evidence decoder theorem and captured frames, resources at most 12 transmitted bytes, security `na` |
+| conventions | cache cold, counter all frame bytes, hardware reference receiver, oracle none, sampling all valid pairs for the bound and 30 paired runs per size for timing, tariff one per byte |
+| floor | `None` because the task declares security inapplicable |
 
-| Stratum | Hold fixed | Publish |
+When a claim has a ceiling $Q/F$ over a specified range, record the event, query convention and positive exact denominator. Check $F\ge F_{\text{min}}$ in that same experiment. Write down a nonlinear guarantee in full when a linear floor cannot describe it. A common word such as “reset” deserves a definition covering the precise instant when retained state disappears.
+
+A claim can be reusable across different cards. A theorem on a larger domain covers a smaller one if its conclusion implies the requested guarantee there. The implication needs an argument. For example, extending a domain to two stations and tightening a byte cap at one station are independent improvements. Neither author has supplied the other guarantee by doing their own job well.
+
+The executable guard is deliberately simple. `compare` returns `MODEL_SHIFT_CONFOUND` first for unequal contracts. With matching contracts, different ordered panels or axes raise `ValueError`. Give each axis its name, unit, direction and statistic. Omitted distinctions cannot protect a reader. If both authors call a warm cache “standard”, equal keys may hide incompatible experiments.
+
+Use `Fraction` for every cell. Parsing `Fraction("1.249")` gives 1249/1000. Reading the text directly avoids routing a decimal through a floating approximation. Compare losses in the minimizing direction and benefits in the maximizing direction at every workload. Below, bytes are minimized and successful deliveries per second are maximized. Each ordered pair describes one row of a synthetic panel.
+
+| Entry | Quiet evening | Busy evening | `compare(Entry, A)` |
+| --- | --- | --- | --- |
+| A | (8,20) | (8,12) | EQUIVALENT |
+| B | (8,21) | (7,12) | DOMINATES |
+| C | (9,20) | (8,11) | DOMINATED |
+| D | (6,19) | (6,13) | INCOMPARABLE |
+
+B improves one cell in each row with no loss. D gives up quiet throughput in exchange for space and busy throughput. Keep B and D. To build the exact frontier, retain each eligible entry with no strict dominator in its aligned group, including every copy of an equivalent efficient result. A new measurement axis can split a tie. Preserve the underlying entries so that question stays answerable.
+
+When you issue a result, keep four layers of the record visible. The contract defines the population. The algorithm family describes work as the population changes. A vector gives each event a unit and a phase. A realization tells us what it costs on a particular device. A reader can walk back up from a surprising time to a work count and from that count to the definition that made the event chargeable.
+
+| Layer | A useful matched comparison | Additional evidence needed |
 | --- | --- | --- |
-| Contract | Task and experiment | Quantifiers, guarantees and exclusions |
-| Family | Uniform construction and parameter rule | Dependency graph, rounds, storage and reuse over a panel |
-| Work | Phase and statistic | Typed counts, bytes and bits |
-| Realization | Tariff and timing protocol | Instruction mix, measured ticks and residuals |
+| Contract | Same input domain and obligations | Proof of coverage and explicit exceptions |
+| Family | Same task and parameter policy over the panel | Graph and work bound with reuse conditions |
+| Work | Same phase, statistic and units | Separate counts for reads, writes and arithmetic |
+| Realization | Same tariff, machine and samples | Instruction trace, elapsed time and residual |
 
-When the specified event has probability at most $Q/F$ for every allowed $Q$, retain the positive exact denominator $F$ and test $F\ge F_{\text{min}}$ under the same counting convention. A shared oracle leaves open whether the count includes honest work alongside direct adversary queries. Specify visibility, permission and price for midstate reuse separately. Give each additional guarantee its own event, range and rational coefficient. Mark inapplicable ceilings explicitly. Missing evidence leaves the question open.
+For disjoint event classes with counts $n_i$ and prices $p_i$, predict $\sum_i n_i p_i$ plus separately itemized overhead. Subtract the prediction from the measurement in the same unit. A large residual suggests a place to investigate. Amortizing setup over r uses requires $r>0$ and permission to retain state for that long. Keep worst cases, means, tails and individual observations in separate columns.
 
-Predeclare a finite ordered panel of distinct workloads, baseline, target and parameter policy. Preserve each point. For positive costs compare $C(b)/C(a)$ over two or more points and divide one family's ratio by the other's to compare growth. A zero denominator disables the ratio. A graph change is structural evidence. A measured ratio describes the panel. To see the limit of extrapolation, extend identical finite observations beyond their largest index by a constant in one family and by the index in another. No panel value distinguishes the extensions.
+### Consumer budgets
 
-For positive envelopes $f=o(g)$ means that for every positive $\epsilon$ there is a threshold beyond which $f(n)\le\epsilon g(n)$. A loose upper envelope for one implementation can conceal a smaller actual cost. Comparing upper bounds alone therefore leaves the measured order open.
+Turn each coordinate into a loss first. A throughput requirement can become a shortfall relative to a declared reference. State the transformation and keep the original rates. An additive choice of origin matters especially for products. A change that creates zero or a negative base takes the vector outside the product’s domain.
 
-Separate setup, key generation, signing, proving, opening, checking and client and server phases as applicable. Charge setup divided by the positive use count only when sharing is allowed. Keep uncached blocks and the cached alternative in distinct columns, including cache setup. Count forward and inverse permutations, field operations with the field named, reads, writes and bit operations. List public key, commitment, signature, opening and proof bytes separately. Give persistent and peak transient bits. Preserve maxima, expectations, tails and observations separately, including unscored checking work. Mark unknown cells unavailable.
+Use `linear` for a sum with positive weights. A weight measured in cents per byte converts that term into cents so it can be added to another bill in cents. Use `product` with positive bases and positive integer powers. With powers one and two, doubling the second factor quadruples the score. That sensitivity is a choice the consumer can inspect.
 
-For disjoint charged events the predicted cost is
-
-$$\sum_{i} p_i C_i + \text{separate overhead}$$
-
-Record the ISA, tariff revision, RV64IM image including data, ordinary instructions, operation prices, SIMD width, allocator, cache state, compiler and machine. Report the measured value minus prediction in common units. Keep certified cycles separate from elapsed seconds. Supply integer ticks, tick unit, warmup, sample count, dispersion and a statistic chosen in advance. A mandatory hardware change alters the contract. Tuning within its allowed environment can affect realization alone.
-
-## 3. Comparable results
-
-Within one universe and convention, a stronger card covers every environment of the weaker card and implies its guarantees there. Inclusion and implication compose and are reflexive. Mutual strength gives equal environments and logically equivalent obligations. Expanding quantifiers and closing the obligations under implication yields the same order modulo this equivalence.
-
-Consider two branches from a common card for one workload with a 100-byte cap. Branch A adds a second workload. Branch B lowers the original cap to 80 bytes. A may spend 90 bytes on the original workload. B may fail on the second. Neither implies the other. Across universes or conventions publish a proved translation and its resource adjustment separately.
-
-Check eligibility first. The executable guard requires identical complete normalized cards. Callers establish semantic encoding and adequacy. Supply identical ordered panels and axes with name, unit, direction and statistic. Reject missing cells and misaligned grids. Negate maximizing coordinates and stack all rows as losses. Write $x\preceq y$ when every loss of x is at most its counterpart in y.
-
-| Outcome for left entry | Decision |
-| --- | --- |
-| Contract shift | Different cards, stop before reading costs |
-| EQUIVALENT | Both weak comparisons hold |
-| DOMINATES | Only the forward comparison holds |
-| DOMINATED | Only the reverse comparison holds |
-| INCOMPARABLE | Each side loses somewhere |
-
-Coordinatewise reflexivity and transitivity give a preorder. Both directions force equality in each coordinate, so equal-vector classes form a partial order within the chosen view. An omitted dimension may still decide deployment.
-
-## 4. Exact ranking
-
-For positive denominators, multiplication by their positive product preserves and reflects order.
-
-$$\frac{a}{b}\le\frac{c}{d}\iff ad\le cb$$
-
-A nondecreasing display map preserves weak inequalities. On a chain it reflects them exactly when strictly increasing. Indeed, collapsing two distinct ordered values makes the reverse comparison true on display. Strict increase rules out every such reversal. It suffices to check this on the observed values of each axis.
-
-| Loss pairs with a smaller than b | Exact relation | After both first coordinates become q |
-| --- | --- | --- |
-| (a,2) and (b,2) | First dominates | (q,2) ties (q,2) |
-| (a,2) and (b,1) | Tradeoff | (q,1) dominates (q,2) |
-
-Preserve integer strings and reduced fractions through export and comparison. Parse decimal 1.249 as 1249/1000. Round for display after ranking. Test the exported decision against the raw one.
-
-## 5. Choosing a score
-
-Appending an isotone function preserves every weak comparison by monotonicity. Projection gives the converse, hence strict comparisons survive too. A product increases strictly in each positive coordinate with the others positive. A zero factor can erase that sensitivity when the product stands alone.
-
-A positive weighted sum touches a supported lower face of the convex hull because every convex combination has the corresponding average score. Taking logs converts a positive weighted product into a weighted sum in log coordinates.
-
-| Endpoints (1,9) and (9,1) | Equal-weight sum against 10 | Product against 9 |
-| --- | --- | --- |
-| (4,4) | 8 wins | 16 loses |
-| (6,6) | 12 loses | 36 loses |
-
-The arithmetic midpoint is (5,5) and the log midpoint corresponds to (3,3). The first middle point lies above the log midpoint alone. The second lies above both, so some endpoint beats it for every positive weighting of either kind. Both middle points are efficient in their respective triples.
-
-To recover an efficient target $t$ in a finite set choose each $z_i$ strictly below every observed loss on its axis. Minimize the largest normalized distance.
+For the buyer who wrote two limits, give `chebyshev` a loss vector x, a target t and an ideal z strictly below both on every axis. Divide each distance from the ideal by the distance to the target, then take the largest ratio.
 
 $$\max_i \frac{x_i-z_i}{t_i-z_i}$$
 
-A score at most one means every coordinate lies inside the target box from z to t. Efficiency leaves only copies of t there, each scoring one. For (6,6) and ideal (0,0), both endpoints score 3/2. Selecting the box expresses a preference.
+The denominators are positive. Each ratio is at most one precisely when its loss is at most its target. With ideal (0,0) and target (6,6), the three bids in order score 3/2, 1 and 3/2. For any efficient point in a finite set one can choose an ideal below all observed cells and set the target to that point. Only its equivalent copies can fit the box, since a strictly better fit in even one coordinate with the others inside would contradict efficiency.
 
-For positive budget B and nonnegative cost c, slack is $s=(B-c)/B$.
+For nonnegative cost c and positive budget B, `slack(cost,budget)` returns $(B-c)/B$. Spending 11 out of 10 leaves $-1/10$. Spending 8 leaves $1/5$, enough for two more units. Recompute the budget itself when a design changes the quantity on which the ceiling depends.
 
-| Budget | Cost | Slack | Extra work available |
+For a concrete additive replay, use one cent per cycle and two cents per byte on the two invented bids. A costs fourteen cents and B costs eleven. If the cycle price rises to five cents, A costs twenty-two and B costs twenty-three. The exchange rate explains the reversal completely.
+
+### Attribution across a panel
+
+A scientist has saved five units on the target and seven on a companion workload. The most revealing part of the notebook is the three runs between the endpoints. Here are the five states from the [checked examples](../lean/README.md#checked-examples), transposed so that each experiment occupies one row. Both columns use a common loss unit.
+
+| State | Target loss | Companion loss | Earlier minus later |
 | --- | --- | --- | --- |
-| 10 | 0 | 1 | 10 |
-| 10 | 10 | 0 | 0 |
-| 10 | 11 | −1/10 | Infeasible |
+| Baseline | 10 | 20 | Reference |
+| Model | 9 | 19 | ΔM = (1,1) |
+| Structure | 7 | 15 | ΔA = (2,4) |
+| Target tuning | 6 | 15 | Δθ₀ = (1,0) |
+| Realization | 5 | 13 | ΔI = (1,2) |
 
-At fixed budget a move requiring more than $Bs$ extra work fails. Recompute both sides when the budget depends on the design. Secondary savings decide only primary ties. Saturation alone establishes neither a tie nor exhaustion of the design space.
+Give `attribute(states, target_index)` five aligned grids with at least two rows each. Here the index is zero and each workload has one axis. Hold every off-target cell equal between the third and fourth states. The companion loss of fifteen appears twice for a reason. If it moved to fourteen, the experiment would have lost its control for target-only tuning.
 
-## 6. Attributing a change
+$$\Delta M+\Delta A+\Delta\theta_0+\Delta I=v_0-v_4$$
 
-Fix a commensurable loss grid over the panel. Replace contract, family, parameter policy at the target, then realization. Subtract each new grid from its predecessor. Positive values are savings.
+Every interior cell occurs once with each sign. The target savings sum to five, the companion savings to seven. A rise from five to seven contributes negative two. Keep the signs and the units separate. Adding seconds in one column to bytes in another would destroy the interpretation.
 
-| Intervention | Target and companion losses | Signed savings |
-| --- | --- | --- |
-| Baseline | (10,20) | Reference |
-| Contract | (9,19) | (+1,+1) |
-| Family | (7,15) | (+2,+4) |
-| Target policy | (6,15) | (+1,0) |
-| Realization | (5,13) | (+1,+2) |
+For the model transition document a bridge, such as a common observable measured on both input populations. That bridge explains the subtraction while the entries still belong in different comparison groups. For the structural transition supply matched baselines and the changed work expression. For tuning preserve the panel and parameter selection log. For realization supply the matched builds. A missing intermediate leaves the allocation unresolved.
 
-$$\sum_{j=0}^{3}(v_j-v_{j+1})=v_0-v_4$$
+Suppose a program performs ten operations at two cycles each. Reduce the count to five, then the price to one. The first contributor saves ten cycles and the second saves five. Reverse the order and the price change earns ten while the count change earns five. Each ledger balances. The interaction goes to a different step. A causal explanation requires controls and an explicit choice of order beyond this identity.
 
-Cancellation gives (5,7). A move from 7 to 9 instead saves −2. Retain mixed signs by axis and unit. Adding bytes to seconds obscures both.
+### Reading Yukon manifests
 
-For each intermediate publish a measurement or an explicit model, common workloads and units, admissibility, unchanged other factors and a portable implementation convention. A contract change needs a common observable bridge and still confounds direct ranking. Check graph changes independently and verify that tuning leaves every other row fixed. If a state is infeasible, the sampling protocol changes or another row moves during tuning, record unidentified attribution and name the missing witness. Replacing missing evidence with zero would assert equality.
+Begin at `/description`. In version 1 the root itself names the track. A reader of [Layr-Labs/ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) `a47300a2c2b9618daa705750b71ee862a2ee2961` captured 2026-12-27T11:52:46Z can ask the author, “Could you put both dimensions beside the product so I can check my width limit?” A `PRODUCT_SCALAR` finding gives that conversation an address.
 
-Interactions accrue to the later replacement. For $L=ai$ changing a saves $(a-a')i$, which depends on the current i. Averaging over orders requires additional feasible states. The arithmetic alone identifies no cause.
+Move to `/tracks/0/description` in version 2. Read each name, direction and ordered objective list in its own track. In version 3 visit `/indexedTracks/trackTemplate` and preserve the inclusive range and name template. A single symbolic description can represent a thousand distinct frontiers.
 
-## 7. Reading a manifest
-
-For example, read `/tracks/0/description` before inferring what a scalar score rewards. A description can suggest a product, while a separate evaluator decides how to encode it. Save the original field and a minimal pair of inputs that would distinguish two interpretations.
-
-| Layout | Read | Preserve |
-| --- | --- | --- |
-| v2 | Enumerated tracks | Unique names, scalar direction or ordered Pareto objectives |
-| v3 | Indexed template | Inclusive bounds, result field and one symbolic name |
-
-Read the score declaration separately from feasibility checks, rendered output and observed promotion decisions. A single Pareto coordinate is legitimate. Keep the symbolic range intact even when expanding it looks cheap.
-
-Follow each finding to its JSON Pointer. SINGLE_POINT suggests another workload. KEY_UNSCORED and VERIFIER_UNSCORED invite companion columns. CLIFF_RISK calls for slack near the boundary. A redundancy finding calls for recomputing the product. HARDWARE_TIME requires a machine record. PRECISION_RISK requests raw fields. INDEX_RANGE and POLICY_CONTEXT identify where to look for scope and interpretation. These profiles inspect declarations. An omitted objective may have a rigorous bound, and an empty report leaves evidence quality open.
-
-## 8. Five case studies
-
-The ledger and all five cases use the snapshot at 2026-12-27T10:14:16Z from `captured_at_utc.txt` and `repo-heads.txt`. Heads identify captured repositories. Issues can discuss other revisions. The observations rely on captured text, without a hosted replay or inspection of linked proofs.
-
-| Repository | Recorded head | Commit UTC | Captured files |
-| --- | --- | --- | --- |
-| shrincs.golf | 79e069af35c6cc7b8ed2ebdb166ee297db099754 | 2026-12-27T07:13:55Z | shrincs.golf.benchmark.json, shrincs.golf.RULES.md, shrincs.golf.issue-630.json, shrincs.golf.issue-861.json |
-| commit.golf | f86a4e12660e10b0256fd06587d6244048e03524 | 2026-12-27T05:12:55Z | commit.golf.benchmark.json, commit.golf.RULES.md, commit.golf.issue-72.json |
-| recursion.fast | 58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13 | 2026-12-18T17:03:19Z | recursion.fast.benchmark.json, recursion.fast.issue-362.json |
-| hermite-svp | f07becf105b498dd398432d0f7c419c0ffa5da71 | 2026-12-21T20:51:09Z | hermite-svp.benchmark.json, hermite-svp.issue-148.json, hermite-svp.issue-3741.json |
-| doubly-efficient-pir | f21931ad5a240929bf973f0102e9ad9b93a38e26 | 2026-12-07T19:34:32Z | doubly-efficient-pir.benchmark.json, doubly-efficient-pir.rules.md |
-| OpenRSI | 33b19531888a7360dffb4d46db6af6df943075a7 | 2026-12-16T23:40:40Z | openrsi-problems.README.md, openrsi-problems.authoring.md |
-
-### shrincs.golf
-
-The `shrincspl.us` full track minimizes signature bytes S, breaking ties by total program bytes A. Record stateless single-user classical scope, a 16-byte public key, lifetime $2^{40}$ and a shared call count Q across key generation, signing, adversary and verification with ceiling $Q/2^{127}$. One call may cover several compression blocks.
-
-Publish worst-case verification margins $200S-C$ for cycles and $4121S-5024N$ for compressions separately from signing tails. Substituting S = 5024 and N = 4121 makes the second zero by arithmetic alone. Issue #861 raises accounting questions about a different revision. Its claims remain independently unverified.
-
-Issue #630 discusses a draft with per-key `pk_seed` and key size. Treat BIP-363 identification, the 48 B `pk_seed` claim and Block-1 midstate caching as unverified comparative context requiring a pinned primary specification. Request separate contract cards before comparing results.
-
-### commit.golf
-
-Fix $2^{24}$ leaves of 2048 bits with 128 opened positions, 32 commitment bytes and 120-bit binding and hiding targets. Count worst-case honest cycles for one full commitment plus one opening alongside opening-proof bytes. The opening example's (2,6) and (3,4) share product 12 and occupy distinct frontier positions.
-
-Keep product and frontier for each of three tariffs separately. Permutation cost rises from 8 to 30 cycles for both variants. Compression costs 8 cycles throughout, while the last variant changes input width from 64 to 96 bytes. Publish checking work and storage for each pair of tracks. The launch checklist in #72 leaves promotion behavior open.
-
-### recursion.fast
-
-On pinned r7a.2xlarge hardware distinguish final proof size from maximum proof size and retain intermediate caps. Both tracks minimize `score`, `prover_time_s` and `proof_size_bytes`. An exact consistent product adds no order information to the two positive factors. Publish timing distributions and verification work with each result. Issue #362 records an `alloc_zeroed` warning. Diagnosis and measured savings remain open. Treat an allocator change as a realization hypothesis until controlled runs isolate its effect.
-
-### hermite-svp
-
-Keep W, S and gamma within each cutoff. The following are local verifier fixtures reported by hermite-svp#148. Hosted ranking remains unverified.
-
-| Fixture | Exact alternatives | Emitted collision | Apparent effect |
-| --- | --- | --- | --- |
-| Cutoff 2, W = 16 | (2880,262144 + 2/10^18) versus (2888,262144 + 1/10^18) | 262144.00000000006 | A trade becomes a win for the first |
-| Minimize tolerance, maximize probability | (1 + 1/10^17,1/2) versus (1 + 2/10^17,3/4) | 1.0000000000000002 | A trade becomes a win for the second |
-| Upper bounds | 131548924696047410/10^17 versus 131548924696047411/10^17 | 1.3154892469604742 | Distinct bounds tie |
-
-Issue #3741 reports 56392931679990097728 exact cycles and 56392931679990100000 in the summary, a difference of 2272. Binary64 loses consecutive integer coverage above $2^{53}$ while retaining some larger integers. Publish an exact comparison alongside a separate test of the summary rendering.
-
-### doubly-efficient-pir
-
-The manual Pareto objective `probe_growth` under `pir-server-work-v1` measures total online bit-work U across two noncolluding servers. Preserve perfect correctness, information-theoretic privacy against one server, stateless client and quasilinear storage. Assess T, S, C, P, U, L together on one parameter choice. After acceptance select zero-based index 4.
-
-For proved envelope B take the limit superior as n tends to infinity of
-
-$$\frac{\log_2(\max(2,B(n)))}{\log_2 n}$$
-
-Constant work and a cubed logarithm both score zero because the logarithm of a logarithm grows more slowly than a logarithm. Publish the entire bound and probe count alongside the index. Record admission checks and provisional mathematical judgment separately, with evidence for each. The OpenRSI guides in the ledger likewise distinguish local evaluator checks from release and verifier approval.
-
-## 9. Publishing a benchmark
-
-1. State scope and evidence class. Publish every quantifier and feasibility test.
-2. Separate setup from marginal work and name omitted dimensions.
-3. Choose the workload panel, stopping rules and statistic before measuring.
-4. Provide exact comparator fixtures, raw fields and expected outcomes.
-5. Disclose saturation, secondary ordering and observed promotion decisions separately from written policy.
-6. Pin revisions and timestamp evidence in UTC. Retain counterfactuals and seek independent assessment of frontier changes.
-
-### Reproducibility receipt
-
-| Record | What another reader needs |
+| Finding | Question to send with the pointer |
 | --- | --- |
-| Identity | Source and rules revisions, capture instant, artifact digest and evidence class |
-| Experiment | Contract card, panel order, target index, selection policy, environment and tariff |
-| Execution | Commands, tool versions, seeds, warmup, stops, raw ticks, unit and dispersion |
-| Decision | Exact inputs, directions, comparator version, feasibility margins, frontier before and after, tie policy |
-| Attribution | Five states, interventions, missing witnesses, signed differences and alternate explanations |
-| Publication | Evaluator output, independent checks, verifier provenance, release decision and observed promotion evidence |
+| SINGLE_POINT | Which adjacent workload would test the extrapolation? |
+| UNSCORED_DIMENSION | Where can a reader find the missing resource? |
+| PRECISION_RISK | Can we reconstruct the relation from exact fields? |
+| INDEX_RANGE | Which indices does the guarantee cover? |
+| HARDWARE_TIME | Which runs share hardware and sampling conditions? |
 
-Replay the receipt by checking eligibility, reconstructing the exact loss grid and comparing every changed frontier pair. Then regenerate display fields independently. A discrepancy at that last step localizes a publication problem even when the original comparison survives.
+Use `how-to-rate audit -` with a saved JSON document on standard input. The parser reads declarations without executing manifest commands. A clean report still leaves the hosted evaluator, selection policy and actual promotion decisions to be checked independently.
 
-## 10. Proof and implementation map
+For the signature description, `KEY_UNSCORED` invites the public-key column and `CLIFF_RISK` asks for margins. For a commitment, `VERIFIER_UNSCORED` asks who pays to check the opening. For recursive proofs, `REDUNDANT_IF_EXACT` asks for a product replay. For retrieval, `POLICY_CONTEXT` leads to the acceptance conditions. Each pointer describes a pattern in text. Use the [pinned records below](#seven-case-studies) to examine its scope.
 
-Use `exact` to parse costs and `compare` for aligned eligible entries. Apply `linear`, `product`, `chebyshev` and `slack` to the chosen losses. Use `attribute` for signed changes, `audit_yukon_manifest` for declared surfaces and `cases` for the ledger. `self_check` exercises examples and `main` serves the command line. The publisher exposes `repo_metrics`, `headings`, `render` and `main`.
+### Seven case studies
 
-Each public theorem below sits directly in the `HowToRate` namespace. Rows identify the source module and what to inspect.
+Each source link identifies a repository revision followed by the UTC instant at which its text was captured. Issue snapshots have their own dates. These are readings of public contracts and reports. The proposed receipts describe what a reader would need for an independent experiment.
 
-| Module | Public theorems | Scope |
+#### shrincs.golf
+
+What does a shorter signature buy the receiver? [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z fixes a stateless 16-byte public key, then minimizes signature length S and breaks ties by total program bytes including data. The classical single-user strong unforgeability experiment permits up to $2^{40}$ signing requests and bounds success by $Q/2^{127}$. One valid HASH on n bytes invokes H once and costs $n/64$ compressions. The shared Q includes calls made by key generation, signing, adversary queries and final verification. For generation and signing, let B be 395263 and 3744996 compressions respectively. The exponential moment condition for each secret key gives a tail bound of $2^{-16(t-1)}$ for reaching at least $tB$ compressions when $t\ge 1$. The signer’s tail obligation and the verifier’s universal ceilings cover different populations.
+
+The experimental [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip/tree/f1af5a76edaec3dc7330bad2a237c08b0f78fc1b) `f1af5a76edaec3dc7330bad2a237c08b0f78fc1b` captured 2026-12-27T11:52:46Z gives [a different interface](#model-fidelity-and-security-boundary-integrity). Its random 48-byte generation seed splits into three 16-byte seeds. Its distinct 48-byte public key concatenates `pk_seed`, `sl_root` and `sf_root`. In `T_sl` the 16-byte public seed followed by 48 zero bytes fills the first SHA-256 block. Only identical prefixes support reuse of that midstate. Record whether the signer retains state, whether the cache lasts one call or a whole key lifetime, and the cost of constructing and discarding it. The benchmark gives no separate public seed field or repeated-block allowance. Keep each experiment’s Q, security statement and measured costs on its own card.
+
+[Issue #630](https://github.com/Layr-Labs/shrincs.golf/issues/630) points to the seed question and [#861](https://github.com/Layr-Labs/shrincs.golf/issues/861) raises accounting questions about a different revision. Both were captured 2026-12-27T10:14:16Z. Treat those reports as leads pending independent checks. Publish both cards, including state, cache lifetime, full input charges, verification margins and separate signing tails.
+
+#### commit.golf
+
+Which part of an opening would you improve if the price of a permutation changed? [Layr-Labs/commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) `f86a4e12660e10b0256fd06587d6244048e03524` captured 2026-12-27T10:14:16Z charges one complete commitment and one opening at 128 distinct positions among $2^{24}$ leaves of 2048 bits. Keep the 32-byte commitment and 120-bit binding and hiding goals on the card. Let C denote worst-case honest commitment plus opening cycles and B the opening-proof byte bound.
+
+| Track pair | Compression input to output in bytes | Compression cycles | Permutation or inverse cycles | Scalar | Separate losses |
+| --- | --- | --- | --- | --- | --- |
+| Original product and Pareto | 64 to 32 | 8 | 8 | $C_1 B_1$ | $(C_1,B_1)$ |
+| 64 to 32 variant | 64 to 32 | 8 | 30 | $C_2 B_2$ | $(C_2,B_2)$ |
+| 96 to 32 variant | 96 to 32 | 8 | 30 | $C_3 B_3$ | $(C_3,B_3)$ |
+
+Keep a separate frontier under each tariff. The last row changes what one compression accepts. A call vector valid in the first two rows may need a new implementation there. The launch checklist in [#72](https://github.com/Layr-Labs/commit.golf/issues/72), captured 2026-12-27T10:14:16Z, leaves actual promotion open. Publish checking cycles and storage with the factors and add matched opening counts before claiming a crossover. Return to [structural savings](#structural-and-algebraic-invention) to identify the reusable count.
+
+#### recursion.fast
+
+How large a proof must a receiver be ready to handle? [Layr-Labs/recursion.fast](https://github.com/Layr-Labs/recursion.fast/tree/58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13) `58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13` captured 2026-12-27T10:14:16Z distinguishes the final proof from the maximum across the computation. A short final proof can follow a large intermediate one. Keep the intermediate verification caps visible and give the size field the meaning of its track.
+
+Both tracks list the product and its two factors. At fixed units, if one positive pair is weakly smaller in both cells, multiplying the two inequalities gives the same order on the product. Projection back to the original pair recovers every original comparison. Recompute each product from the exact factors before dropping the extra column. A rounded or inconsistent product needs investigation.
+
+The `alloc_zeroed` concern in [#362](https://github.com/Layr-Labs/recursion.fast/issues/362), captured 2026-12-27T10:14:16Z, leaves the diagnosis open. For a [realization experiment](#systems-and-hardware-realization-craft), retain the intermediate sizes and caps, output checks, verifier work and paired timing distributions on the stated Zen 4 `r7a.2xlarge` class.
+
+#### hermite-svp
+
+Which smaller clients can reuse the certificate? [Layr-Labs/hermite-svp](https://github.com/Layr-Labs/hermite-svp/tree/f07becf105b498dd398432d0f7c419c0ffa5da71) `f07becf105b498dd398432d0f7c419c0ffa5da71` captured 2026-12-27T10:14:16Z indexes cutoffs from 2 through 1024. At cutoff d the guarantee runs from dimension one through d with success at least 99 percent for every eligible basis. Align worst-case cycles W, space S in bits and length factor gamma at that same cutoff. A certificate through ten covers nine. A space bound measured only through nine may fail at ten.
+
+The [projection examples](#quantization-and-summary-collapse) from [#148](https://github.com/Layr-Labs/hermite-svp/issues/148) and [#3741](https://github.com/Layr-Labs/hermite-svp/issues/3741), both captured 2026-12-27T10:14:16Z, concern a local fixture and a reported summary. Neither establishes a hosted ranking decision. Publish the exact strings, the projection procedure and comparisons before and after projection per cutoff. Include the statement and eligibility hypotheses so a client can [specialize the guarantee](#composable-proof-architecture).
+
+#### doubly-efficient-pir
+
+When will the index help a service owner? [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z asks two noncolluding servers to support a stateless client with perfect correctness, information-theoretic privacy against one server and quasilinear storage. The six claims T (probes), S (storage), C (communication), P (preprocessing), U (online work) and L (client computation) must hold together for one construction and one parameter choice. The manual frontier uses `probe_growth` under `pir-server-work-v1`. After acceptance of all six bounds and the correctness, privacy and resource obligations, the selected field is U at zero-based index four, total online bit-work across both servers. Keep probe count T distinct.
+
+For a proved envelope $U(n)=O(B_U(n))$, take the limit superior as n tends to infinity of the following ratio. The maximum in the numerator keeps small positive bounds and even zero away from a logarithm of zero.
+
+$$\frac{\log_2(\max(2,B_U(n)))}{\log_2 n}$$
+
+A loose envelope can conceal an excellent program. Publish the full six bounds, parameter choices, admission evidence and provisional mathematical assessment beside the [finite panel](#asymptotic-to-finite-scaling-coherence). The index alone leaves the crossover unresolved.
+
+#### ecdsafail-challenge
+
+What can a consumer with a width cap learn from [Layr-Labs/ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) `a47300a2c2b9618daa705750b71ee862a2ee2961` captured 2026-12-27T11:52:46Z?
+
+The root manifest names a qubit–Toffoli product for a reversible point-addition task.
+
+The product alone does not display peak width and Toffoli count separately.
+
+Retain both reported coordinates beside the score.
+
+That gives the [budget holder](#multi-regime-trade-off-mastery) the fields needed to apply an independent limit.
+
+#### consensus-fast-public
+
+What clock does the certificate cover? [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z separates the obligation to prove `Consensus.Certificate submission` in `Solution.lean` against the fixed `Consensus/` definitions from the observations collected in the evaluator.
+
+The full track uses synthetic one-shot agreement latency at seven nodes over all 21 faulty pairs with four behavior weights of 40/20/20/20.
+
+Take the worst decoy per behavior. Weight honest-behaving by 40 percent and crash, withhold and split-brain by 20 percent each. Round up once to integer nanoseconds after aggregation. The modeled initialization charge contributes to the latency of the last required honest commit.
+
+The frozen profile does not estimate production-network latency.
+
+Report each behavior beside the aggregate and distinguish the certificate scope from the simulated panel. A second researcher can use the [scope card](#model-fidelity-and-security-boundary-integrity) to design a network experiment while retaining the original result.
+
+### What the kernel checks
+
+The [complete theorem table](../lean/README.md#theorems) gives a way to walk from a rating decision to the exact statement behind it. The library uses Lean 4.33.1 with only Init and its own imports. Think of the following four groups as questions a caller can put to those 24 results.
+
+**Order and guards.** Can I chain these comparisons? A reflexive and transitive base relation gives pointwise order and mutual comparison classes. If one cell witnesses a strict improvement, a reverse weak comparison is impossible. `guard_mismatch` rules out a guarded comparison when the keys differ. The person choosing the key determines what the guard can detect. The abstract index type may be empty. An experiment needs actual observations.
+
+**Monotone extension and rational scaling.** Can I append a derived field? `append_iff` says a monotone addition preserves and reflects weak comparisons. For fractions with positive denominators, multiply both sides by their positive common product to compare $a/b$ and $c/d$ by $ad$ and $cb$. Multiplying numerator and denominator by the same positive factor preserves the test. This gives a route from exact fractions to natural comparisons without approximation.
+
+**Collisions and trade-offs.** Can I display fewer digits safely? Send one and two to zero in the first coordinate. The pairs (1,1) and (2,1) tie afterward. The pairs (1,2) and (2,1) originally split the honors. After projection the second is strictly better, the phenomenon captured by `false_strict`. A strictly increasing projection on observed values avoids the collision. Check every adjacent distinct pair after sorting to establish that property on the observed chain.
+
+**Savings.** Can I check the total without trusting the story? `telescope_four` supplies the endpoint calculation. `off_target_zero` turns the unchanged-row hypothesis into zero target-tuning credit there. Clear rational denominators by one positive factor across the five states of each cell and restore the unit afterward. Different factors at different stages could invent a saving on an unchanged quantity.
+
+Inspect every axiom report. The permitted set consists of `propext`, `Classical.choice` and `Quot.sound`, including the possibility of no dependencies. The abstract statements leave the Python parser, exported data, upstream images and physical measurements to separate verification. That boundary tells a reader precisely where a new proof could extend the chain.
+
+### Author checklist and reproducibility receipt
+
+Try publishing enough that a different lab can find the first place it disagrees with you. Start with a blank directory and make a receipt that another person can fill in as they go.
+
+| Item | Supply | Independent check |
 | --- | --- | --- |
-| Dominance | `HowToRate.weak_refl`, `HowToRate.weak_trans`, `HowToRate.same_refl`, `HowToRate.same_symm`, `HowToRate.same_trans` | Coordinate order and equality classes |
-| Dominance | `HowToRate.strict_irrefl`, `HowToRate.strict_trans`, `HowToRate.guard_refl`, `HowToRate.guard_trans`, `HowToRate.guard_mismatch`, `HowToRate.append_iff` | Strict order, key equality and isotone extension |
-| Quantization | `HowToRate.rat_refl`, `HowToRate.rat_scale`, `HowToRate.mono_pair`, `HowToRate.reflect_lt` | Natural cross-products, scaling and coordinate maps |
-| Quantization | `HowToRate.collision_tie`, `HowToRate.tradeoff`, `HowToRate.false_strict` | Two-coordinate integer witnesses after clearing denominators |
-| Attribution | `HowToRate.delta_self`, `HowToRate.delta_reverse`, `HowToRate.delta_chain`, `HowToRate.telescope_four`, `HowToRate.shift_invariant`, `HowToRate.off_target_zero` | Integer cancellation and unchanged rows |
+| Identity | Immutable revision, UTC capture, rules, artifact digest and dependencies | Resolve the revision and hash the artifact |
+| Meaning | Population, state, guarantees, units, counters and floors | Establish eligibility and rebuild the key |
+| Observation | Exact rows, workload order, seeds, equipment, raw ticks, repetitions and dispersion | Recompute the statistic and compare every cell |
+| Decision | Budgets, directions, excluded resources and display precision | Rebuild the frontier before formatting |
+| Explanation | All five states, bridge, target and control runs | Check off-target equality and signed totals |
+| Replay | Commands, versions, expected output and limits | Save independent output and the first disagreement |
 
-The generic order allows an empty index set. Executable entries require data. Integer witnesses model the order effect of a collision. Actual serialization needs its own fixtures. Cancellation checks the accounting, while experimental design supplies identification. Geometry, limits and provenance rely on the arguments and records above.
+For a tiny arithmetic receipt use Python 3.11 or later with the package revision recorded in your receipt. Run these commands from the source checkout. Record the actual interpreter version and the complete output of each command.
 
-Further work includes general implication solving, additional manifest dialects, statistical inference for repeated runs, broader typesetting and averaging over feasible intervention orders.
+```sh
+python --version
+python -m how_to_rate self-check
+python -m how_to_rate concepts
+python -m how_to_rate cases
+```
+
+Expect `{"ok":true}`, six guide records and seven cases in that order. For an independent numerical check the target and companion in the example should save five and seven. Keep the raw states with that expectation. Replaying a library example checks the installation. Attach the workload-specific commands and proof checks to reproduce an empirical result.
+
+When someone makes an algorithm faster, what can the next researcher build on? Return to the station at sea. The two laboratories may still disagree about whether eight bytes are worth an extra second of waiting. They can share the decoder theorem, the awkward pair of readings that taught them its limit and a table that tells each station when it can afford to send. Tomorrow a third laboratory can add a row. That is a generous result to leave behind.
