@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT-0
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "how-to-rate"
+version = "0.1.0"
+requires-python = ">=3.11"
+license = "MIT-0"
+dependencies = []
+
+[project.scripts]
+how-to-rate = "how_to_rate:main"
+
+[tool.setuptools]
+py-modules = ["how_to_rate"]
+
+[tool.mypy]
+strict = true
