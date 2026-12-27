@@ -11,6 +11,7 @@ import sys
 from typing import Any
 import unittest
 from contextlib import redirect_stderr
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -225,6 +226,13 @@ class PublicationTests(unittest.TestCase):
         for card in cards:
             self.assertIn("data-chapter-icon=", card)
         self.assertEqual(len(surface.controls["data-cali-dock"]), 6)
+        self.assertNotIn("Tuck ▾", html)
+        docks = re.findall(r'<button [^>]*class="cali-dock"[^>]*>.*?</button>', html, re.DOTALL)
+        self.assertEqual(len(docks), 6)
+        for dock in docks:
+            self.assertIn('aria-label="Hide Cali question box"', dock)
+            self.assertIn('<span aria-hidden="true">×</span>', dock)
+            self.assertNotIn("<svg", dock)
         chapter_ids = {spec.filename: self.assert_policy(doc).ids for spec, doc in zip(atlas.PAGES, chapters, strict=True)}
         for doc, name in zip(chapters + [html], [*chapter_ids, ""], strict=True):
             for values in self.assert_policy(doc).anchors:
@@ -391,16 +399,38 @@ class PublicationTests(unittest.TestCase):
         for word in ("Service", "Spare", "262144.00000000006", "10", "20"):
             self.assertIn(word, visible)
         self.assertIn(".atlas .cali button,.atlas .cali .cali-count{display:none}", pages.SITE_STYLE)
+        base_css = pages.SITE_STYLE.split("@media(min-width:64rem)", 1)[0]
+        self.assertRegex(base_css, r"(?m)^\.page-panel>nav\{[^}]*box-sizing:border-box")
+        screen, print_css = pages.SITE_STYLE.split("@media print", 1)
+        reduced = screen.split("@media(prefers-reduced-motion: reduce)", 1)[1]
+        self.assertIn(".atlas .cali button.cali-dock{display:none}", print_css)
+        self.assertIn("transform:none!important", reduced)
+        self.assertIn("transform:none!important", print_css)
         self.assertIn(".atlas .cali>div:before{display:none}", pages.SITE_STYLE)
         self.assertIn("Slide a cutoff across the crossover to see the order flip!", html)
         self.assertNotIn("Slide the two cutoffs to watch the crossover move!", html)
-        for token in ("cali-cheer", "cali-fin-wave", "cali-shadow-pulse", "cali-sparkle-burst"):
+        for token in ("cali-cheer", "cali-fin-wave", "cali-shadow-pulse", "cali-sparkle-burst",
+                      ".cali-floating .cali.cali-cheer .cali-sparkle {animation:cali-sparkle-burst",
+                      "background-size:100%", "translateY(-3px)", "translateX(4px)", "rotate(-5deg)"):
             self.assertIn(token, html)
-        for spec in atlas.PAGES:
+        self.assertRegex(atlas.VISUAL_STYLE, r"\.cali-floating \.cali \{[^}]*width:auto")
+        self.assertRegex(atlas.VISUAL_STYLE, r"(?m)^\.cali svg \{[^}]*margin:0")
+        self.assertRegex(atlas.VISUAL_STYLE, r"(?m)^\.cali-floating \.cali svg \{flex:0 0 [^}]*margin:0")
+        with self.assertRaises(ValueError):
+            atlas.cali_mascot("unknown", ("Tip",))
+        tools = ["compass", "spyglass", "spanner", "putter", "calipers", "gavel"]
+        phrases = ["a brass navigator's compass", "a brass maritime spyglass", "a brass workshop spanner",
+                   "a brass-headed golf putter", "brass Vernier calipers", "a brass-banded judge's gavel"]
+        for spec, tool, phrase in zip(atlas.PAGES, tools, phrases, strict=True):
             self.assertEqual(len(spec.tips), 4)
             mascot = atlas.cali_mascot(spec.pose, spec.tips)
             self.assertIn(mascot, html)
-            for token in ('viewBox="0 0 420 250"', "cali-fin", "cali-arms", "cali-calipers", "cali-eyes",
+            self.assertEqual(re.findall(r'data-cali-tool="([^"]+)"', mascot), [tool])
+            self.assertIn(f"<desc>A curious cuttlefish holding {phrase}. {spec.tips[0]}</desc>", unescape(mascot))
+            self.assertEqual("Vernier calipers" in mascot, spec.pose == "loupe")
+            self.assertEqual(mascot.count('class="cali-sparkle"'), 2)
+            self.assertIn('class="cali-count" role="img"', mascot)
+            for token in ('viewBox="0 0 420 250"', "cali-fin", "cali-arms", "cali-tool", "cali-eyes",
                           "cali-prop", "cali-shadow", "data-cali-count", "1 / 4"):
                 self.assertIn(token, mascot)
             for gradient in ("mantle", "belly", "fin", "eye", "brass", "blush"):
