@@ -71,10 +71,10 @@ class Contract:
         security = _fields(self.guarantees, "correctness security resources evidence")["security"]
         _fields(self.conventions, "oracle counter cache tariff hardware sampling")
         if self.floor is None:
-            _require(security == "na" or "nonlinear" in security.lower().replace("-", ""),
+            _require(security.casefold() == "na" or "nonlinear" in security.lower().replace("-", ""),
                      "specify a nonlinear ceiling or na")
         else:
-            _require(security != "na", "security required for a floor")
+            _require(security.casefold() != "na", "security required for a floor")
             _require(isinstance(self.floor, Q) and self.floor > 0, "positive floor required")
 
 
@@ -221,6 +221,28 @@ def compare(left: Entry, right: Entry) -> Relation:
     if better:
         return Relation.INCOMPARABLE if worse else Relation.DOMINATES
     return Relation.DOMINATED if worse else Relation.EQUIVALENT
+
+
+def frontier(entries: Sequence[Entry], ceilings: Grid | None = None) -> tuple[Entry, ...]:
+    """Keep feasible, undominated occurrences in input order."""
+    items = tuple(entries)
+    _require(bool(items), "empty frontier input")
+    _require(all(isinstance(e, Entry) for e in items), "expected Entry")
+    first = items[0]
+    panel, axes = first.panel, first.axes
+    for e in items[1:]:
+        _require(e.contract == first.contract, "different contracts")
+        _require(e.panel == panel and e.axes == axes, "different panels or axes")
+    if ceilings is not None:
+        _grid(ceilings, len(panel), len(axes))
+        items = tuple(e for e in items if all(
+            (v <= limit if axis.direction == Direction.MIN else v >= limit)
+            for row, bounds in zip(e.values, ceilings)
+            for axis, v, limit in zip(axes, row, bounds)
+        ))
+    return tuple(e for e in items if not any(
+        compare(e, other) == Relation.DOMINATED for other in items
+    ))
 
 
 def linear(x: Vec, weights: Vec) -> Q:
@@ -480,6 +502,12 @@ def self_check() -> None:
     left = Entry(contract, ("a",), axes, ((exact("2/4"),),))
     right = Entry(contract, ("a",), axes, ((exact("0.6"),),))
     _require(compare(left, right) == Relation.DOMINATES, "comparison failed")
+    costs = axes + (Axis("loss", "points", Direction.MIN, "maximum"),)
+    cheap = Entry(contract, left.panel, costs, ((Q(1), Q(9)),))
+    balanced = Entry(contract, left.panel, costs, ((Q(3), Q(3)),))
+    bids = (cheap, balanced)
+    _require(frontier(bids) == bids and frontier(bids, ((Q(3), Q(3)),)) == (balanced,),
+             "frontier failed")
     states = tuple(((Q(a),), (Q(b),)) for a, b in ((10, 20), (9, 19), (7, 15), (6, 15), (5, 13)))
     _require(attribute(states, 0).point == ((Q(1),), (Q(0),)), "attribution failed")
     item = {"name": "full", "direction": "-"}
@@ -489,6 +517,10 @@ def self_check() -> None:
         "nameTemplate": "dim-${index}", "trackTemplate": item}})
     _require(simple.findings[0].code == "SINGLE_POINT" and indexed.findings[0].code == "INDEX_RANGE",
              "audit failed")
+    root = audit_yukon_manifest({"schemaVersion": 1, "name": "sample", "direction": "-"})
+    _require((root.version, root.tracks, root.findings) == (1, ("sample",), ()), "root audit failed")
+    _require(len(concepts()) == 6, "concept count failed")
+    _require(len(cases()) == 7, "case count failed")
 
 
 def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:

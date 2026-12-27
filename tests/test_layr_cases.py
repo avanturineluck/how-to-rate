@@ -8,7 +8,10 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from how_to_rate import Case, Concept, audit_yukon_manifest, cases, concepts
+from how_to_rate import (
+    Axis, Case, Concept, Contract, Direction, Entry, Fields, Q, Vec, audit_yukon_manifest, cases,
+    chebyshev, concepts, exact, frontier,
+)
 
 Manifest = dict[str, Any]
 
@@ -57,6 +60,7 @@ def cli(*args: str, stdin: str = "") -> subprocess.CompletedProcess[str]:
 
 class Profiles(unittest.TestCase):
     def test_findings(self) -> None:
+        self.assertEqual(tuple(audit_yukon_manifest(m).version for m in profiles()[:5]), (2, 2, 2, 3, 2))
         signature, commitment, recursion, lattice, pir = profiles()
 
         def codes(data: Manifest) -> list[str]:
@@ -86,6 +90,7 @@ class Profiles(unittest.TestCase):
 
     def test_root(self) -> None:
         result = audit_yukon_manifest(ROOT_CASE)
+        self.assertEqual(result.version, 1)
         self.assertEqual(result.tracks, ("ecadd-challenge-test",))
         self.assertEqual([f.code for f in result.findings], ["PRODUCT_SCALAR", "SINGLE_POINT", "UNSCORED_DIMENSION"])
         self.assertEqual([f.path for f in result.findings], ["/description"] * 3)
@@ -102,6 +107,30 @@ class Profiles(unittest.TestCase):
         consensus = audit_yukon_manifest(CONSENSUS)
         self.assertEqual(consensus.tracks, ("full",))
         self.assertFalse(consensus.findings)
+
+    def test_consumer_replays(self) -> None:
+        def fields(keys: str) -> Fields:
+            return tuple(sorted((key, "na") for key in keys.split()))
+
+        def vector(text: str) -> Vec:
+            return tuple(exact(cell) for cell in text.split())
+
+        def replay(task: str, target: str, rows: tuple[str, ...], ratios: str,
+                   unbounded: tuple[int, ...], bounded: tuple[int, ...]) -> None:
+            limits = vector(target)
+            ideal = (Q(0),) * len(limits)
+            axes = tuple(Axis(name, "units", Direction.MIN, "maximum") for name in task.split())
+            contract = Contract(task, fields("workload users lifetime state inputs"),
+                                fields("correctness security resources evidence"),
+                                fields("oracle counter cache tariff hardware sampling"), None)
+            entries = tuple(Entry(contract, ("sample",), axes, (vector(row),)) for row in rows)
+            self.assertEqual(frontier(entries), tuple(entries[i] for i in unbounded))
+            self.assertEqual(frontier(entries, (limits,)), tuple(entries[i] for i in bounded))
+            self.assertEqual(tuple(chebyshev(e.values[0], limits, ideal) for e in entries), vector(ratios))
+
+        replay("space work loss", "6 6 3", ("1 1 30", "6 5 3", "5 6 2"), "10 1 1", (0, 1, 2), (1, 2))
+        replay("cycles bytes", "6 6", ("2 9", "6 6", "9 2"), "3/2 1 3/2", (0, 1, 2), (1,))
+        replay("operations width", "10 4", ("3 8", "8 4", "10 4"), "2 1 1", (0, 1), (1,))
 
     def test_bad_root(self) -> None:
         missing = ROOT_CASE.copy()

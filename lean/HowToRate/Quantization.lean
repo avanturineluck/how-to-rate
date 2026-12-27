@@ -65,6 +65,19 @@ theorem reflect_lt (hq : ∀ i j, i < j → q i < q j) : q a ≤ q b ↔ a ≤ b
     | inl heq => exact Nat.le_of_eq (congrArg q heq)
     | inr hlt => exact Nat.le_of_lt (hq a b hlt)
 
+theorem chebyshev_fit_iff {x t z : Nat} (ht : z < t) (hx : z ≤ x) :
+    x - z ≤ t - z ↔ x ≤ t := by
+  constructor
+  · intro h
+    have hh := Nat.add_le_add_right h z
+    rw [Nat.sub_add_cancel hx, Nat.sub_add_cancel (Nat.le_of_lt ht)] at hh
+    exact hh
+  · intro h
+    exact Nat.sub_le_sub_right h z
+
+example : 5 - 2 ≤ 5 - 2 ↔ (5 : Nat) ≤ 5 :=
+  chebyshev_fit_iff (x := 5) (t := 5) (z := 2) (by decide) (by decide)
+
 private def collapse : Nat → Nat := fun _ => 0
 
 example : Strict Nat.le (Pair 1 1) (Pair 2 1) ∧

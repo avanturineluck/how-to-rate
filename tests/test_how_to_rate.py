@@ -12,12 +12,12 @@ from contextlib import redirect_stdout
 from dataclasses import FrozenInstanceError, replace
 from io import StringIO
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 from how_to_rate import (
-    Axis, Concept, Contract, Direction, Entry, Fields, Q, Relation, Vec, attribute, chebyshev,
-    compare, concepts, exact, linear, product, self_check, slack,
+    Audit, Axis, Concept, Contract, Direction, Entry, Fields, Grid, Q, Relation, Vec, attribute,
+    audit_yukon_manifest, chebyshev, compare, concepts, exact, frontier, linear, product, self_check, slack,
 )
 
 
@@ -37,7 +37,94 @@ def entry(pair: Vec, second: Axis = Y) -> Entry:
     return Entry(CARD, ("a",), (X, second), (pair,))
 
 
+def mixed_entries() -> tuple[Entry, Entry, Entry, Entry]:
+    reward = replace(Y, direction=Direction.MAX)
+    a = entry((Q(2), Q(6)), reward)
+    return a, entry((Q(1), Q(4)), reward), entry((Q(3), Q(5)), reward), replace(a)
+
+
 class Order(unittest.TestCase):
+    def test_frontier_order(self) -> None:
+        a, b, c, d = mixed_entries()
+        self.assertIsNot(a, d)
+        result = frontier((c, a, b, d, a))
+        for actual, expected in zip(result, (a, b, d, a), strict=True):
+            self.assertIs(actual, expected)
+        self.assertEqual(frontier((b,)), (b,))
+
+    def test_frontier_bounds(self) -> None:
+        a, b, c, d = mixed_entries()
+        items = (c, a, b, d, a)
+        self.assertEqual(frontier(items, a.values), (a, d, a))
+        self.assertEqual(frontier(items, b.values), (b,))
+        self.assertEqual(frontier(items, ((Q(1), Q(6)),)), ())
+        first = a.values[0]
+        limits = (first, (Q(1, 3), Q(7)))
+        both = replace(a, panel=("a", "b"), values=limits)
+        self.assertEqual(frontier((both,), limits), (both,))
+        for row in ((Q(1, 2), Q(7)), (Q(1, 3), Q(6))):
+            self.assertEqual(frontier((replace(both, values=(first, row)),), limits), ())
+
+    def test_frontier_invalid(self) -> None:
+        a, b, c, _ = mixed_entries()
+        with self.assertRaisesRegex(ValueError, "^empty frontier input$"):
+            frontier(())
+        bad = cast(Entry, object())
+        for items in ((bad, a), (a, bad)):
+            with self.assertRaisesRegex(ValueError, "^expected Entry$"):
+                frontier(items)
+        with self.assertRaisesRegex(ValueError, "^different contracts$"):
+            frontier((a, b, replace(c, contract=replace(CARD, task="other"))), a.values)
+        both = replace(a, panel=("a", "b"), values=a.values + b.values)
+        x, y = both.axes
+        for changed in (replace(both, panel=("b", "a")), replace(both, axes=(y, x)),
+                        replace(both, axes=(replace(x, unit="seconds"), y)),
+                        replace(both, axes=(replace(x, direction=Direction.MAX), y)),
+                        replace(both, axes=(replace(x, statistic="mean"), y))):
+            with self.assertRaisesRegex(ValueError, "^different panels or axes$"):
+                frontier((both, changed))
+
+    def test_frontier_grid(self) -> None:
+        a = entry((Q(2), Q(6)))
+        row = a.values[0]
+        for grid in (cast(Grid, [row]), (row, row)):
+            with self.assertRaisesRegex(ValueError, "^invalid grid$"):
+                frontier((a,), grid)
+        for invalid in (cast(Grid, (list(row),)), ((Q(2),),),
+                        cast(Grid, ((2, Q(6)),)), cast(Grid, ((Q(2), 6.0),))):
+            with self.assertRaisesRegex(ValueError, "^invalid rational vector$"):
+                frontier((a,), invalid)
+
+    def test_security_case(self) -> None:
+        def guarantees(value: str) -> Fields:
+            return tuple((k, value if k == "security" else v) for k, v in CARD.guarantees)
+
+        for spelling in ("na", "NA", "Na", "nA"):
+            card = replace(CARD, guarantees=guarantees(spelling))
+            self.assertEqual(dict(card.guarantees)["security"], spelling)
+            self.assertEqual(card == CARD, spelling == "na")
+            with self.assertRaisesRegex(ValueError, "^security required for a floor$"):
+                replace(card, floor=Q(1))
+        replace(CARD, guarantees=guarantees("Non-linear"))
+        replace(CARD, guarantees=guarantees("bits"), floor=Q(1))
+        with self.assertRaisesRegex(ValueError, "^positive floor required$"):
+            replace(CARD, guarantees=guarantees("bits"), floor=Q(0))
+
+    def test_self_check(self) -> None:
+        self_check()
+        for name, message in (("concepts", "concept count failed"), ("cases", "case count failed"),
+                              ("frontier", "frontier failed")):
+            with patch(f"how_to_rate.{name}", return_value=()), self.assertRaisesRegex(ValueError, f"^{message}$"):
+                self_check()
+
+        def wrong_version(data: dict[str, object]) -> Audit:
+            result = audit_yukon_manifest(data)
+            return replace(result, version=2) if result.version == 1 else result
+
+        with patch("how_to_rate.audit_yukon_manifest", side_effect=wrong_version):
+            with self.assertRaisesRegex(ValueError, "^root audit failed$"):
+                self_check()
+
     def test_binary(self) -> None:
         for a, b in itertools.product(PAIRS, repeat=2):
             forward = all(x <= y for x, y in zip(a, b))
@@ -239,6 +326,21 @@ class Gate(unittest.TestCase):
             index = site / "index.html"
             index.write_text(page, encoding="utf-8")
             gate.pages(root)
+            extras = ('<meta http-equiv="refresh" HTTP-EQUIV="other">',
+                      '<meta HTTP-EQUIV="other" http-equiv="refresh">',
+                      '<meta content="a" CONTENT="b">', '<meta charset="a" CHARSET="b">')
+            mutations = [page.replace(meta, extra + meta, 1) for extra in extras]
+            for tag in ("style", "script"):
+                for attr in ('type="text/plain"', 'nonce="abc"'):
+                    mutations.append(page.replace(f"<{tag}>", f"<{tag} {attr}>"))
+            for tag in ("link", "iframe", "img", "object", "embed", "base", "form"):
+                mutations.append(page.replace("<main>", f"<main><{tag}>"))
+            for name in ("SrC", "StYLe", "OnClick"):
+                mutations.append(page.replace("<main>", f'<main {name}="x">'))
+            for mutation in mutations:
+                index.write_text(mutation, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    gate.pages(root)
             for changed in (page.replace(meta, "", 1), page.replace("α", "β"), page.replace("run()", "stop()"),
                             page.replace(style, script, 1), page.replace(meta, meta * 2, 1),
                             page.replace(meta, "", 1).replace("<body>", "<body>" + meta),
@@ -300,7 +402,9 @@ class Gate(unittest.TestCase):
     def test_axiom_reports(self) -> None:
         gate = importlib.import_module("scripts.gate")
         names = sorted(gate.THEOREMS)
-        self.assertEqual(len(names), 24)
+        self.assertEqual(len(names), 28)
+        self.assertTrue({"box_mono", "corner_uneliminated", "panel_extension_splits",
+                         "chebyshev_fit_iff"}.issubset(names))
         lines = [f"'HowToRate.{name}' does not depend on any axioms" for name in names]
         lines[0] = f"'HowToRate.{names[0]}' depends on axioms: [propext,\n Classical.choice, Quot.sound]"
         gate.reports("\n".join(lines))

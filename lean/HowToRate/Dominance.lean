@@ -7,6 +7,8 @@ variable {J X K : Type} (R : X → X → Prop)
 
 def Weak (x y : J → X) : Prop := ∀ i, R (x i) (y i)
 
+def Box (b x : J → X) : Prop := Weak R x b
+
 def Same (x y : J → X) : Prop := Weak R x y ∧ Weak R y x
 
 def Strict (x y : J → X) : Prop := Weak R x y ∧ ¬ Weak R y x
@@ -21,6 +23,20 @@ theorem weak_refl (r : ∀ a, R a a) : Weak R x x :=
 theorem weak_trans (h : ∀ a b c, R a b → R b c → R a c)
     (xy : Weak R x y) (yz : Weak R y z) : Weak R x z :=
   fun i => h (x i) (y i) (z i) (xy i) (yz i)
+
+theorem box_mono {b : J → X} (h : ∀ a b c, R a b → R b c → R a c)
+    (xy : Weak R x y) (yb : Box R b y) : Box R b x :=
+  weak_trans h xy yb
+
+theorem corner_uneliminated {b c : J → X} (i j : J)
+    (hi : ¬ R (x i) (c i)) (hj : ¬ R (c j) (b j)) :
+    ¬ Weak R x c ∧ ¬ Box R b c :=
+  ⟨fun w => hi (w i), fun w => hj (w j)⟩
+
+theorem panel_extension_splits {u v : Option J → X}
+    (_old : Weak R (fun j => u (some j)) (fun j => v (some j)))
+    (bad : ¬ R (u none) (v none)) : ¬ Weak R u v :=
+  fun w => bad (w none)
 
 theorem same_refl (r : ∀ a, R a a) : Same R x x :=
   ⟨weak_refl r, weak_refl r⟩
@@ -62,5 +78,20 @@ example : Strict Nat.le (fun _ : Bool => 1) (fun _ => 2) :=
 
 example : ¬ Guard Nat.le (1 : Nat) 2 (fun _ : Bool => 1) (fun _ => 2) :=
   guard_mismatch (by decide)
+
+example : Box Nat.le (fun _ : Bool => 3) (fun _ => 1) :=
+  box_mono (R := Nat.le) (x := fun _ : Bool => 1) (y := fun _ => 2) (b := fun _ => 3)
+    (fun _ _ _ => Nat.le_trans)
+    (fun _ => Nat.le_succ 1) (fun _ => Nat.le_succ 2)
+
+example : ¬ Weak Nat.le (fun _ : Bool => 2) (fun _ => 1) ∧
+    ¬ Box Nat.le (fun _ : Bool => 0) (fun _ => 1) :=
+  corner_uneliminated (R := Nat.le) (x := fun _ => 2) (c := fun _ => 1) (b := fun _ => 0)
+    false true (by decide : ¬ (2 : Nat) ≤ 1) (by decide : ¬ (1 : Nat) ≤ 0)
+
+example : ¬ Weak Nat.le (fun _ : Option Bool => 2) (fun i => if i.isSome then 2 else 1) :=
+  panel_extension_splits (R := Nat.le) (u := fun _ : Option Bool => 2)
+    (v := fun i : Option Bool => if i.isSome then 2 else 1)
+    (fun _ => Nat.le_refl 2) (by decide : ¬ (2 : Nat) ≤ 1)
 
 end HowToRate

@@ -27,3 +27,7 @@ import HowToRate.Attribution
 #print axioms HowToRate.telescope_four
 #print axioms HowToRate.shift_invariant
 #print axioms HowToRate.off_target_zero
+#print axioms HowToRate.box_mono
+#print axioms HowToRate.corner_uneliminated
+#print axioms HowToRate.panel_extension_splits
+#print axioms HowToRate.chebyshev_fit_iff

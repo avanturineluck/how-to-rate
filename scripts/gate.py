@@ -27,6 +27,7 @@ weak_refl weak_trans same_refl same_symm same_trans strict_irrefl strict_trans
 guard_refl guard_trans guard_mismatch append_iff rat_refl rat_scale mono_pair
 collision_tie tradeoff false_strict reflect_lt delta_self delta_reverse delta_chain
 telescope_four shift_invariant off_target_zero
+box_mono corner_uneliminated panel_extension_splits chebyshev_fit_iff
 """.split())
 Record = dict[str, Any]
 
@@ -241,15 +242,23 @@ class PagePolicy(HTMLParser):
         self.active: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.casefold()
+        pairs = [(k.casefold(), v) for k, v in attrs]
+        names = [k for k, _ in pairs]
+        check(tag not in ("link", "iframe", "img", "object", "embed", "base", "form"),
+              f"forbidden element {tag}")
+        for name in names:
+            check(name not in ("src", "style") and not name.startswith("on"), f"forbidden attribute {name}")
         if tag in ("head", "body"):
             self.in_head = tag == "head"
         elif tag == "meta":
-            fields = dict(attrs)
+            check(len(set(names)) == len(names), "duplicate policy attribute")
+            fields = dict(pairs)
             if (fields.get("http-equiv") or "").casefold() == "content-security-policy":
                 check(self.in_head and self.policy is None and not self.blocks, "late or duplicate policy")
-                check(len(fields) == len(attrs), "duplicate policy attribute")
                 self.policy = fields.get("content") or ""
         elif tag in ("style", "script"):
+            check(not attrs, f"attributes on {tag}")
             check(tag not in self.blocks, f"duplicate {tag}")
             self.active = tag
             self.blocks[tag] = ""
