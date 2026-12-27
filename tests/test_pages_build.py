@@ -127,7 +127,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_plate_dimensions(self) -> None:
         plates = sorted((ROOT / "docs/assets").glob("*.webp"))
-        self.assertEqual(len(plates), 17)
+        self.assertEqual(len(plates), 21)
         for plate in plates:
             with self.subTest(plate=plate.name), plate.open("rb") as stream:
                 header = stream.read(30)
@@ -161,10 +161,11 @@ class PublicationTests(unittest.TestCase):
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
         self.assertIn('width="1248" height="832"', html)
         self.assertEqual(html.count('<figure class="plate"'), 13)
-        self.assertEqual(html.count('<figure class="comic-panel"'), 4)
+        self.assertEqual(html.count('<figure class="comic-panel"'), 8)
         for spec, chapter in zip(atlas.PAGES, chapters, strict=True):
             self.assertEqual(chapter.count('<figure class="plate"'), 3 if spec.filename == "vision.html" else 2)
-            self.assertEqual(chapter.count('<figure class="comic-panel"'), 4 if spec.filename == "index.html" else 0)
+            has_story = spec.filename in ("index.html", "calculus.html")
+            self.assertEqual(chapter.count('<figure class="comic-panel"'), 4 if has_story else 0)
         self.assertIn("position:fixed", html)
         for token in ("infinite", "cali-floating", "cali-tucked", ":where(.atlas) svg", "scroll-margin-bottom:12rem",
                       "left:clamp(.75rem,2.2vw,1.75rem)", ".cali-floating.cali-tucked .cali>div",
@@ -246,7 +247,9 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(list(labs.PLAYGROUND_KINDS), kinds)
         self.assertEqual(surface.controls["data-playground"], kinds)
         self.assertEqual(len(surface.controls["data-result"]), 6)
-        for token in ("svg-nautilus-calculus", "[SCOUT:THEMES]", "[SCOUT:INSTRUMENTS]",
+        self.assertNotIn("svg-nautilus-calculus", html)
+        for token in ("calculus-pipeline", "calculus-rail", "stage-jump", ".atlas .comic figure{margin:0}",
+                      "overflow:auto;align-self:start", ".comic a.stage-jump", "[SCOUT:THEMES]", "[SCOUT:INSTRUMENTS]",
                       ".atlas.cali-tucked .cali output{display:block}", 'id="svg-three-worlds"'):
             self.assertIn(token, html)
         self.assertTrue(set("network shield crystals cube nautilus gear".split()) <= set(surface.controls["data-theme"]))
@@ -277,6 +280,37 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(len(lab.controls["data-result"]), 1)
         visible = " ".join(surface.text)
         self.assertIn(atlas.picture_story_html(), first[Path("index.html")].decode("utf-8-sig"))
+        calculus = first[Path("calculus.html")].decode("utf-8-sig")
+        self.assertIn(atlas.nautilus_calculus_html(), calculus)
+        guards = html.split('id="svg-guards"', 1)[1].split("</svg>", 1)[0]
+        self.assertIn(">MODEL_SHIFT_CONFOUND</text>", guards)
+        self.assertIn('<text x="550" y="54" text-anchor="middle">B</text>', guards)
+        self.assertNotIn('<text x="594" y="54"', guards)
+        self.assertIn("Quiet evening", guards)
+        self.assertIn("C pruned", guards)
+        ratio = html.split('id="svg-ratio"', 1)[1].split("</svg>", 1)[0]
+        self.assertIn("5/6 · binding", ratio)
+        self.assertIn("3/7 · spare", ratio)
+        self.assertIn(".atlas .page-panel .calculus-rail a,.atlas .page-panel .comic a.stage-jump"
+                      "{color:black;background:white;border-color:black}", pages.SITE_STYLE)
+        stages = (
+            ("1-eligibility", "Eligibility", "In a sunlit stone observatory gatehouse", "Check the executable, witness"),
+            ("2-exact-frontier", "Exact Frontier", "In a sunlit coastal stone observatory loggia", "Keep every eligible entry"),
+            ("3-chebyshev-box", "Chebyshev Box", "In a sunlit observatory drafting gallery", "Anchor an ideal origin"),
+            ("4-attribution", "Four-Stage Attribution", "In a sunlit Chambered Nautilus gallery", "Step through four telescoping differences"),
+        )
+        for number, (suffix, title, alt, prose) in enumerate(stages, 1):
+            uid = f"webp-calculus-stage-{suffix}"
+            self.assertIn(uid, surface.ids)
+            panel = calculus.split(f'id="{uid}"', 1)[1].split("</figure>", 1)[0]
+            self.assertIn(f'alt="{alt}', panel)
+            self.assertIn(f'<figcaption><strong>{number} · {title}.</strong> {prose}', panel)
+        for edition in (calculus, html):
+            story = edition.split('id="calculus-pipeline"', 1)[1].split("</ol>", 1)
+            targets = ["#eligibility-and-exact-frontiers", "#eligibility-and-exact-frontiers",
+                       "#consumer-budgets", "#attribution-across-a-panel"]
+            self.assertEqual(re.findall(r'<a href="([^"]+)">', story[0]), targets)
+            self.assertEqual(re.findall(r'<a class="stage-jump" href="([^"]+)">', story[1]), targets)
         self.assertIn(atlas.section_plate("pipeline-at-sea", "assets/pipeline-at-sea.webp"),
                       first[Path("vision.html")].decode("utf-8-sig"))
         for stem in (

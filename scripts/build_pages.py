@@ -555,7 +555,7 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         strip = "".join(f"<li>{prompt}</li>" for prompt in PROMPTS[index].split(" / "))
         hero += f'<ol class="strip" aria-label="TL;DR">{strip}</ol>'
         if chapter == calculus:
-            hero += visual_atlas.nautilus_calculus_html()
+            hero += visual_atlas.nautilus_calculus_html(plate_src, route)
         intro = ""
         if chapter == home:
             first = groups[slug][0][0]
@@ -652,7 +652,8 @@ html:has(body.cali-floating){scroll-padding-bottom:12rem}
 .level-3,.level-4{margin-left:1rem}.level-4{font-size:.85em}
 .cards,.strip{display:grid;gap:1rem;align-items:center;margin:2rem 0}
 .hero{display:block;margin:1.6rem 0}
-.atlas figure{margin:1rem 0;overflow:auto}.atlas figure.plate{margin:1.6rem 0}.atlas img{width:100%;height:auto;border-radius:1rem}
+.atlas figure{margin:1rem 0;overflow:auto}.atlas .comic figure{margin:0}
+.atlas figure.plate{margin:1.6rem 0}.atlas img{width:100%;height:auto;border-radius:1rem}
 :where(.atlas) svg{max-width:100%;height:auto}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:stretch}
 .card,.strip{padding:1.2rem;background:#fffdf9;border:1px solid #dbcdb8;
@@ -663,11 +664,12 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 [hidden],.hidden{display:none!important}
 .atlas button{cursor:pointer}
 @media(min-width:64rem){.page-panel{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.5rem}
-.page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem)}
+.page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem);overflow:auto;align-self:start;}
 .cali-floating .page-panel>nav{max-height:calc(100vh - 16rem)}}
 @media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
 @media(prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.atlas .page-panel[hidden],.atlas .page-panel{display:block!important;break-before:page}
+.atlas .page-panel .calculus-rail a,.atlas .page-panel .comic a.stage-jump{color:black;background:white;border-color:black}
 .atlas nav{display:none}.atlas table,.atlas figure,.atlas pre{overflow:visible}
 .atlas .cali,.atlas.cali-floating .cali{position:static;pointer-events:auto;flex-direction:row;flex-wrap:wrap;
   max-width:none;margin:1rem 0;filter:none}

@@ -494,14 +494,44 @@ def calculus_diagram(key: str) -> str:
             art += _label(195, y, name) + _line(f"M390 {y-5}h70l-7 -6m7 6l-7 6") + _label(578, y, tool)
         return _figure(key, "Measurement bridge", "Choose an instrument for the change you want to isolate.", art)
     if key == "guards":
-        art = "".join(_box(60+45*i, 13+50*i, 600-90*i, 44, "#b8e4de" if i%2 else "#ffedc7")
-                      + _label(360, 41+50*i, name) for i, name in enumerate(
-                          ("Eligibility", "Matching key", "Directed cells", "Relation")))
+        art = (
+            _box(24, 6, 316, 32) + _label(182, 28, "1 · Eligibility")
+            + _line("M182 38V54m-5 -5l5 5 5 -5")
+            + _box(57, 55, 250, 32, "#caefe7") + _label(182, 77, "2 · Matching key")
+            + _line("M136 87V117m-5 -5l5 5 5 -5")
+            + _box(43, 118, 186, 34, "#caefe7") + _label(136, 141, "3 · Fraction cells")
+            + _line("M272 87V99H244V169m-5 -5l5 5 5 -5", "#a84124")
+            + _label(293, 125, "Contracts") + _label(293, 145, "differ")
+            + _box(24, 170, 316, 40, "#ffdfcd") + _label(182, 196, "MODEL_SHIFT_CONFOUND")
+            + _label(534, 23, "Quiet evening · deliveries ↑")
+            + '<path d="M430 144H570V48H684V175H430Z" fill="#e2e4e6"/>'
+            + _line("M398 38V175H684", "#475768", 2)
+            + _line("M430 144H570V48H684", "#087268", 5)
+            + _dot(430, 144, 8, "#087268") + _label(454, 134, "D")
+            + _dot(570, 48, 8, "#087268") + _label(550, 54, "B")
+            + _dot(570, 96, 6, "#697482") + _label(550, 102, "A")
+            + _dot(640, 96, 6, "#697482") + _label(633, 127, "C pruned")
+            + _label(430, 193, "6") + _label(570, 193, "8") + _label(640, 193, "9")
+            + _label(377, 54, "21") + _label(377, 102, "20") + _label(377, 150, "19")
+            + _label(540, 214, "Bytes →")
+        )
         return _figure(key, "Four guards", "Only eligible entries with matching keys reach cell comparison.", art)
     if key == "ratio":
-        art = (_box(65, 26, 258, 163, "#caefe7") + _line("M65 189H280V120", "#bc4628", 5)
-               + _dot(280, 120) + _label(186, 178, "5/6") + _label(205, 56, "Target 6 × 7")
-               + _label(450, 122, "5/6 vs 3/7") + _label(535, 167, "Largest share = 5/6"))
+        art = (
+            '<rect x="70" y="35" width="240" height="140" fill="#caefe7"/>'
+            + _line("M70 35V175H310")
+            + '<g stroke-dasharray="6 5">' + _line("M70 35H310V175")
+            + _line("M70 115H270V175", "#a84124", 2) + '</g>'
+            + _label(190, 68, "Target 6 × 7") + _dot(270, 115)
+            + _label(237, 103, "(5,3)") + _label(44, 121, "3/7")
+            + _label(270, 198, "5/6") + _label(90, 198, "z = (0,0)")
+            + _label(422, 43, "5/6 · binding") + _label(422, 115, "3/7 · spare")
+            + _box(370, 54, 252, 24, "#f5ebd7") + _box(370, 54, 210, 24, "#c85a32")
+            + _box(370, 126, 252, 24, "#f5ebd7") + _box(370, 126, 108, 24, "#21867a")
+            + _line("M622 34V161", "#182633", 3) + _label(622, 23, "1")
+            + _label(657, 72, "6/6") + _label(657, 144, "7/7")
+            + _label(526, 197, "Largest share = 5/6 ≤ 1 (fits)")
+        )
         return _figure(key, "Target ratio", "For (5,3) against (6,7), work uses the largest share.", art)
     if key == "yukon":
         art = _line("M90 110H183V39H248M183 110H248M183 110V182H248")
@@ -680,20 +710,77 @@ def concept_crest(ordinal: int) -> str:
             f'<div><strong>{escape(question)}</strong><br>{_CONCEPTS[i][2]}</div></div>')
 
 
-def nautilus_calculus_html() -> str:
-    stages = ("Eligibility", "Exact Frontier", "Chebyshev Box", "Four-Stage Attribution")
-    art = ('<rect width="1040" height="230" rx="18" fill="#261e10"/>'
-           '<g transform="translate(6 40) scale(3)" fill="none" stroke="#ffd984" stroke-width="1.25">'
-           + _nautilus() + '</g>')
-    art += _line("M156 136H963", "#b87c18", 4)
-    details = ("Check the contract", "Prune dominated rows", "Set consumer limits", "Allocate savings")
-    for i, (stage, detail) in enumerate(zip(stages, details, strict=True)):
-        x = 263 + 218 * i
-        art += (_box(x-100, 75, 200, 122, "#fbf3e2") + _dot(x, 75, 9, "#b87c18") +
-                _label(x, 110, str(i+1)) + _label(x, 140, stage) + _label(x, 170, detail))
-    return ('<figure class="atlas-figure"><div class="art-scroll" tabindex="0">' +
-            _svg("nautilus-calculus", "Chambered Nautilus", " → ".join(stages), art, 1040, 230) +
-            '</div><figcaption>' + " → ".join(stages) + '</figcaption></figure>')
+_CALCULUS_STAGES = (
+    (
+        "calculus-stage-1-eligibility", "1 · Eligibility", "#eligibility-and-exact-frontiers",
+        "Check the contract · Contract & compare",
+        "In a sunlit stone observatory gatehouse overlooking a calm level sea, Cali measures with straight brass "
+        "Vernier calipers beside a mounted brass triangular-keyhole gauge. Two brass-bound oak chests with seafoam-teal "
+        "triangular crystal key-pegs align on the runner through the arch while one mismatched chest with a square "
+        "terracotta peg sits aside on a side bench.",
+        "Check the executable, witness, and contract card before any ranking begins; mismatched cards stay outside the gate.",
+    ),
+    (
+        "calculus-stage-2-exact-frontier", "2 · Exact Frontier", "#eligibility-and-exact-frontiers",
+        "Prune dominated rows · frontier(entries)",
+        "In a sunlit coastal stone observatory loggia overlooking a calm level sea with sailboats, Cali measures with "
+        "straight brass Vernier calipers beside a stone pedestal. Four gleaming seafoam-teal quartz crystals sit along "
+        "the sunny front pedestal ledge in front of a solid three-tier teak-and-limestone stepped platform, including "
+        "twin crystals standing side-by-side in the center, while two dull grey stone blocks sit higher up on the top "
+        "rear tier.",
+        "Keep every eligible entry with no strict dominator along the aligned panel, including equivalent ties; "
+        "shaded dominated rows fall behind the step edge.",
+    ),
+    (
+        "calculus-stage-3-chebyshev-box", "3 · Chebyshev Box", "#consumer-budgets",
+        "Set consumer limits · chebyshev(x, t, z) ≤ 1",
+        "In a sunlit observatory drafting gallery beside arched sea windows with a level horizon, Cali touches the back "
+        "corner post of an open-top rectangular four-sided brass boundary frame anchored at its lower-left corner by a "
+        "golden four-point star pin on a teak trade-off board, holding straight brass Vernier calipers. One seafoam-teal "
+        "crystal sits inside all four brass rails while an amber-ochre crystal sits cleanly outside the right rail.",
+        "Anchor an ideal origin below the data and bound every axis at once; only candidates with largest normalized "
+        "ratio at most one fit inside the frame.",
+    ),
+    (
+        "calculus-stage-4-attribution", "4 · Four-Stage Attribution", "#attribution-across-a-panel",
+        "Allocate savings · ΔM + ΔA + Δθ₀ + ΔI",
+        "In a sunlit Chambered Nautilus gallery with a golden cutaway shell and level sea windows, Cali holds straight "
+        "brass Vernier calipers beside five clear glass water columns stepping strictly downward across four U-shaped "
+        "brass overflow pipes. A parallel rear glass water channel stays level behind the third-to-fourth step, while "
+        "a brass keyhole shield, a three-crystal cluster, a straight brass slide gauge, and a twelve-tooth brass gear "
+        "rest in order along the front ledge.",
+        "Step through four telescoping differences ΔM, ΔA, Δθ₀, and ΔI while holding companion workloads flat across "
+        "target-only tuning.",
+    ),
+)
+
+
+def nautilus_calculus_html(
+    plate_src: Callable[[str], str] = lambda name: "assets/" + name,
+    route: Callable[[str], str] = lambda url: url,
+) -> str:
+    rail = []
+    panels = []
+    for stem, title, target, detail, alt, prose in _CALCULUS_STAGES:
+        href = escape(route(target))
+        uid = f"webp-{stem}"
+        src = escape(plate_src(stem + ".webp"))
+        rail.append(
+            f'<li><a href="{href}"><strong>{theme_icon_svg("nautilus")} {escape(title)}</strong>'
+            f'<span>{escape(detail)}</span></a></li>'
+        )
+        panels.append(
+            visual_beacon("webp", uid, f"{title} · {prose}")
+            + f'<figure class="comic-panel" id="{uid}"><img width="1248" height="832" src="{src}" '
+            f'alt="{escape(alt)}"><figcaption><strong>{escape(title)}.</strong> {escape(prose)} '
+            f'<a class="stage-jump" href="{href}">Read stage →</a></figcaption></figure>'
+        )
+    return ('<div class="picture-story calculus-story" id="calculus-pipeline">'
+            f'<div class="calculus-head">{theme_icon_svg("nautilus", 44)}'
+            '<div><small>Four-Stage Rating Pipeline</small><br>'
+            '<strong>Eligibility → Exact Frontier → Chebyshev Box → Four-Stage Attribution</strong></div></div>'
+            f'<ol class="calculus-rail" aria-label="Four-stage rating pipeline">{"".join(rail)}</ol>'
+            f'<div class="atlas-grid comic">{"".join(panels)}</div></div>')
 
 
 def _theme_style() -> str:
@@ -744,7 +831,28 @@ VISUAL_STYLE: str = _theme_style() + """
 .atlas-grid a,.dossier {display:block;padding:1rem;border-radius:.75rem;border:1px solid #0f5c6e;
   color:#0f5c6e;background:#fbf8f1;border-top:5px solid #d9822b}
 .atlas-grid a:hover {background:#d3f0e9}
-.comic figure {margin:0}
+.comic a.stage-jump{display:inline-flex;align-items:center;padding:.15rem .65rem;margin-left:.35rem;
+  border-radius:2rem;border:1px solid var(--theme-accent);border-top-width:1px;background:var(--theme-wash);
+  color:var(--theme-ink);font-weight:650;font-size:.88rem;text-decoration:none;white-space:nowrap}
+.comic a.stage-jump:hover{background:var(--theme-glow)}
+.calculus-story{color:var(--theme-ink);font:1rem/1.5 system-ui,sans-serif}
+.calculus-head,.calculus-rail strong{display:flex;align-items:center;gap:.6rem}
+.calculus-head{font-size:1.2rem}
+.calculus-rail{display:grid;list-style:none;padding:0;gap:1rem}
+.calculus-rail li{position:relative;margin:0}
+.calculus-rail a{display:grid;align-content:start;height:100%;box-sizing:border-box;gap:.4rem;padding:.75rem;
+  color:var(--theme-ink);background:var(--theme-wash);border:1px solid var(--theme-accent);
+  border-radius:.8rem;text-decoration:none}
+.calculus-rail a:hover{background:var(--theme-glow)}
+.calculus-rail span{font-size:.92rem}
+.calculus-story .prism-icon{flex:none;color:var(--theme-accent)}
+@media(min-width:42rem){.calculus-rail{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .calculus-rail li:not(:last-child):after{content:"";position:absolute;top:50%;left:100%;width:1rem;
+    border-top:3px solid var(--theme-accent)}
+  .calculus-rail li:nth-child(2):after{display:none}}
+@media(min-width:64rem){.calculus-rail{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .calculus-rail li:nth-child(2):after{display:block}}
+@media print{.calculus-rail li,.calculus-story figure{break-inside:avoid}}
 .atlas-grid.comic {grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:1.25rem}
 .dossier {padding:1.25rem}
 .dossier>.atlas-art {width:100%;max-width:24rem;margin:.75rem auto}
