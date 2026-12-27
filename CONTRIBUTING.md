@@ -2,7 +2,7 @@
 
 SPDX-License-Identifier: MIT-0
 
-This repository develops a formal, exact-arithmetic measurement and rating framework for cryptographic, formal-verification, and algorithmic benchmarks. All original code, proofs, and documentation are dedicated under MIT-0.
+This repository develops a formal, exact-arithmetic measurement and rating framework for cryptographic, formal-verification, and algorithmic benchmarks. All original code, proofs, images, and documentation are dedicated under MIT-0.
 
 ## Verification
 
@@ -18,7 +18,7 @@ On a provisioned Linux checkout with Python 3.11 or later, the pinned Lean toolc
 
 For publication changes run `python -m unittest discover -s tests -p test_pages_build.py`, then build with `python scripts/build_pages.py --output-dir _site` and `python scripts/build_pages.py --standalone-file atlas.html`. Use `--out-dir` as a directory alias. Try `python scripts/build_pages.py --input-md notes.md --out-dir reading` with the compiler and a Markdown fixture alone. Check that the independent index has local contents and no atlas controls.
 
-The five checks cover unit tests and manifest audits, strict type analysis, kernel builds and axiom reports, offline wheel installation, and publication. The last check compares the six documents and twenty-one 1248x832 WebP plates (including the home delivery-box picture story, the Vision pipeline plate `pipeline-at-sea.webp`, the Calculus feature image `calculus-nautilus-chambers.webp` and the four-stage Calculus pipeline picture story) with the single-file edition, verifies content security hashes, follows fragments across chapters and checks the Agent Scout Atlas against headings and illustrations.
+The five checks cover unit tests and manifest audits, strict type analysis, kernel builds and axiom reports, offline wheel installation, and publication. The last check compares the six documents and twenty-eight 1248x832 WebP plates (including the home delivery-box picture story, the Vision pipeline plate `pipeline-at-sea.webp`, the Calculus feature image `calculus-nautilus-chambers.webp`, the four-stage Calculus pipeline picture story and the seven case-dossier illustrations) with the single-file edition, verifies content security hashes, follows fragments across chapters and checks the Agent Scout Atlas against headings and illustrations.
 
 Open both editions offline at phone and desktop widths. Check that Cali holds a compass, spyglass, spanner, putter, calipers and gavel in chapter order. With reduced motion off and on, hover over links and focus them with Tab. Check that links animate only when motion is enabled. Tab through the contents, chapter cards and Cali’s controls. Cycle through all four prompts in each chapter and check that the counter advances and wraps to one. Enable reduced motion and check that the prompts still cycle while Cali stays still. Follow the three-stop chapter jump strip on each of the five non-Calculus chapters and the four-stage pipeline rail on Calculus. Use the small close button to hide Cali’s question box and check that Cali stays in the exact same spot on the left. Reopen the box on the left by clicking Cali, then repeat with Enter and Space. Follow deep links twice, use Back and Forward, then try a malformed fragment. Change chapters and return to check that the controls retain their values. Inspect the console for policy errors and the network panel for unexpected requests.
 

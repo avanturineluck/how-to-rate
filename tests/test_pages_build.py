@@ -128,13 +128,18 @@ class PublicationTests(unittest.TestCase):
 
     def test_plate_dimensions(self) -> None:
         plates = sorted((ROOT / "docs/assets").glob("*.webp"))
-        self.assertEqual(len(plates), 21)
+        self.assertEqual(len(plates), 28)
         for plate in plates:
-            with self.subTest(plate=plate.name), plate.open("rb") as stream:
-                header = stream.read(30)
+            with self.subTest(plate=plate.name):
+                data = plate.read_bytes()
+                header = data[:30]
                 self.assertEqual(len(header), 30)
                 self.assertEqual(header[:4], b"RIFF")
                 self.assertEqual(header[8:16], b"WEBPVP8 ")
+                riff_sz = int.from_bytes(data[4:8], "little")
+                vp8_sz = int.from_bytes(data[16:20], "little")
+                self.assertEqual(riff_sz + 8, len(data))
+                self.assertEqual(vp8_sz + (vp8_sz & 1) + 12, riff_sz)
                 self.assertEqual(header[20] & 1, 0)
                 self.assertEqual(header[23:26], bytes.fromhex("9d 01 2a"))
                 width = int.from_bytes(header[26:28], "little") & 0x3FFF
@@ -163,6 +168,8 @@ class PublicationTests(unittest.TestCase):
         self.assertIn('width="1248" height="832"', html)
         self.assertEqual(html.count('<figure class="plate"'), 13)
         self.assertEqual(html.count('<figure class="comic-panel"'), 8)
+        self.assertEqual(html.count('<figure class="dossier-plate"'), 7)
+        self.assertNotIn("svg-dossier-", html)
         self.assertNotIn("guard / rank / attribute", html)
         self.assertEqual(html.count('<ol class="strip"'), 5)
         self.assertIn(".atlas .page-panel .strip a,.atlas .page-panel .strip span,"
@@ -176,6 +183,7 @@ class PublicationTests(unittest.TestCase):
         self.assertIn(".atlas .page-panel .strip{background:white;color:black;border-color:black}", pages.SITE_STYLE)
         for spec, chapter in zip(atlas.PAGES, chapters, strict=True):
             self.assertEqual(chapter.count('<figure class="plate"'), 3 if spec.filename == "vision.html" else 2)
+            self.assertEqual(chapter.count('<figure class="dossier-plate"'), 7 if spec.slug == "cases-and-proofs" else 0)
             has_story = spec.filename in ("index.html", "calculus.html")
             self.assertEqual(chapter.count('<figure class="comic-panel"'), 4 if has_story else 0)
             panel = html.split(f'id="page-{spec.slug}"', 1)[1].split('<section class="page-panel"', 1)[0]
@@ -337,6 +345,35 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(len(lab.controls["data-" + field]), 1)
             self.assertEqual(len(lab.controls["data-result"]), 1)
         visible = " ".join(surface.text)
+        self.assertIn(".dossier a:not(.pill)", pages.SITE_STYLE)
+        for stem, alt, caption in (
+            ("case-1-shrincs-golf",
+             "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, and fifteen grounded brass leaves and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
+             "Stateless binary Merkle authentication · One highlighted path climbs four tiers from leaf to root."),
+            ("case-2-commit-golf",
+             "In a sunlit coastal observatory library overlooking the sea, a symmetrical triangular brass and seafoam-patina A-frame commitment pyramid stands on an oak workbench, crowned by a faceted royal-blue glass orb with hanging vertical sapphire plumb-bead threads and ten glowing cobalt-blue glass orbs along its base beam.",
+             "Vector commitment pavilion · One root orb crowns a hanging curtain and a row of ten glass orbs."),
+            ("case-3-recursion-fast",
+             "Along a straight brass rail on a sunlit observatory workbench, a tall rectangular frame of pale seafoam glass tiles, a medium square tile tray, and a compact tile cube—each gathered by an ornate brass curly-brace bracket with a glowing cobalt-blue bead and linked beneath by curved looping brass tubes—converge from left to right into a concentric ringed brass-and-glass bullseye target with a royal-blue center jewel.",
+             "Recursive proof pipeline · Three shrinking tile stages and feedback loops concentrate into one target proof."),
+            ("case-4-hermite-svp",
+             "On a carved limestone plinth on a sunlit coastal stone terrace overlooking a calm sea horizon, a brass and seafoam-patina wireframe lattice cube, three cells and four nodes along each edge, carries five cobalt-blue glass beads while a straight royal-blue glass rod runs corner to corner across the front-right face through four aligned nodes, three of them beaded.",
+             "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned brass grid nodes."),
+            ("case-5-doubly-efficient-pir",
+             "In a sunlit seaside observatory rotunda, two mirrored vertical oak-and-brass server racks filled with horizontal rows of pale seafoam glass tiles are cradled by sweeping outer curved brass arch ribs while mirrored stepped seafoam-teal glass tubes pass from cobalt-blue anchor beads through midpoint royal-blue beads into a single double-ringed concentric brass-and-cyan glass client basin.",
+             "Two-server chalice circuit · Mirrored tile racks feed stepped glass channels into one client basin."),
+            ("case-6-ecdsafail-challenge",
+             "On a sunlit oak observatory drafting table with a brass pocket compass and magnifying stand, an upright four-rail brass quantum-circuit wireframe rack with circular brass target rings and seafoam-and-cobalt gate beads stands beside a sculpted forest-green and seafoam-teal undulating elliptic-curve ribbon intersected by a straight golden-brass secant rod across three collinear cobalt-blue glass spheres.",
+             "Quantum circuit and elliptic curve · Gate rails stand beside three collinear secant points on a sculpted ribbon."),
+            ("case-7-consensus-fast-public",
+             "On a circular limestone table on a sunlit coastal stone balcony overlooking sailboats on a calm sea, seven ornate concentric brass-and-sapphire medallion beacons with geometric inlays form a tilted oval ring connected across the center by an all-to-all web of taut silver-blue cords while two glowing electric-blue glass messenger beads glide along upper strands.",
+             "Seven-node consensus ring · Every node links to every other as two light packets cross the table."),
+        ):
+            uid = f"webp-{stem}"
+            self.assertIn(uid, surface.ids)
+            panel = html.split(f'id="{uid}"', 1)[1].split("</figure>", 1)[0]
+            self.assertIn(f'alt="{alt}"', panel)
+            self.assertIn(f"<figcaption>{caption}</figcaption>", panel)
         self.assertIn(atlas.picture_story_html(), first[Path("index.html")].decode("utf-8-sig"))
         calculus = first[Path("calculus.html")].decode("utf-8-sig")
         self.assertNotIn('<ol class="strip"', calculus)
@@ -472,9 +509,10 @@ class PublicationTests(unittest.TestCase):
         ):
             for key in keys:
                 self.assertIn(draw(key), html, key)
+        cases = first[Path("cases-and-proofs.html")].decode("utf-8-sig")
         for _, name, _ in pages.headings(markdown):
             if name in [title for level, _, title in source_titles if level == "4"]:
-                self.assertIn(atlas.case_dossier_card(name), html)
+                self.assertIn(atlas.case_dossier_card(name, route=lambda href: "concepts.html" + href), cases)
         generic = pages.render(markdown)
         article = html.split("<main>", 1)[1].split("</main>", 1)[0]
         generic_main = generic.split("<main>", 1)[1].split("</main>", 1)[0]

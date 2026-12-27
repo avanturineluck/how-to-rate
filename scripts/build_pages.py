@@ -547,7 +547,7 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         return resolve
 
     for number in dossiers:
-        before[number] = visual_atlas.case_dossier_card(titles[number][1], resolver(cases.slug)) + before[number]
+        before[number] = visual_atlas.case_dossier_card(titles[number][1], resolver(cases.slug), plate_src) + before[number]
 
     def card(index: int, route: Route, label: str) -> str:
         chapter = specs[index]
@@ -671,6 +671,7 @@ html:has(body.cali-floating){scroll-padding-bottom:12rem}
 .cards,.strip{display:grid;gap:1rem;align-items:center;margin:2rem 0}
 .hero{display:block;margin:1.6rem 0}
 .atlas figure{margin:1rem 0;overflow:auto}.atlas .comic figure{margin:0}
+.atlas .dossier figure.dossier-plate{margin:0}
 .atlas figure.plate{margin:1.6rem 0}.atlas img{width:100%;height:auto;border-radius:1rem}
 :where(.atlas) svg{max-width:100%;height:auto}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:stretch}
@@ -691,12 +692,12 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 .page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem);overflow:auto;align-self:start;}
 .cali-floating .page-panel>nav{max-height:calc(100vh - 16rem)}}
 @media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
-.atlas .chapter :where(p,li,td,blockquote,figcaption) a:not(.stage-jump,.strip a,.calculus-rail a,.pill),.dossier>a:not(.pill){
+.atlas .chapter :where(p,li,td,blockquote,figcaption) a:not(.stage-jump,.strip a,.calculus-rail a,.pill),.dossier a:not(.pill){
   background-image:linear-gradient(var(--theme-glow,#ffe3b3),var(--theme-glow,#ffe3b3));background-repeat:no-repeat;
   background-position:0 100%;background-size:0% .38em;text-decoration-thickness:.1em;text-underline-offset:.2em;
   transition:background-size .24s cubic-bezier(.22,1,.36,1),color .18s ease,text-underline-offset .2s ease,text-decoration-color .18s ease}
 .atlas .chapter :where(p,li,td,blockquote,figcaption) a:not(.stage-jump,.strip a,.calculus-rail a,.pill):is(:hover,:focus-visible),
-.dossier>a:not(.pill):is(:hover,:focus-visible){
+.dossier a:not(.pill):is(:hover,:focus-visible){
   background-size:100% .38em;text-underline-offset:.28em;text-decoration-color:var(--theme-accent,#c85a32)}
 .atlas .page-panel>nav a{border-radius:.45rem;padding:.32rem .55rem;
   transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .18s ease,color .18s ease,box-shadow .22s ease}

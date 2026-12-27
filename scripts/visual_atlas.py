@@ -780,7 +780,50 @@ _DOSSIERS = (
 )
 
 
-def case_dossier_card(case_name: str, route: Callable[[str], str] | None = None) -> str:
+_CASE_PLATES: tuple[tuple[str, str, str], ...] = (
+    (
+        "case-1-shrincs-golf",
+        "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, and fifteen grounded brass leaves and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
+        "Stateless binary Merkle authentication · One highlighted path climbs four tiers from leaf to root.",
+    ),
+    (
+        "case-2-commit-golf",
+        "In a sunlit coastal observatory library overlooking the sea, a symmetrical triangular brass and seafoam-patina A-frame commitment pyramid stands on an oak workbench, crowned by a faceted royal-blue glass orb with hanging vertical sapphire plumb-bead threads and ten glowing cobalt-blue glass orbs along its base beam.",
+        "Vector commitment pavilion · One root orb crowns a hanging curtain and a row of ten glass orbs.",
+    ),
+    (
+        "case-3-recursion-fast",
+        "Along a straight brass rail on a sunlit observatory workbench, a tall rectangular frame of pale seafoam glass tiles, a medium square tile tray, and a compact tile cube—each gathered by an ornate brass curly-brace bracket with a glowing cobalt-blue bead and linked beneath by curved looping brass tubes—converge from left to right into a concentric ringed brass-and-glass bullseye target with a royal-blue center jewel.",
+        "Recursive proof pipeline · Three shrinking tile stages and feedback loops concentrate into one target proof.",
+    ),
+    (
+        "case-4-hermite-svp",
+        "On a carved limestone plinth on a sunlit coastal stone terrace overlooking a calm sea horizon, a brass and seafoam-patina wireframe lattice cube, three cells and four nodes along each edge, carries five cobalt-blue glass beads while a straight royal-blue glass rod runs corner to corner across the front-right face through four aligned nodes, three of them beaded.",
+        "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned brass grid nodes.",
+    ),
+    (
+        "case-5-doubly-efficient-pir",
+        "In a sunlit seaside observatory rotunda, two mirrored vertical oak-and-brass server racks filled with horizontal rows of pale seafoam glass tiles are cradled by sweeping outer curved brass arch ribs while mirrored stepped seafoam-teal glass tubes pass from cobalt-blue anchor beads through midpoint royal-blue beads into a single double-ringed concentric brass-and-cyan glass client basin.",
+        "Two-server chalice circuit · Mirrored tile racks feed stepped glass channels into one client basin.",
+    ),
+    (
+        "case-6-ecdsafail-challenge",
+        "On a sunlit oak observatory drafting table with a brass pocket compass and magnifying stand, an upright four-rail brass quantum-circuit wireframe rack with circular brass target rings and seafoam-and-cobalt gate beads stands beside a sculpted forest-green and seafoam-teal undulating elliptic-curve ribbon intersected by a straight golden-brass secant rod across three collinear cobalt-blue glass spheres.",
+        "Quantum circuit and elliptic curve · Gate rails stand beside three collinear secant points on a sculpted ribbon.",
+    ),
+    (
+        "case-7-consensus-fast-public",
+        "On a circular limestone table on a sunlit coastal stone balcony overlooking sailboats on a calm sea, seven ornate concentric brass-and-sapphire medallion beacons with geometric inlays form a tilted oval ring connected across the center by an all-to-all web of taut silver-blue cords while two glowing electric-blue glass messenger beads glide along upper strands.",
+        "Seven-node consensus ring · Every node links to every other as two light packets cross the table.",
+    ),
+)
+
+
+def case_dossier_card(
+    case_name: str,
+    route: Callable[[str], str] | None = None,
+    plate_src: Callable[[str], str] = lambda name: "assets/" + name,
+) -> str:
     import how_to_rate
 
     repo = "Layr-Labs/" + case_name
@@ -789,17 +832,8 @@ def case_dossier_card(case_name: str, route: Callable[[str], str] | None = None)
     index = tuple(_PINS).index(repo)
     revision, instant = _PINS[repo]
     axes, guard, risk = _DOSSIERS[index]
-    illustrations = (
-        _box(22, 17, 122, 91) + _line("M32 89Q105 -5 72 69T134 57") + _dot(132, 89, 15),
-        _line("M84 23L45 62L20 100M45 62L64 100M84 23L123 62L102 100M123 62L146 100") + _dot(84, 23, 16),
-        "".join(_box(8+i*16, 5+i*13, 152-32*i, 116-26*i, "#9edaca" if i%2 else "#ffc37f") for i in range(5)),
-        "".join(_line(f"M{x} 112l33 -96M20 {x-16}h126", "#0f5c6e", 2) for x in range(24, 136, 22)) + _dot(74, 74),
-        _box(9, 14, 54, 51) + _box(102, 14, 54, 51) + _line("M36 65L82 104L129 65") + _dot(82, 104, 13),
-        _line("M16 28H152M16 62H152M16 96H152M83 28V96") + _dot(83, 28) + _dot(83, 62)
-        + _dot(83, 96, 14, "white") + _line("M83 84v24"),
-        _line("M84 13L145 44L131 101L40 101L18 44ZM84 13V101M18 44L131 101M145 44L40 101")
-        + "".join(_dot(x, y, 10) for x, y in ((84,13),(145,44),(131,101),(40,101),(18,44),(58,57),(110,57))),
-    )
+    stem, alt, caption = _CASE_PLATES[index]
+    src = escape(plate_src(stem + ".webp"))
     case = next(item for item in how_to_rate.cases() if item.name == case_name)
     pills = []
     guides = {guide.concept: i for i, guide in enumerate(how_to_rate.concepts())}
@@ -811,11 +845,15 @@ def case_dossier_card(case_name: str, route: Callable[[str], str] | None = None)
         pills.append(f'<a class="pill" data-theme="{theme}" href="{escape(href)}">'
                      f'{theme_icon_svg(theme)}{escape(name)}</a>')
     title = f"{index+1:02} · {case_name}"
-    return (f'<article class="dossier"><strong>{title}</strong>' +
-            _svg(f"dossier-{index+1}", title, axes, illustrations[index], 168, 130) +
+    return ('<article class="dossier">' +
+            visual_beacon("webp", f"webp-{stem}", f"{title} · {caption}") +
+            f'<figure class="dossier-plate" id="webp-{stem}">'
+            f'<img width="1248" height="832" src="{src}" alt="{escape(alt)}">'
+            f'<figcaption>{escape(caption)}</figcaption></figure>'
+            f'<div class="dossier-body"><strong>{title}</strong>'
             f'<p>{axes}.</p><p><strong>Entry</strong> · {guard}.</p><p><strong>Risk</strong> · {risk}</p>'
             f'<a href="https://github.com/{repo}/tree/{revision}">{repo} · {revision}</a> '
-            f'<time datetime="{instant}">{instant}</time><div>{"".join(pills)}</div></article>')
+            f'<time datetime="{instant}">{instant}</time><div>{"".join(pills)}</div></div></article>')
 
 
 def cases_proofs_diagram(key: str) -> str:
@@ -1116,6 +1154,12 @@ VISUAL_STYLE: str = _theme_style() + """
 .atlas-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem;margin-block:1rem}
 .atlas-grid a,.dossier {display:block;padding:1rem;border-radius:.75rem;border:1px solid #0f5c6e;
   color:#0f5c6e;background:#fbf8f1;border-top:5px solid #d9822b}
+.dossier{display:flex;flex-wrap:wrap;align-items:center;gap:1.35rem;max-width:78rem;width:100%;padding:1.25rem}
+.dossier-plate{flex:1.25 1 24rem;min-width:0}
+.dossier-body{flex:1 1 19rem;min-width:0}
+.dossier .dossier-plate img{display:block;width:100%;height:auto;border-radius:.75rem}
+.atlas .dossier-plate figcaption{padding-top:.55rem;font-size:.93rem;line-height:1.45;color:#334655}
+@media print{.dossier{break-inside:avoid}}
 .atlas-grid a:hover {background:#d3f0e9}
 .comic a.stage-jump{display:inline-flex;align-items:center;padding:.15rem .65rem;margin-left:.35rem;
   border-radius:2rem;border:1px solid var(--theme-accent);border-top-width:1px;background:var(--theme-wash);
@@ -1140,8 +1184,6 @@ VISUAL_STYLE: str = _theme_style() + """
   .calculus-rail li:nth-child(2):after{display:block}}
 @media print{.calculus-rail li,.calculus-story figure{break-inside:avoid}}
 .atlas-grid.comic {grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:1.25rem}
-.dossier {padding:1.25rem}
-.dossier>.atlas-art {width:100%;max-width:24rem;margin:.75rem auto}
 .dossier a {overflow-wrap:anywhere}
 .atlas-figure figcaption,.plate figcaption,.comic figcaption {padding-top:.75rem;line-height:1.55}
 @media(min-width:42rem){.atlas-grid.comic{grid-template-columns:repeat(2,minmax(0,1fr))}}

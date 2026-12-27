@@ -258,7 +258,17 @@ PLATES: dict[str, tuple[str, ...]] = {
         "calculus-stage-4-attribution.webp",
         "attribution-sluice-locks.webp",
     ),
-    "cases-and-proofs.html": ("kernel-balance-scale.webp", "crystal-archive-vault.webp"),
+    "cases-and-proofs.html": (
+        "kernel-balance-scale.webp",
+        "case-1-shrincs-golf.webp",
+        "case-2-commit-golf.webp",
+        "case-3-recursion-fast.webp",
+        "case-4-hermite-svp.webp",
+        "case-5-doubly-efficient-pir.webp",
+        "case-6-ecdsafail-challenge.webp",
+        "case-7-consensus-fast-public.webp",
+        "crystal-archive-vault.webp",
+    ),
 }
 PLATE_NAMES = tuple(name for plates in PLATES.values() for name in plates)
 
