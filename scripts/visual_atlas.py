@@ -2,10 +2,10 @@
 """Immutable reading map and self-contained illustrations for How to Rate."""
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from html import escape
-from math import log2
+from math import cos, log2, radians, sin
 
 
 @dataclass(frozen=True)
@@ -17,27 +17,28 @@ class PageSpec:
     part: int
     h3s: tuple[int, ...]
     pose: str
-    plate: str | None
+    plate: str
+    section_key: str
     tips: tuple[str, ...]
 
 PAGES: tuple[PageSpec, ...] = (
     PageSpec("index", "How to Rate at a Glance", "index.html", "Atlas", 0, (), "prism",
-             "cali-prism-hero.webp", ("One question, six rays!", "Which limit bites first?")),
+             "cali-prism-hero.webp", "three-worlds-observatory", ("One question, six rays!", "Which limit bites first?")),
     PageSpec("vision", "Part I: Shared Vision & Four Common Goals", "vision.html", "Vision",
-             1, (1, 2), "messenger", "vision-sea-stations.webp",
+             1, (1, 2), "messenger", "vision-sea-stations.webp", "four-goals-harbor",
              ("Proof mail for the lighthouse!", "Which bytes reached the boat?")),
     PageSpec("concepts", "Part II: Six Core Concepts", "concepts.html", "Concepts",
-             2, (1, 2, 3, 4, 5, 6), "juggler", "six-concept-ateliers.webp",
+             2, (1, 2, 3, 4, 5, 6), "juggler", "six-concept-ateliers.webp", "nautilus-scaling-jetty",
              ("Six ideas in the air!", "Can two branches share that node?")),
     PageSpec("pitfalls", "Part III: Narrow Measurement Sticks & Micro-Golf Traps",
-             "pitfalls.html", "Pitfalls", 3, (1, 2, 3, 4), "cliff", "micro-golf-cliff.webp",
+             "pitfalls.html", "Pitfalls", 3, (1, 2, 3, 4), "cliff", "micro-golf-cliff.webp", "loupe-rounding-bench",
              ("Mind the last compression!", "Zoom in before calling a tie.")),
     PageSpec("calculus", "Part IV (1): The Rating & Attribution Calculus", "calculus.html",
-             "Calculus", 4, (1, 2, 3, 4, 5), "loupe", None,
+             "Calculus", 4, (1, 2, 3, 4, 5), "loupe", "calculus-nautilus-chambers.webp", "attribution-sluice-locks",
              ("Check the key before the score!", "Fifteen twice. What changed?")),
     PageSpec("cases-and-proofs", "Part IV (2): Case Dossiers, Decompositions, Harness Guide & 28 Kernel Proofs",
              "cases-and-proofs.html", "Cases & proofs", 4, (6, 7, 8, 9, 10), "judge",
-             "kernel-balance-scale.webp", ("Show me the premises!", "Which claim did the kernel check?")),
+             "kernel-balance-scale.webp", "crystal-archive-vault", ("Show me the premises!", "Which claim did the kernel check?")),
 )
 
 _EARLY = "2026-12-27T10:14:16Z"
@@ -83,16 +84,54 @@ _GOALS = (
     "Honest attribution of progress",
 )
 _PLATES = {
-    "index": ("Cali holds a prism that splits sunlight into six rays beside brass calipers.",
-               "Follow one question into six kinds of progress."),
-    "vision": ("A glowing scroll travels between a lighthouse and a boat above Cali.",
-               "Trace the claim from the instrument to the receiver."),
-    "concepts": ("Six workshop rooms contain a loom, a vault, blocks, doors, a telescope and gears.",
-               "Visit each workshop with a different measurement question."),
-    "pitfalls": ("A golf ball rests near a cliff while Cali waves a red flag above a grid.",
-               "A tiny change can cross a hard limit."),
-    "cases-and-proofs": ("Cali inspects a crystal beside four tiers of brass balances.",
-               "Match each checked statement to its assumptions."),
+    "index": (
+        "Cali holds a prism that splits sunlight into six rays beside brass calipers.",
+        "Follow one question into six kinds of progress.",
+    ),
+    "three-worlds-observatory": (
+        "Three observatory instruments converge around one crystal specimen beside Cali.",
+        "Judgment, search, and checking converge on one reproducible claim.",
+    ),
+    "vision": (
+        "A lighthouse sends a straight light beam to a boat while a brass dispatch cylinder hangs on a taut line above Cali.",
+        "Trace the claim from the instrument to the receiver.",
+    ),
+    "four-goals-harbor": (
+        "A stone harbor quay with a brass compass rose chest, wax-seal press, cargo balance, interlocking crystal arch, and four sand flasks beside Cali.",
+        "Four shared goals anchor every measurement around one honest claim.",
+    ),
+    "concepts": (
+        "A dry clifftop guildhouse houses six workshops including a loom, vault, crystal desk, crates, sea-facing telescope, and meshing gears.",
+        "Visit each workshop with a different measurement question.",
+    ),
+    "nautilus-scaling-jetty": (
+        "Five ascending brass tide-gauge posts line a stone jetty while Cali measures a golden cutaway nautilus shell.",
+        "Asymptotic curves meet finite panels across ordered scales.",
+    ),
+    "pitfalls": (
+        "A golf ball rests on a cliff edge beside Cali and a table holding a brass wireframe cube with a teal block and tall terracotta rod.",
+        "A tiny change can cross a hard limit.",
+    ),
+    "loupe-rounding-bench": (
+        "A brass magnifying loupe enlarges fine ruler ticks to separate ruby and sapphire pins above coarse wooden slots.",
+        "Zoom past the coarse grid before declaring a tie.",
+    ),
+    "calculus": (
+        "A golden nautilus shell, glass crystal cube, and four descending glass water tanks rest on an observatory table beside Cali.",
+        "Read structure, bounds, and four strictly descending stages in order.",
+    ),
+    "attribution-sluice-locks": (
+        "Two parallel glass water lock channels compare an adjusted foreground basin beside a locked flat rear channel.",
+        "Hold companion channels flat while measuring the target change.",
+    ),
+    "cases-and-proofs": (
+        "A single brass two-pan balance holds a quartz crystal level against three calibrated brass weights beside Cali and a crystal cluster.",
+        "Match each checked statement to its assumptions.",
+    ),
+    "crystal-archive-vault": (
+        "Three sunlit oak mineral cabinets store rows of faceted quartz crystals beside a lectern and vertical plumb-bob.",
+        "Every checked theorem rests inside its explicit axiom cabinet.",
+    ),
 }
 
 
@@ -122,7 +161,8 @@ def visual_beacon(kind: str, visual_id: str, title: str) -> str:
     return safe_comment(f"[SCOUT:VISUAL kind={_field(kind)} id={_field(visual_id)} title={_field(title)}]")
 
 
-def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[int, str, str], ...]]) -> str:
+def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[int, str, str], ...]],
+                      instrument_ids: tuple[str, ...] = ()) -> str:
     if page_slug != "standalone" and not any(p.slug == page_slug for p in PAGES):
         raise ValueError(page_slug)
     lines = [r"""=== AGENT SCOUT ATLAS ===
@@ -156,14 +196,26 @@ def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[
                   "product chebyshev slack attribute audit_yukon_manifest cases self_check main",
                   "CLI audit cases concepts self-check"))
     lines.extend(f"HowToRate.{module} {names}" for module, names in _PROOFS.items())
+    lines.append("[SCOUT:THEMES]")
+    for i, (slug, theme) in enumerate(PAGE_THEMES.items()):
+        title, _, instrument = _CONCEPTS[i]
+        lines.append(f"Ray {i+1} {theme} {slug}.html {title} → {instrument}")
+    lines.append("[SCOUT:INSTRUMENTS]")
+    if instrument_ids:
+        for page, uid in zip(PAGES, instrument_ids, strict=True):
+            lines.append(f"{uid} {page.filename}")
     return safe_comment("\n".join(lines))
 
 
 def hero_plate(page_slug: str, src: str) -> str:
-    if page_slug not in _PLATES:
-        raise ValueError(page_slug)
-    alt, caption = _PLATES[page_slug]
-    uid = "webp-" + page_slug
+    return section_plate(page_slug, src)
+
+
+def section_plate(plate_key: str, src: str) -> str:
+    if plate_key not in _PLATES:
+        raise ValueError(plate_key)
+    alt, caption = _PLATES[plate_key]
+    uid = "webp-" + plate_key
     return (visual_beacon("webp", uid, caption) +
             f'<figure class="plate" id="{uid}"><img width="1248" height="832" src="{escape(src)}" '
             f'alt="{escape(alt)}"><figcaption>{escape(caption)}</figcaption></figure>')
@@ -238,7 +290,6 @@ def cali_mascot(pose: str, tips: tuple[str, ...]) -> str:
     Q174 210 132 189Q108 218 96 173Q40 208 51 171Q24 181 23 146Q69 158 58 103Z" fill="#ff906c"/>
     <path d="M75 143Q52 191 33 155M112 160Q97 201 81 186M144 153Q160 196 175 178" fill="none"/>
     <path d="M162 150Q216 188 249 134" stroke="#c85a32" stroke-width="14" fill="none"/>
-    <path d="M112 134q13 14 26 -2" fill="none"/>
     <path d="M69 62q12 -15 27 -10M143 52q16 -12 29 5" fill="none"/>"""
     body += ('<g class="cali-eyes"><circle cx="97" cy="99" r="30" fill="white"/>'
              '<circle cx="155" cy="99" r="29" fill="white"/>')
@@ -449,7 +500,9 @@ _DOSSIERS = (
 )
 
 
-def case_dossier_card(case_name: str) -> str:
+def case_dossier_card(case_name: str, route: Callable[[str], str] | None = None) -> str:
+    import how_to_rate
+
     repo = "Layr-Labs/" + case_name
     if repo not in tuple(_PINS)[:7]:
         raise ValueError(case_name)
@@ -467,12 +520,22 @@ def case_dossier_card(case_name: str) -> str:
         _line("M84 13L145 44L131 101L40 101L18 44ZM84 13V101M18 44L131 101M145 44L40 101")
         + "".join(_dot(x, y, 10) for x, y in ((84,13),(145,44),(131,101),(40,101),(18,44),(58,57),(110,57))),
     )
+    case = next(item for item in how_to_rate.cases() if item.name == case_name)
+    pills = []
+    guides = {guide.concept: i for i, guide in enumerate(how_to_rate.concepts())}
+    for concept in case.concepts:
+        i = guides[concept]
+        theme = _RAYS[i]
+        name, key, _ = _CONCEPTS[i]
+        href = route("#" + key) if route else "#" + key
+        pills.append(f'<a class="pill" data-theme="{theme}" href="{escape(href)}">'
+                     f'{theme_icon_svg(theme)}{escape(name)}</a>')
     title = f"{index+1:02} · {case_name}"
     return (f'<article class="dossier"><strong>{title}</strong>' +
             _svg(f"dossier-{index+1}", title, axes, illustrations[index], 168, 130) +
             f'<p>{axes}.</p><p><strong>Entry</strong> · {guard}.</p><p><strong>Risk</strong> · {risk}</p>'
             f'<a href="https://github.com/{repo}/tree/{revision}">{repo} · {revision}</a> '
-            f'<time datetime="{instant}">{instant}</time></article>')
+            f'<time datetime="{instant}">{instant}</time><div>{"".join(pills)}</div></article>')
 
 
 def cases_proofs_diagram(key: str) -> str:
@@ -504,100 +567,145 @@ def cases_proofs_diagram(key: str) -> str:
     raise ValueError(key)
 
 
-def _buttons(field: str, items: tuple[str, ...], labels: tuple[str, ...]) -> str:
-    return "".join(f'<button type="button" data-{field}="{item}" aria-pressed="{str(i == 0).lower()}">'
-                   f'{label}</button>' for i, (item, label) in enumerate(zip(items, labels)))
+# Ray order also follows the concept guides, independently of chapter order.
+PAGE_THEMES = {
+    "index": "network", "vision": "shield", "cases-and-proofs": "crystals",
+    "pitfalls": "cube", "calculus": "nautilus", "concepts": "gear",
+}
+_RAYS = tuple(PAGE_THEMES.values())
+_NAMES = ("Constellation Graph", "Keyhole Shield", "Three Quartz Crystals",
+          "Isometric Wireframe Box", "Chambered Nautilus Spiral", "Twelve-Tooth Precision Gear")
+_PALETTES = (
+    "#7a3e08 #c46d19 #fdf3e1 #ffe3b3 #2a1d10 #ffd28a",
+    "#17495c #b88318 #eef5f6 #fae8b4 #142b38 #ffd782",
+    "#0d5856 #18847e #e8f6f3 #bfece4 #102b2b #99efe3",
+    "#164970 #2474a6 #eaf3fa #c8e3f8 #132638 #9fd4ff",
+    "#6e470b #b87c18 #fbf3e2 #fae1ab #261e10 #ffd984",
+    "#843118 #c85a32 #fceee7 #ffd5c2 #2c1914 #ffb997",
+)
 
 
-def _budget() -> tuple[str, str, str]:
-    controls = _buttons("preset", ("quality", "balanced", "width"), ("Quality", "Balanced", "Width"))
-    for axis, name, maximum, value in (("w", "Work", 12, 6), ("s", "Space", 12, 6), ("gamma", "Gamma", 30, 3)):
-        flag = " data-gamma-row" if axis == "gamma" else ""
-        controls += (f'<div class="axis-row"{flag}><label>{name} <input type="range" min="1" max="{maximum}" step="1" '
-                     f'data-axis="{axis}" value="{value}"></label><output data-value="{axis}">{value}</output></div>')
-    art = (_line("M40 20V280H310") + _label(42, 17, "S") + _label(315, 285, "W")
-           + '<rect data-box="" x="40" y="160" width="120" height="120" fill="#bceadf" stroke="#0f5c6e"/>')
-    for tick in range(1, 13):
-        art += _label(40+20*tick, 301, str(tick)) + _label(22, 286-20*tick, str(tick))
-    table = ('<table><thead><tr><th>Name</th><th>Vector</th><th>Ratio</th><th>Status</th></tr></thead><tbody>')
-    for i, (name, vector, ratio, status) in enumerate((
-        ("Copy", "1,1,30", 10, "REJECT gamma"), ("Service", "6,5,3", 1, "FIT"), ("Spare", "5,6,2", 1, "FIT")
-    )):
-        w, s, gamma = vector.split(",")
-        hidden = ' hidden=""' if i == 0 else ""
-        art += (f'<g data-point="{i}" transform="translate({40+20*int(w)} {280-20*int(s)})"{hidden}>'
-                f'<circle r="6" fill="#0f5c6e"/><text x="10" y="{16 if i == 1 else -6}">{name} γ={gamma}</text></g>')
-        table += (f'<tr data-row="{i}"><th data-name>{name}</th><td data-vector>({vector})</td>'
-                  f'<td data-ratio>{ratio}</td><td data-status>{status}</td></tr>')
-    return (controls + _svg("budget", "Budget box", "Work across and space up. Gamma filters points.", art, 350, 318),
-            table + "</tbody></table>", "Service INCOMPARABLE Spare. Bounded frontier · Service, Spare.")
+def _nautilus() -> str:
+    # Each quarter turn expands the radius by the golden ratio.
+    def point(angle: float) -> str:
+        radius = 23 * 1.618034 ** ((angle - 720) / 90)
+        return f"{27 + radius*cos(radians(angle)):.2f} {30 + radius*sin(radians(angle)):.2f}"
+
+    coil = "M" + " ".join(point(a) for a in range(-180, 721, 5))
+    chambers = "".join(f"M{point(a-360)}Q{point(a-125)} {point(a)}" for a in range(400, 721, 40))
+    return (f'<path d="{coil}L{point(360)}Z" fill="var(--theme-glow)" fill-opacity=".26"/>'
+            f'<path d="{chambers}" stroke-width="1.7"/>')
 
 
-def _loupe() -> tuple[str, str, str]:
-    controls = (_buttons("issue", ("148", "3741"), ("#148", "#3741")) +
-                _buttons("view", ("summary", "exact"), ("Binary64 Summary View", "Exact Decimal/Rational View")))
-    art = _label(180, 23, "Rescaled residual · min to max")
-    for slot, y in (("a", 61), ("b", 113)):
-        art += (_line(f"M60 {y}H300") + _label(27, y+6, slot.upper()) +
-                f'<line data-tick="{slot}" x1="60" x2="60" y1="{y-13}" y2="{y+13}" stroke="#c85a32" stroke-width="6"/>'
-                f'<text x="330" y="{y+6}" data-reading="{slot}">262144.00000000006</text>')
-    note = ("<p>#148 · W = 16, S = 2880 and 2888. The reported summaries tie. Exact gamma values "
-            "262144 + 2/10¹⁸ and 262144 + 1/10¹⁸ are INCOMPARABLE with space. Direct binary64 rounding "
-            "gives 262144 twice at spacing 2⁻³⁴.</p>"
-            "<p>#3741 · cyclesExact 56392931679990097728 and scores[0] 56392931679990100000 differ by 2272. "
-            "Nearest multiples of 8192 are adjacent, 56392931679990095872 and 56392931679990104064. The rounded gap is 8192.</p>")
-    return (controls + _svg("loupe", "Residual loupe", "A and B coincide at the left endpoint.", art, 720, 152),
-            note, "Reported gamma difference 0. A DOMINATES B in the summary.")
-
-
-def _waterfall() -> tuple[str, str, str]:
-    stages = ("Baseline", "Model", "Structure", "Target tuning", "Realization")
-    controls = (_buttons("step", ("0", "1", "2", "3", "4"), stages) +
-                '<label>Stage <input type="range" data-stage min="0" max="4" step="1" value="0"></label>')
-    art = (_line("M25 14V230H695") + _label(388, 24, "Target · teal     Companion · coral") +
-           '<line data-control="" x1="404" x2="508" y1="80" y2="80" stroke="#916019" stroke-width="4"/>')
-    prev_t = prev_c = 0
-    for i, (target, companion) in enumerate(((10, 20), (9, 19), (7, 15), (6, 15), (5, 13))):
-        x = 54 + 136*i
-        art += _label(x+39, 258, stages[i])
-        for lane, value, prior, left, color in (("target", target, prev_t, x, "#0f5c6e"),
-                                                ("companion", companion, prev_c, x+46, "#c85a32")):
-            y = 230-10*max(value, prior)
-            token = f"{i}-{lane}"
-            art += (f'<rect data-bar="{token}" x="{left}" y="{y}" width="32" height="{10*abs(value-prior)}" '
-                    f'fill="{color}"/><text data-label="{token}" x="{left+16}" y="{y-6}" text-anchor="middle">{value}</text>')
-            if prior == value:
-                art += _line(f"M{left} {y}h32", color, 4)
-        prev_t, prev_c = target, companion
-    ledger = ('<p>At target tuning, 15 == 15 · off_target_zero</p><button type="button" data-order>Toggle Order</button>'
-              '<p data-ledger>Count first · 10×2 → 5×2 → 5×1. Count saves 10 and price saves 5. Total 15.</p>')
-    return (controls + _svg("waterfall", "Two savings lanes", "Read target first and companion second.", art, 720, 278),
-            ledger, "Baseline (10,20). Step savings (0,0). Cumulative savings (0,0).")
-
-
-def playground_html(kind: str) -> str:
-    if kind == "budget":
-        title, payload = "Budget", _budget()
-    elif kind == "loupe":
-        title, payload = "Precision loupe", _loupe()
-    elif kind == "waterfall":
-        title, payload = "Savings waterfall", _waterfall()
+def theme_icon_svg(theme: str, size: int = 24) -> str:
+    if theme == "network":
+        nodes = ((7, 18), (18, 7), (29, 21), (48, 10), (51, 35), (32, 49), (16, 35), (6, 48))
+        art = '<path d="M7 18L18 7L29 21L48 10L51 35L29 21L16 35L6 48M7 18L16 35L32 49L51 35M29 21L32 49"/>'
+        for x, y in nodes:
+            art += _dot(x, y, 6, "var(--theme-glow)") + _dot(x, y, 4, "currentColor")
+    elif theme == "shield":
+        art = ('<path d="M28 3Q39 10 49 10Q50 42 28 53Q6 42 7 10Q17 10 28 3Z"/>'
+               '<path d="M28 9L43 15Q43 37 28 46Q13 37 13 15Z" stroke-width="2"/>'
+               '<path d="M25 28A6 6 0 1 1 31 28L34 37H22Z" fill="currentColor" stroke="none"/>')
+    elif theme == "crystals":
+        art = "".join(
+            f'<g transform="rotate({angle} 28 49)"><path d="M19 48V{tip+10}L28 {tip}L37 {tip+10}V48L28 52Z" '
+            f'fill="var(--theme-wash)"/><path d="M19 {tip+10}l9 5 9 -5M28 {tip+15}V52" stroke-width="2"/></g>'
+            for angle, tip in ((-32, 17), (32, 14), (0, 3)))
+    elif theme == "cube":
+        art = ('<path d="M28 4V28L7 40M28 28L49 40" opacity=".4" stroke-dasharray="3 4"/>'
+               '<path d="M28 4L49 16V40L28 52L7 40V16ZM7 16L28 28L49 16M28 28V52"/>')
+    elif theme == "nautilus":
+        art = _nautilus()
+    elif theme == "gear":
+        teeth = "".join(f'<path transform="rotate({i*30} 28 28)" d="M23 10L24 3H32L33 10" '
+                        'fill="currentColor" stroke-width="1"/>' for i in range(12))
+        art = (teeth + '<circle cx="28" cy="28" r="19"/><circle cx="28" cy="28" r="14" stroke-width="2"/>'
+               '<circle cx="28" cy="28" r="6"/>')
     else:
-        raise ValueError(kind)
-    controls, detail, result = payload
-    uid = "play-" + kind
-    return (visual_beacon("interactive", uid, title) +
-            f'<section data-playground="{kind}" id="{uid}"><strong>{title}</strong>{controls}'
-            f'{detail}<output data-result aria-live="polite">{result}</output></section>')
+        raise ValueError(theme)
+    return (f'<svg class="prism-icon" data-theme="{theme}" width="{size}" height="{size}" viewBox="0 0 56 56" '
+            'aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.5" '
+            f'stroke-linejoin="round" stroke-linecap="round">{art}</svg>')
 
 
-VISUAL_STYLE: str = """
+def theme_crest(slug: str) -> str:
+    theme = PAGE_THEMES[slug]
+    i = _RAYS.index(theme)
+    return (f'<div class="crest">{theme_icon_svg(theme, 44)}<div><small>Ray {i+1} · {_NAMES[i]}</small>'
+            f'<br><strong>{_CONCEPTS[i][0]}</strong></div></div>')
+
+
+def prism_rays_html(links: Mapping[str, str]) -> str:
+    labels = {p.slug: escape(p.nav_label) for p in PAGES}
+    rays = []
+    for i, (slug, theme) in enumerate(PAGE_THEMES.items()):
+        title, key, tool = _CONCEPTS[i]
+        rays.append(f'<div class="ray" data-theme="{theme}">'
+                    f'<a href="{escape(links[slug])}">{theme_icon_svg(theme, 40)} {labels[slug]}</a>'
+                    f'<a href="{escape(links[key])}">{title}</a><small>{tool}</small></div>')
+    return ('<div class="prism"><strong>Six Rays from Cali\'s Prism</strong>'
+            '<div class="atlas-grid">' + "".join(rays) + "</div></div>")
+
+
+def concept_crest(ordinal: int) -> str:
+    import how_to_rate
+
+    i = ordinal - 1
+    theme = _RAYS[i]
+    question = how_to_rate.concepts()[i].question
+    return (f'<div class="crest" data-theme="{theme}">{theme_icon_svg(theme, 44)}'
+            f'<div><strong>{escape(question)}</strong><br>{_CONCEPTS[i][2]}</div></div>')
+
+
+def nautilus_calculus_html() -> str:
+    stages = ("Eligibility", "Exact Frontier", "Chebyshev Box", "Four-Stage Attribution")
+    art = ('<rect width="1040" height="230" rx="18" fill="#261e10"/>'
+           '<g transform="translate(6 40) scale(3)" fill="none" stroke="#ffd984" stroke-width="1.25">'
+           + _nautilus() + '</g>')
+    art += _line("M156 136H963", "#b87c18", 4)
+    details = ("Check the contract", "Prune dominated rows", "Set consumer limits", "Allocate savings")
+    for i, (stage, detail) in enumerate(zip(stages, details, strict=True)):
+        x = 263 + 218 * i
+        art += (_box(x-100, 75, 200, 122, "#fbf3e2") + _dot(x, 75, 9, "#b87c18") +
+                _label(x, 110, str(i+1)) + _label(x, 140, stage) + _label(x, 170, detail))
+    return ('<figure class="atlas-figure"><div class="art-scroll" tabindex="0">' +
+            _svg("nautilus-calculus", "Chambered Nautilus", " → ".join(stages), art, 1040, 230) +
+            '</div><figcaption>' + " → ".join(stages) + '</figcaption></figure>')
+
+
+def _theme_style() -> str:
+    names = ("ink", "accent", "wash", "glow", "strip", "num")
+    rules = []
+    for theme, palette in zip(_RAYS, _PALETTES, strict=True):
+        props = ";".join(f"--theme-{key}:{color}" for key, color in zip(names, palette.split(), strict=True))
+        rules.append(f'[data-theme="{theme}"]{{{props}}}')
+    return "\n".join(rules)
+
+
+VISUAL_STYLE: str = _theme_style() + """
+.prism-icon{vertical-align:middle;flex:none;color:var(--theme-ink);filter:drop-shadow(0 1px 3px var(--theme-glow))}
+.crest,.ray,.dossier .pill{display:flex;align-items:center;gap:.85rem;padding:1rem;margin:1rem 0;
+  background:var(--theme-wash);color:var(--theme-ink);border:1px solid var(--theme-accent);
+  border-radius:1rem;font:1rem/1.5 system-ui,sans-serif}
+.crest .prism-icon,.ray .prism-icon{background:var(--theme-glow);border-radius:50%;padding:.4rem}
+.crest{border-left-width:5px}
+.prism>strong{font-size:1.55rem;color:var(--theme-ink)}
+.prism .atlas-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.prism .ray{display:grid;align-content:start;margin:0;gap:.5rem}
+.prism .ray a{background:transparent;color:var(--theme-ink);padding:0;border:0}
+.prism .ray a:first-child{font-weight:bold;font-size:1.2rem}
+.prism .ray:hover,.dossier .pill:hover{background:var(--theme-glow)}
+.dossier .pill{display:inline-flex;max-width:100%;box-sizing:border-box;margin:.4rem .3rem .4rem 0;padding:.35rem .7rem;border-radius:2rem;gap:.4rem}
+.dossier .pill svg{width:24px;margin:0}
+@media(min-width:64rem){.prism .atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 .plate,.atlas-figure,.dossier,.cali,[data-playground],.comic figure {
   box-sizing:border-box; margin:1.3rem auto; padding:clamp(.65rem,2vw,1.3rem);
   background:#fbf8f1; color:#182633; border:1px solid #c79d58; border-radius:1rem;
   font-family:system-ui,sans-serif; overflow-wrap:anywhere; min-width:0;
 }
-.hero .plate {max-width:78rem;width:100%;margin:1.6rem 0}
+.plate {max-width:78rem;width:100%;margin:1.6rem 0}
 .atlas-figure {width:100%;max-width:78rem}
 .plate img,.atlas-art {display:block;width:100%;height:auto;margin:auto}
 .plate img {border-radius:.7rem}
@@ -607,7 +715,6 @@ VISUAL_STYLE: str = """
 .art-scroll,[data-playground] {overflow-x:auto}
 .art-scroll svg {min-width:48rem;width:100%}
 [data-playground] svg {min-width:34rem;max-width:72rem}
-#play-budget svg {min-width:24rem;max-width:38rem}
 [hidden].atlas-art,[data-playground] [hidden] {display:none!important}
 .atlas-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem;margin-block:1rem}
 .atlas-grid a,.dossier {display:block;padding:1rem;border-radius:.75rem;border:1px solid #0f5c6e;
@@ -616,7 +723,7 @@ VISUAL_STYLE: str = """
 .comic figure {margin:0}
 .atlas-grid.comic {grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:1.25rem}
 .dossier {padding:1.25rem}
-.dossier svg {width:100%;max-width:24rem;margin:.75rem auto}
+.dossier>.atlas-art {width:100%;max-width:24rem;margin:.75rem auto}
 .dossier a {overflow-wrap:anywhere}
 .atlas-figure figcaption,.plate figcaption,.comic figcaption {padding-top:.75rem;line-height:1.55}
 @media(min-width:42rem){.atlas-grid.comic{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -637,25 +744,20 @@ VISUAL_STYLE: str = """
 .cali-floating.cali-tucked .cali output,.cali-floating.cali-tucked .cali [data-cali-tips] {display:none}
 .cali-floating.cali-tucked .cali svg {flex-basis:6rem;width:6rem;max-width:6rem}
 .cali-floating.cali-tucked .cali>div {padding:.35rem .5rem;flex:0 0 auto}
-.cali-floating .cali button:hover {background:#d3f0e9;color:#182633}
 @media(max-width:42rem) {
   .cali-floating .cali svg {flex-basis:6.5rem;width:6.5rem}
   .cali-floating .cali>div {padding:.4rem;font-size:.875rem}
   .cali-floating .cali>div button {padding:.35rem .45rem;margin:.125rem}
   .cali-floating .cali>div output {padding:.4rem}
 }
-.cali output,[data-result] {display:block;padding:.8rem;border-left:4px solid #c85a32;background:#fff0d6}
-.cali button,[data-playground] button {background:#0f5c6e;color:white;font:inherit;border:2px solid #0f5c6e;
+.cali output {display:block;padding:.8rem;border-left:4px solid #c85a32;background:#fff0d6}
+.cali button {font:inherit;
   border-radius:2rem;padding:.5rem .85rem;margin:.25rem;cursor:pointer}
-[data-playground] button[aria-pressed=false] {background:#fbf8f1;color:#0f5c6e}
-[data-playground] button[aria-pressed=true] {box-shadow:0 0 0 2px #d9822b}
-.axis-row {display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;margin:.65rem}
-[data-playground] label {display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;margin:0}
-[data-playground] input {accent-color:#0f5c6e;max-width:100%}
-[data-playground] table {width:100%;font-variant-numeric:tabular-nums}
-[data-playground] :is(th,td) {padding:.4rem;border-bottom:1px solid #947441;text-align:left}
-[data-bar] {transition:y .25s,height .25s,opacity .2s}
-[data-point] {transition:transform .25s}
+.atlas .cali button{background:var(--theme-ink);color:white;border-color:var(--theme-ink)}
+.atlas .cali button:hover{background:var(--theme-glow);color:var(--theme-ink)}
+.atlas .cali>div,.atlas .cali output{border-color:var(--theme-accent);color:var(--theme-ink)}
+.atlas .cali output{background:var(--theme-wash)}
+.atlas .page-panel [data-playground]{border-top:4px solid var(--theme-accent)}
 :is(.cali,.atlas-grid,.dossier,[data-playground],.atlas-figure) :focus-visible {
   outline:3px solid #913817;outline-offset:3px}
 @keyframes cali-hover {0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-10px) rotate(1.2deg)}}

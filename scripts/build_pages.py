@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import quote, unquote, urlsplit
 
-ROOT = Path(__file__).parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 BOOK = ROOT / "docs/how-to-rate.md"
 SYMBOLS = dict(zip(
     "iff preceq sum le leq ge geq ne neq times cdot pm in subseteq to infty forall exists "
@@ -421,12 +421,16 @@ PROMPTS = ("choose a goal / set limits / inspect trade-offs", "name the claim / 
 
 
 def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     if TYPE_CHECKING:
+        import interactive_labs
         import visual_atlas
     else:
         if __package__:
-            from scripts import visual_atlas
+            from scripts import interactive_labs, visual_atlas
         else:
+            import interactive_labs
             import visual_atlas
 
     specs = visual_atlas.PAGES
@@ -436,7 +440,8 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
     groups: dict[str, list[Block]] = {p.slug: [] for p in specs}
     sitemap_anchors: dict[str, tuple[Heading, ...]] = {}
     counts = [0] * 5
-    part = dossiers = 0
+    part = 0
+    dossiers: list[int] = []
     owner = home
     before: dict[int, str] = {}
     after: dict[int, str] = {}
@@ -446,6 +451,20 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         3: (visual_atlas.pitfall_diagram, "meters blind-spot fan loupe".split()),
         4: (visual_atlas.calculus_diagram, "bridge guards ratio waterfall yukon".split()),
     }
+
+    files: dict[str, bytes] = {}
+
+    def plate_src(filename: str) -> str:
+        path = "assets/" + filename
+        data = (ROOT / "docs" / path).read_bytes()
+        if bundle:
+            return "data:image/webp;base64," + base64.b64encode(data).decode()
+        files[path] = data
+        return path
+
+    def section_plate(page: visual_atlas.PageSpec) -> str:
+        return visual_atlas.section_plate(page.section_key, plate_src(page.section_key + ".webp"))
+
     for block in source:
         number, tag, value = block
         if tag == "h2":
@@ -459,23 +478,26 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
                 if ordinal > 6:
                     key = ("prism", "harness", "kernel", "receipt")[ordinal - 7]
                     after[number] = visual_atlas.cases_proofs_diagram(key)
+                    if key == "kernel":
+                        after[number] = section_plate(owner) + after[number]
             else:
                 draw, keys = diagrams[part]
                 key = keys[ordinal - 1]
-                after[number] = visual_atlas.playground_html(key) if key in ("loupe", "waterfall") else draw(key)
+                after[number] = interactive_labs.playground_html(key) if key in interactive_labs.PLAYGROUND_KINDS else draw(key)
+                if key in ("compass", "pir", "loupe", "waterfall"):
+                    after[number] = section_plate(owner) + after[number]
+                if owner == concepts:
+                    after[number] = visual_atlas.concept_crest(ordinal) + after[number]
         elif tag == "h4":
-            dossiers += 1
-            before[number] = visual_atlas.case_dossier_card(titles[number][1])
+            dossiers.append(number)
         elif owner == pitfalls and value.startswith("A hard ceiling"):
             before[number] = visual_atlas.pitfall_diagram("cliff")
         if number in titles:
             before[number] = before.get(number, "") + visual_atlas.section_beacon(titles[number][2], part, owner.slug)
         groups[owner.slug].append(block)
-    if counts != [0, 2, 6, 4, 10] or dossiers != 7 or sum(map(len, groups.values())) != len(source):
+    if counts != [0, 2, 6, 4, 10] or len(dossiers) != 7 or sum(map(len, groups.values())) != len(source):
         raise ValueError("unexpected book structure")
 
-    files: dict[str, bytes] = {}
-    plates: dict[str, str] = {}
     for spec in specs:
         extra: list[Heading] = []
         if spec != home:
@@ -483,14 +505,6 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         if spec == cases:
             extra.append((2, "Cases and proofs", "cases-overview"))
         sitemap_anchors[spec.slug] = (*extra, *(titles[n] for n, _, _ in groups[spec.slug] if n in titles))
-        if spec.plate:
-            src = "assets/" + spec.plate
-            data = (ROOT / "docs" / src).read_bytes()
-            if bundle:
-                src = "data:image/webp;base64," + base64.b64encode(data).decode()
-            else:
-                files[src] = data
-            plates[spec.slug] = src
     owners = {key: slug for slug, rows in sitemap_anchors.items() for _, _, key in rows}
     by_slug = {p.slug: p for p in specs}
 
@@ -509,9 +523,14 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
             return ("" if bundle or dest == current else by_slug[dest].filename) + "#" + quote(key)
         return resolve
 
+    for number in dossiers:
+        before[number] = visual_atlas.case_dossier_card(titles[number][1], resolver(cases.slug)) + before[number]
+
     def card(index: int, route: Route, label: str) -> str:
         chapter = specs[index]
-        return (f'<a class="card" href="{escape(route(chapter.slug))}"><small>{label}</small>'
+        theme = visual_atlas.PAGE_THEMES[chapter.slug]
+        return (f'<a class="card" data-theme="{theme}" href="{escape(route(chapter.slug))}">'
+                f'{visual_atlas.theme_icon_svg(theme)} <small>{label}</small>'
                 f'<strong>{escape(chapter.title)}</strong>{PROMPTS[index]}</a>')
 
     def panel(index: int) -> str:
@@ -521,11 +540,17 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         rows = sitemap_anchors[slug]
         rail = "".join(f'<a class="level-{level}" href="{route("#" + key)}">{escape(name)}</a>'
                        for level, name, key in rows if level <= 3 or chapter == cases)
-        hero = visual_atlas.cali_mascot(chapter.pose, chapter.tips)
-        if slug in plates:
-            hero += f'<div class="hero">{visual_atlas.hero_plate(slug, plates[slug])}</div>'
+        theme = visual_atlas.PAGE_THEMES[slug]
+        hero = visual_atlas.theme_crest(slug) + visual_atlas.cali_mascot(chapter.pose, chapter.tips)
+        hero += f'<div class="hero">{visual_atlas.hero_plate(slug, plate_src(chapter.plate))}</div>'
+        if chapter == home:
+            links = {p.slug: route(p.slug) for p in specs}
+            links.update({key: route("#" + key) for level, _, key in sitemap_anchors[concepts.slug] if level == 3})
+            hero += visual_atlas.prism_rays_html(links)
         strip = "".join(f"<li>{prompt}</li>" for prompt in PROMPTS[index].split(" / "))
         hero += f'<ol class="strip" aria-label="TL;DR">{strip}</ol>'
+        if chapter == calculus:
+            hero += visual_atlas.nautilus_calculus_html()
         intro = ""
         if chapter == home:
             first = groups[slug][0][0]
@@ -539,19 +564,24 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
                         intro += hero
         body = emit(groups[slug], titles, route, before, after)
         if chapter == home:
-            links = {p.slug: route(p.slug) for p in specs[1:]}
-            links.update({key: route("#" + key) for level, _, key in sitemap_anchors[concepts.slug] if level == 3})
-            body += visual_atlas.home_atlas_html(links) + visual_atlas.playground_html("budget")
+            body += section_plate(home)
+            body += visual_atlas.home_atlas_html(links) + interactive_labs.playground_html("budget")
             body += visual_atlas.pitfall_diagram("comic")
             body += '<div class="cards">' + "".join(card(i, route, "✦") for i in range(1, 6)) + "</div>"
+        if chapter == vision:
+            body += interactive_labs.playground_html("claim")
+        if chapter == concepts:
+            body += interactive_labs.playground_html("scaling")
+        if chapter == cases:
+            body += interactive_labs.playground_html("auditor")
         adjacent = "".join(card(i, route, label) for i, label in ((index - 1, "← Previous"), (index + 1, "Next →"))
                            if 0 <= i < len(specs))
-        return (f'<section class="page-panel" id="page-{slug}" data-page="{slug}" tabindex="-1">'
+        return (f'<section class="page-panel" id="page-{slug}" data-page="{slug}" tabindex="-1" data-theme="{theme}">'
                 f'<nav aria-label="Contents">{rail}</nav><div class="chapter">{intro}{body}'
                 f'<div class="cards">{adjacent}</div></div></section>')
 
-    style = "\n".join((STYLE, visual_atlas.VISUAL_STYLE, SITE_STYLE))
-    script = "\n;\n".join((ROUTER, visual_atlas.VISUAL_SCRIPT, PLAY)) + "\n;"
+    style = "\n".join((STYLE, visual_atlas.VISUAL_STYLE, interactive_labs.LAB_STYLE, SITE_STYLE))
+    script = "\n;\n".join((ROUTER, visual_atlas.VISUAL_SCRIPT, interactive_labs.LAB_SCRIPT)) + "\n;"
     if re.search(r"</(?:style|script)", style + script, re.I):
         raise ValueError("raw text delimiter")
     metrics = repo_metrics(ROOT)
@@ -562,9 +592,12 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         links_for_nav: list[str] = []
         for p in specs:
             current = ' aria-current="page"' if not bundle and p.slug == spec.slug else ""
-            links_for_nav.append(f'<a data-nav="{p.slug}" href="{route(p.slug)}"{current}>{escape(p.nav_label)}</a>')
+            theme = visual_atlas.PAGE_THEMES[p.slug]
+            links_for_nav.append(f'<a data-nav="{p.slug}" href="{route(p.slug)}"{current} data-theme="{theme}">'
+                                 f'{visual_atlas.theme_icon_svg(theme, 20)} {escape(p.nav_label)}</a>')
         nav = "".join(links_for_nav)
-        scout = visual_atlas.agent_scout_atlas("standalone" if bundle else spec.slug, sitemap_anchors)
+        lab_ids = tuple("play-" + kind for kind in interactive_labs.PLAYGROUND_KINDS)
+        scout = visual_atlas.agent_scout_atlas("standalone" if bundle else spec.slug, sitemap_anchors, lab_ids)
         panels = "\n".join(panel(j) for j in range(len(specs)) if bundle or j == i)
         html = f"""<!doctype html>
 {scout}
@@ -595,29 +628,35 @@ SITE_STYLE = """body.atlas{display:block;background:#fbf8f1;color:#182633;max-wi
 .atlas>nav{display:flex;flex-wrap:wrap;justify-content:center;position:sticky;top:0;z-index:10;
 background:#fbf8f1;border-bottom:2px solid #d9822b;padding:.6rem 0;gap:.25rem}
 .atlas>nav a,button{padding:.55rem .85rem;font-weight:650;border-radius:2rem;text-decoration:none}
-.atlas>nav a:not([aria-current=page]):hover,.card:hover{background:#ffead6}
+.atlas>nav a[data-theme],.atlas .card[data-theme]{color:var(--theme-ink);background:var(--theme-wash)}
+.atlas>nav a[data-theme]:is(:hover,[aria-current=page]),.atlas .card[data-theme]:hover{
+  background:var(--theme-glow);color:var(--theme-ink);box-shadow:inset 0 0 0 2px var(--theme-accent)}
+.atlas .card[data-theme]{border-top:4px solid var(--theme-accent)}
+.card[data-theme] small{color:inherit}
 .atlas [aria-current=page],.atlas button[aria-pressed=true]{background:#0f5c6e;color:white}
 .atlas :focus-visible{outline:3px solid #c85a32;outline-offset:3px}
 html:has(body.cali-floating){scroll-padding-bottom:12rem}
 .atlas [id]{scroll-margin-top:8rem;scroll-margin-bottom:12rem}.chapter{min-width:0;max-width:78rem;margin:auto}
 .chapter>:is(p,ul,ol:not(.strip),blockquote){max-width:68ch}
 .atlas h1{letter-spacing:-.04em;line-height:1.08;text-wrap:balance}
-.atlas h2{border-color:#d9822b}.atlas h3,.subtitle{color:#0f5c6e}
+.atlas .chapter :is(h2,h3){color:var(--theme-ink);border-bottom:2px solid var(--theme-accent)}
+.atlas .page-panel>nav,.atlas .chapter blockquote{border-color:var(--theme-accent)}
+.atlas .chapter blockquote{background:var(--theme-wash);color:var(--theme-ink)}
+.atlas .page-panel a,.atlas .subtitle{color:var(--theme-ink)}
 .page-panel>nav{position:static;font-size:.9rem;margin:1rem auto;border-left:3px solid #c85a32;padding-left:.8rem}
 .level-3,.level-4{margin-left:1rem}.level-4{font-size:.85em}
 .cards,.strip{display:grid;gap:1rem;align-items:center;margin:2rem 0}
 .hero{display:block;margin:1.6rem 0}
-.atlas figure{margin:1rem 0;overflow:auto}.atlas img{width:100%;height:auto;border-radius:1rem}
+.atlas figure{margin:1rem 0;overflow:auto}.atlas figure.plate{margin:1.6rem 0}.atlas img{width:100%;height:auto;border-radius:1rem}
 :where(.atlas) svg{max-width:100%;height:auto}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:stretch}
-.card,.strip,.atlas [data-playground]{padding:1.2rem;background:#fffdf9;border:1px solid #dbcdb8;
+.card,.strip{padding:1.2rem;background:#fffdf9;border:1px solid #dbcdb8;
 border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-serif}
 .card strong{display:block;font-size:1.25rem;margin:.5rem 0}.card small{color:#933d20}
-.strip{list-style:none;background:#182633;color:white;grid-template-columns:repeat(3,1fr);counter-reset:tip}
-.strip li:before{counter-increment:tip;content:counter(tip) "  ";color:#ffc27a;font-weight:bold}
-[hidden],.hidden{display:none!important}.rejected circle{fill:none;stroke:#c85a32}
-.dominated{text-decoration:line-through}.future{opacity:.35}.highlight{stroke:#c85a32;stroke-width:4}
-[data-bar]{transition:y .3s,height .3s}.atlas button{cursor:pointer}
+.strip{list-style:none;background:var(--theme-strip);color:white;grid-template-columns:repeat(3,1fr);counter-reset:tip}
+.strip li:before{counter-increment:tip;content:counter(tip) "  ";color:var(--theme-num);font-weight:bold}
+[hidden],.hidden{display:none!important}
+.atlas button{cursor:pointer}
 @media(min-width:64rem){.page-panel{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.5rem}
 .page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem)}}
 @media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
@@ -626,6 +665,7 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 .atlas nav{display:none}.atlas table,.atlas figure,.atlas pre{overflow:visible}
 .atlas .cali,.atlas.cali-floating .cali{position:static;pointer-events:auto;flex-direction:row;flex-wrap:wrap;
   max-width:none;margin:1rem 0;filter:none}
+.atlas.cali-tucked .cali output{display:block}
 .atlas .cali svg{filter:none}.atlas .cali button{display:none}
 .atlas .art-scroll,.atlas [data-playground]{overflow:visible}
 .atlas .art-scroll svg,.atlas [data-playground] svg{min-width:0}}"""
@@ -661,173 +701,6 @@ ROUTER = """(() => {
     }
   });
 })();"""
-
-PLAY = """(() => {
-  function fraction([n,d]) {
-    let a = n, b = d;
-    while (b) [a,b] = [b,a%b];
-    return d === a ? String(n/a) : n/a + "/" + d/a;
-  }
-  function roundEven(n, spacing) {
-    const q = n / spacing, twice = 2n * (n % spacing);
-    return (q + (twice > spacing || (twice === spacing && q % 2n) ? 1n : 0n)) * spacing;
-  }
-  const presets = {
-    quality: [[6,6,3], [["Copy",1,1,30],["Service",6,5,3],["Spare",5,6,2]]],
-    balanced: [[6,6], [["Fast",2,9],["Balanced",6,6],["Small",9,2]]],
-    width: [[10,4], [["Wide",3,8],["Narrow",8,4],["Slow",10,4]]]
-  };
-  function initialize(root) {
-    const one = selector => root.querySelector(selector);
-    const all = selector => [...root.querySelectorAll(selector)];
-    const result = one("[data-result]");
-    function press(key,value) {
-      for (const button of all("[data-"+key+"]"))
-        button.setAttribute("aria-pressed", String(button.dataset[key] === String(value)));
-    }
-    let preset = "quality", issue = "148", view = "summary", reverse = false;
-    function budget(change) {
-      if (change.preset) preset = change.preset;
-      press("preset",preset);
-      const [limits,rows] = presets[preset];
-      const axes = ["w","s","gamma"].slice(0,limits.length);
-      one("[data-gamma-row]").hidden = limits.length === 2;
-      const target = axes.map((axis,i) => {
-        const input = one("[data-axis="+axis+"]");
-        if (change.preset) input.value = limits[i];
-        one("[data-value="+axis+"]").textContent = input.value;
-        return BigInt(input.value);
-      });
-      const box = one("[data-box]");
-      box.setAttribute("x",40);
-      box.setAttribute("y",280n-20n*target[1]);
-      box.setAttribute("width",20n*target[0]);
-      box.setAttribute("height",20n*target[1]);
-      const feasible = [];
-      rows.forEach(([name,...coords],i) => {
-        const v = coords.map(BigInt);
-        const failed = axes.filter((axis,j) => v[j] > target[j]);
-        const ratio = v.map((x,j) => [x,target[j]]).reduce(([a,b],[c,d]) => a*d >= c*b ? [a,b] : [c,d]);
-        const row = one('[data-row="'+i+'"]');
-        const point = one('[data-point="'+i+'"]');
-        point.setAttribute("transform","translate("+(40+20*coords[0])+" "+(280-20*coords[1])+")");
-        point.toggleAttribute("hidden",failed.includes("gamma"));
-        point.classList.toggle("hidden",failed.includes("gamma"));
-        point.classList.toggle("rejected",Boolean(failed.length));
-        point.querySelector("text").textContent = name + (v.length === 3 ? " γ="+v[2] : "");
-        row.classList.remove("dominated");
-        row.querySelector("[data-name]").textContent = name;
-        row.querySelector("[data-vector]").textContent = "("+v.join(",")+")";
-        row.querySelector("[data-ratio]").textContent = fraction(ratio);
-        const status = row.querySelector("[data-status]");
-        status.textContent = failed.length ? "REJECT "+failed.join(", ") : "FIT";
-        if (!failed.length) feasible.push({name,v,row,status});
-      });
-      const pairs = [], dominated = new Set();
-      const weak = (a,b) => a.v.every((x,i) => x <= b.v[i]);
-      for (const [i,a] of feasible.entries()) {
-        for (const b of feasible.slice(i+1)) {
-          if (weak(a,b) === weak(b,a)) {
-            pairs.push(a.name+(weak(a,b) ? " EQUIVALENT " : " INCOMPARABLE ")+b.name);
-          } else {
-            const [winner,loser] = weak(a,b) ? [a,b] : [b,a];
-            pairs.push(winner.name+" DOMINATES "+loser.name);
-            dominated.add(loser);
-            loser.row.classList.add("dominated");
-            loser.status.textContent = "FIT · dominated";
-          }
-        }
-      }
-      const frontier = feasible.filter(p => !dominated.has(p)).map(p => p.name);
-      result.textContent = (pairs.join(". ") || "No feasible pairs")+". Frontier: "+(frontier.join(", ") || "empty");
-    }
-
-    function loupe(change) {
-      issue = change.issue || issue;
-      view = change.view || view;
-      press("issue",issue);
-      press("view",view);
-      const exact = view === "exact";
-      let values, readings, message;
-      if (issue === "148") {
-        const D = 10n**18n;
-        const inputs = [262144n*D+2n,262144n*D+1n];
-
-        const summary = "262144.00000000006";
-        const [whole,decimals] = summary.split(".");
-        const reported = BigInt(whole)*D + BigInt(decimals.padEnd(18,"0"));
-        values = exact ? inputs : [reported,reported];
-        const direct = inputs.map(n => roundEven(n*(2n**34n),D)/(D*(2n**34n)));
-        readings = inputs.map((n,i) => exact
-          ? (i ? "B S=2888 γ=" : "A S=2880 γ=")+"262144+"+(n-262144n*D)+"/10^18"
-          : (i ? "B" : "A")+" W=16 S="+(i ? 2888 : 2880)+" γ="+summary);
-        message = (exact ? "Exact A − B = 1/1000000000000000000. A saves eight bits. INCOMPARABLE."
-                         : "Reported summaries: gap 0. A appears to DOMINATE B.") +
-          " Direct nearest binary64 from exact inputs: "+direct.join(" and ")+" (spacing 2^-34).";
-      } else if (issue === "3741") {
-        const inputs = [BigInt("56392931679990097728"),BigInt("56392931679990100000")];
-        const rounded = inputs.map(n => roundEven(n,8192n));
-        values = exact ? inputs : rounded;
-        readings = values.map((n,i) => (i ? "scores[0]" : "cyclesExact")+" = "+n);
-        message = "Exact gap "+(inputs[1]-inputs[0])+". Remainders "+inputs.map(n => n%8192n).join(", ")+
-          ". Nearest binary64 at spacing 8192: "+rounded.join(" and ")+", adjacent. Second exceeds first by "+
-          (values[1]-values[0])+" in this view.";
-      } else {
-        return;
-      }
-      const [a,b] = values, low = a < b ? a : b, span = (a < b ? b : a)-low;
-      ["a","b"].forEach((key,i) => {
-        const tick = one("[data-tick="+key+"]");
-        const x = 60n+(span ? 240n*(values[i]-low)/span : 0n);
-        if (tick.localName === "g") tick.setAttribute("transform","translate("+x+" 0)");
-        else for (const attr of ["x1","x2"]) tick.setAttribute(attr,x);
-        one("[data-reading="+key+"]").textContent = readings[i];
-      });
-      result.textContent = "Magnified residual axis · "+message;
-    }
-
-    function waterfall(change) {
-      const slider = one("[data-stage]");
-      if (change.step !== undefined) slider.value = change.step;
-      if (change.order !== undefined) reverse = !reverse;
-      const stage = +slider.value;
-      press("step",stage);
-      one("[data-order]").setAttribute("aria-pressed",String(reverse));
-      const names = ["Baseline","Model","Structure","Target tuning","Realization"];
-      const states = [[10,20],[9,19],[7,15],[6,15],[5,13]];
-      states.forEach((state,i) => ["target","companion"].forEach((lane,j) => {
-        const key = i+"-"+lane;
-        const bar = one('[data-bar="'+key+'"]'), label = one('[data-label="'+key+'"]');
-        const v = state[j], previous = i ? states[i-1][j] : 0;
-        const top = 230-10*Math.max(previous,v);
-        bar.setAttribute("y",top);
-        bar.setAttribute("height",Math.abs(previous-v)*10 || 2);
-        label.setAttribute("y",top-5);
-        label.textContent = v;
-        for (const el of [bar,label]) el.classList.toggle("future",i>stage);
-      }));
-      one("[data-control]").classList.toggle("highlight",stage>=3);
-      one("[data-control]").classList.toggle("future",stage<3);
-      const saving = from => "("+states[from].map((x,i) => x-states[stage][i]).join(",")+")";
-      result.textContent = names[stage]+" · saved "+saving(Math.max(0,stage-1))+" · cumulative "+saving(0)+
-        (stage>=3 ? " · 15 == 15 · off_target_zero" : "");
-      one("[data-ledger]").textContent = (reverse ? "10×2 → 10×1 → 5×1 · price saves 10, count saves 5"
-                                                : "10×2 → 5×2 → 5×1 · count saves 10, price saves 5")+" · total 15";
-    }
-
-    const update = {budget,loupe,waterfall}[root.dataset.playground];
-    update({});
-    root.addEventListener("click", event => {
-      const button = event.target.closest("button");
-      if (button && button.closest("[data-playground]") === root) update(button.dataset);
-    });
-    for (const type of ["input","change"]) root.addEventListener(type,event => {
-      if (event.target.matches("input") && event.target.closest("[data-playground]") === root) update({});
-    });
-  }
-  document.querySelectorAll("[data-playground]").forEach(initialize);
-})();"""
-
 
 if __name__ == "__main__":
     sys.exit(main())

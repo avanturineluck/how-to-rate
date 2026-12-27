@@ -18,11 +18,15 @@ On a provisioned Linux checkout with Python 3.11 or later, the pinned Lean toolc
 
 For publication changes run `python -m unittest discover -s tests -p test_pages_build.py`, then build with `python scripts/build_pages.py --output-dir _site` and `python scripts/build_pages.py --standalone-file atlas.html`. Use `--out-dir` as a directory alias. Try `python scripts/build_pages.py --input-md notes.md --out-dir reading` with the compiler and a Markdown fixture alone. Check that the independent index has local contents and no atlas controls.
 
-The five checks cover unit tests and manifest audits, strict type analysis, kernel builds and axiom reports, offline wheel installation, and publication. The last check compares the six documents and five original WebPs with the single-file edition, verifies content security hashes, follows fragments across chapters and checks the Agent Scout Atlas against headings and illustrations.
+The five checks cover unit tests and manifest audits, strict type analysis, kernel builds and axiom reports, offline wheel installation, and publication. The last check compares the six documents and twelve 1248x832 WebP plates (two per chapter, including the Calculus feature image `calculus-nautilus-chambers.webp`) with the single-file edition, verifies content security hashes, follows fragments across chapters and checks the Agent Scout Atlas against headings and illustrations.
 
 Open both editions offline at phone and desktop widths. Tab through the contents, chapter cards and Cali’s tips. Follow deep links twice, use Back and Forward, then try a malformed fragment. Change chapters and return to check that the controls retain their values. Inspect the console for policy errors and the network panel for unexpected requests.
 
-Use the keyboard to try all three budgets, including the last quality tick, and check both reports in both precision views. Advance each waterfall step and switch the savings order while keeping the step fixed. Enable reduced motion, preview all six panels in print and disable JavaScript to check continuous reading and the initial examples. Compare equations and column headers with the book.
+Check the network, shield, crystals, cube, nautilus and gear prism icons and their chapter colors in both offline editions. At phone and desktop widths use Tab, Space, Enter and arrow keys throughout each laboratory, repeat with a pointer and check that Reset restores the opening example and that focus stays visible.
+
+Drag the brass budget corner, inspect a candidate, place a custom point and compare all five presets under each lens. Send a sound claim, inject each fault and lower the receiver cap. Drag both scaling cutoffs through the crossover and inspect the three-way tie at 128. Compare both views of all four loupe fixtures, changing the grid and nudging across a midpoint. Step through the waterfall, induce companion drift, switch charts and reverse the count and price order at a fixed stage. Read each of the five Yukon previews, change the scalar objectives and check that marking evidence leaves the manifest findings intact.
+
+Enable reduced motion and repeat the packet and drag checks. Print preview all six chapters with Cali open and tucked. Disable JavaScript, reload both editions offline and check continuous reading, visible initial results, diagrams and manifest text. Compare equations and column headers with the book.
 
 ## Writing for the compiler
 

@@ -234,18 +234,19 @@ def wheel(tmp: Path, expected: dict[str, str]) -> None:
         check(json.loads(actual) == json.loads(expected[command]), "installed output differs")
 
 
-PLATES: dict[str, str | None] = {
-    "index.html": "cali-prism-hero.webp",
-    "vision.html": "vision-sea-stations.webp",
-    "concepts.html": "six-concept-ateliers.webp",
-    "pitfalls.html": "micro-golf-cliff.webp",
-    "calculus.html": None,
-    "cases-and-proofs.html": "kernel-balance-scale.webp",
+PLATES: dict[str, tuple[str, ...]] = {
+    "index.html": ("cali-prism-hero.webp", "three-worlds-observatory.webp"),
+    "vision.html": ("vision-sea-stations.webp", "four-goals-harbor.webp"),
+    "concepts.html": ("six-concept-ateliers.webp", "nautilus-scaling-jetty.webp"),
+    "pitfalls.html": ("micro-golf-cliff.webp", "loupe-rounding-bench.webp"),
+    "calculus.html": ("calculus-nautilus-chambers.webp", "attribution-sluice-locks.webp"),
+    "cases-and-proofs.html": ("kernel-balance-scale.webp", "crystal-archive-vault.webp"),
 }
+PLATE_NAMES = tuple(name for pair in PLATES.values() for name in pair)
 
 
 def asset_bytes() -> dict[str, bytes]:
-    return {"assets/" + name: (ROOT / "docs/assets" / name).read_bytes() for name in PLATES.values() if name}
+    return {"assets/" + name: (ROOT / "docs/assets" / name).read_bytes() for name in PLATE_NAMES}
 
 
 def references(text: str) -> list[str]:
@@ -333,7 +334,7 @@ class PagePolicy(HTMLParser):
         elif tag == "img":
             src = fields.get("src") or ""
             check(bool(self.policy and (fields.get("alt") or "").strip()), "missing policy or alt")
-            check(src in {"assets/" + plate for plate in PLATES.values() if plate}
+            check(src in {"assets/" + plate for plate in PLATE_NAMES}
                   or src.startswith("data:image/webp;base64,"), "invalid image")
             self.images.append((self.owner, src))
         if tag == "a":
@@ -405,7 +406,7 @@ class PagePolicy(HTMLParser):
             check("math" in self.tags, "missing equations")
         check(bool(self.comments), "missing Scout")
         scout = self.comments[0]
-        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE".split():
+        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES INSTRUMENTS".split():
             check(scout.count(f"[SCOUT:{field}]") == 1, f"missing or repeated Scout {field}")
         identity = "standalone" if bundle else expected[0]
         check(identity in scout.split("[SCOUT:PAGE]", 1)[1].split("[SCOUT:", 1)[0], "Scout identity")
@@ -450,13 +451,10 @@ class PagePolicy(HTMLParser):
                 visuals.add(visual[2])
         check(sections == self.headings and bool(visuals), "beacon mismatch")
         check({key for key, tag in self.targets.items() if tag == "svg"} <= visuals, "missing SVG beacon")
-        index = 0
-        for slug in expected:
-            plate = PLATES[slug + ".html"]
-            if plate is None:
-                continue
-            check(index < len(self.images) and self.images[index][0] == slug, "missing or misplaced plate")
-            src = self.images[index][1]
+        ordered = [(slug, plate) for slug in expected for plate in PLATES[slug + ".html"]]
+        check(len(self.images) == len(ordered), "missing or extra plates")
+        for (slug, plate), (owner, src) in zip(ordered, self.images, strict=True):
+            check(owner == slug, "misplaced plate")
             path = "assets/" + plate
             if bundle:
                 prefix = "data:image/webp;base64,"
@@ -466,8 +464,6 @@ class PagePolicy(HTMLParser):
                 check(data == assets[path] and base64.b64encode(data).decode() == payload, "wrong embedded plate")
             else:
                 check(src == path, "wrong chapter plate")
-            index += 1
-        check(index == len(self.images), "extra plates")
 
 
 def verify_tree(directory: Path, bundle: bool) -> None:
@@ -514,11 +510,13 @@ def pages(tmp: Path) -> None:
 
 def preflight() -> None:
     files = ["pyproject.toml", "how_to_rate.py", "scripts/gate.py", "scripts/build_pages.py",
+             "scripts/interactive_labs.py", "tests/test_interactive_labs.py",
              "tests/test_how_to_rate.py", "tests/test_layr_cases.py", "tests/test_pages_build.py",
              "lean/lean-toolchain", "lean/lakefile.lean", "lean/HowToRate.lean", "docs/how-to-rate.md",
              *(f"lean/HowToRate/{module}.lean" for module in MODULES)]
     check(not (ROOT / "docs/assets").is_symlink(), "linked image directory")
-    for extra in ["scripts/visual_atlas.py", *("docs/assets/" + plate for plate in PLATES.values() if plate)]:
+    check({p.name for p in (ROOT / "docs/assets").glob("*.webp")} == set(PLATE_NAMES), "unexpected plate inventory")
+    for extra in ["scripts/visual_atlas.py", *("docs/assets/" + plate for plate in PLATE_NAMES)]:
         path = ROOT / extra
         check(path.is_file() and not path.is_symlink(), f"invalid publication source {extra}")
     for file in files:

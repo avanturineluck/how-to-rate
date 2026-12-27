@@ -383,8 +383,8 @@ class Gate(unittest.TestCase):
             atlas = single / "atlas.html"
             source = index.read_text(encoding="utf-8-sig")
             standalone = atlas.read_text(encoding="utf-8-sig")
-            plate = str(gate.PLATES["index.html"])
-            other = str(gate.PLATES["vision.html"])
+            plate = str(gate.PLATES["index.html"][0])
+            other = str(gate.PLATES["vision.html"][0])
             mutations = [
                 (index, source.replace("assets/" + plate, "assets/" + other, 1)),
                 (index, source.replace(' alt="', ' missing="', 1)),

@@ -127,7 +127,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_plate_dimensions(self) -> None:
         plates = sorted((ROOT / "docs/assets").glob("*.webp"))
-        self.assertEqual(len(plates), 5)
+        self.assertEqual(len(plates), 12)
         for plate in plates:
             with self.subTest(plate=plate.name), plate.open("rb") as stream:
                 header = stream.read(30)
@@ -160,6 +160,9 @@ class PublicationTests(unittest.TestCase):
             html = path.read_bytes().decode("utf-8-sig")
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
         self.assertIn('width="1248" height="832"', html)
+        self.assertEqual(html.count('<figure class="plate"'), 12)
+        for chapter in chapters:
+            self.assertEqual(chapter.count('<figure class="plate"'), 2)
         self.assertIn("position:fixed", html)
         for token in ("infinite", "cali-floating", "cali-tucked", ":where(.atlas) svg", "scroll-margin-bottom:12rem"):
             self.assertIn(token, html)
@@ -232,13 +235,40 @@ class PublicationTests(unittest.TestCase):
                       "off_target_zero", "Service", "Spare", "Narrow", "Slow"):
             self.assertIn(token, html)
         self.assertNotIn("innerHTML", html)
-        self.assertEqual(surface.controls["data-playground"], ["budget", "loupe", "waterfall"])
-        for attr, expected in (("preset", "quality balanced width"), ("axis", "w s gamma"),
-                               ("issue", "148 3741"), ("view", "summary exact"), ("step", "0 1 2 3 4")):
-            self.assertCountEqual(surface.controls["data-" + attr], expected.split())
-        for field in ("stage", "order", "ledger", "control", "box", "gamma-row"):
-            self.assertEqual(len(surface.controls["data-" + field]), 1)
-        self.assertEqual(len(surface.controls["data-result"]), 3)
+        labs = importlib.import_module("scripts.interactive_labs")
+        kinds = ["budget", "claim", "scaling", "loupe", "waterfall", "auditor"]
+        self.assertEqual(list(labs.PLAYGROUND_KINDS), kinds)
+        self.assertEqual(surface.controls["data-playground"], kinds)
+        self.assertEqual(len(surface.controls["data-result"]), 6)
+        for token in ("svg-nautilus-calculus", "[SCOUT:THEMES]", "[SCOUT:INSTRUMENTS]",
+                      ".atlas.cali-tucked .cali output{display:block}", 'id="svg-three-worlds"'):
+            self.assertIn(token, html)
+        self.assertTrue(set("network shield crystals cube nautilus gear".split()) <= set(surface.controls["data-theme"]))
+        expected = {
+            "budget": {"preset": "quality balanced width shrincs commit",
+                        "lens": "box linear product", "axis": "w s gamma"},
+            "loupe": {"issue": "148 3741 tolerance collision",
+                        "view": "summary exact"},
+            "waterfall": {"step": "0 1 2 3 4",
+                        "chart": "levels deltas"},
+            "auditor": {"manifest": "ecdsafail shrincs recursion hermite pir",
+                        "fix": "pareto panel companion_axis exact_payload"},
+            "claim": {"scenario": "sound unverified overbudget unpinned confounded",
+                        "claim-toggle": "proof budget interface controls"},
+            "scaling": {"family": "pir fan batch"},
+        }
+        for kind, chapter in zip(kinds, chapters, strict=True):
+            fragment = labs.playground_html(kind)
+            self.assertIn(fragment, html, kind)
+            self.assertIn(fragment, chapter, kind)
+            self.assertEqual(self.assert_policy(chapter).controls["data-playground"], [kind])
+            lab = Surface()
+            lab.feed(fragment)
+            for attr, tokens in expected[kind].items():
+                self.assertCountEqual(lab.controls["data-" + attr], tokens.split(), kind)
+            for field in {"budget": ("box", "gamma-row"), "waterfall": ("stage", "order", "ledger", "control")}.get(kind, ()):
+                self.assertEqual(len(lab.controls["data-" + field]), 1)
+            self.assertEqual(len(lab.controls["data-result"]), 1)
         visible = " ".join(surface.text)
         comic = atlas.pitfall_diagram("comic")
         self.assertIn(comic, html)
@@ -251,7 +281,20 @@ class PublicationTests(unittest.TestCase):
             self.assertIn(word, visible)
         for spec in atlas.PAGES:
             self.assertIn(atlas.cali_mascot(spec.pose, spec.tips), html)
-        for caption in ["Follow one question into six kinds of progress.","Trace the claim from the instrument to the receiver.","Visit each workshop with a different measurement question.","A tiny change can cross a hard limit.","Match each checked statement to its assumptions."]:
+        for caption in (
+            "Follow one question into six kinds of progress.",
+            "Judgment, search, and checking converge on one reproducible claim.",
+            "Trace the claim from the instrument to the receiver.",
+            "Four shared goals anchor every measurement around one honest claim.",
+            "Visit each workshop with a different measurement question.",
+            "Asymptotic curves meet finite panels across ordered scales.",
+            "A tiny change can cross a hard limit.",
+            "Zoom past the coarse grid before declaring a tie.",
+            "Read structure, bounds, and four strictly descending stages in order.",
+            "Hold companion channels flat while measuring the target change.",
+            "Match each checked statement to its assumptions.",
+            "Every checked theorem rests inside its explicit axiom cabinet.",
+        ):
             self.assertIn(caption, visible)
         for draw, keys in (
             (atlas.vision_visuals, ["pipeline","compass"]),
@@ -265,8 +308,6 @@ class PublicationTests(unittest.TestCase):
         for _, name, _ in pages.headings(markdown):
             if name in [title for level, _, title in source_titles if level == "4"]:
                 self.assertIn(atlas.case_dossier_card(name), html)
-        for kind in ("budget", "loupe", "waterfall"):
-            self.assertIn(atlas.playground_html(kind), html)
         generic = pages.render(markdown)
         article = html.split("<main>", 1)[1].split("</main>", 1)[0]
         generic_main = generic.split("<main>", 1)[1].split("</main>", 1)[0]
