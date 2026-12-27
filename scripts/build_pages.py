@@ -701,7 +701,8 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
   max-width:none;margin:1rem 0;filter:none}
 .atlas.cali-tucked .cali>div{display:block}
 .atlas.cali-tucked .cali output{display:block}
-.atlas .cali svg{filter:none}.atlas .cali button{display:none}
+.atlas .cali svg{filter:none}.atlas .cali button,.atlas .cali .cali-count{display:none}
+.atlas .cali>div:before{display:none}
 .atlas .art-scroll,.atlas [data-playground]{overflow:visible}
 .atlas .art-scroll svg,.atlas [data-playground] svg{min-width:0}}"""
 

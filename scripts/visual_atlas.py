@@ -23,22 +23,34 @@ class PageSpec:
 
 PAGES: tuple[PageSpec, ...] = (
     PageSpec("index", "How to Rate at a Glance", "index.html", "Atlas", 0, (), "prism",
-             "cali-prism-hero.webp", "three-worlds-observatory", ("One question, six rays!", "Which limit bites first?")),
+             "cali-prism-hero.webp", "three-worlds-observatory", ("One question, six rays!", "Which limit bites first?",
+             "Why did both 18-score extremes miss the 6 × 6 crate?",
+             "Try dragging the brass budget corner!")),
     PageSpec("vision", "Part I: Shared Vision & Four Common Goals", "vision.html", "Vision",
              1, (1, 2), "messenger", "vision-sea-stations.webp", "four-goals-harbor",
-             ("Proof mail for the lighthouse!", "Which bytes reached the boat?")),
+             ("Proof mail for the lighthouse!", "Which bytes reached the boat?",
+             "Did the driver pad the frame after the theorem ended?",
+             "Try injecting an unpinned interface in the lab!")),
     PageSpec("concepts", "Part II: Six Core Concepts", "concepts.html", "Concepts",
              2, (1, 2, 3, 4, 5, 6), "juggler", "six-concept-ateliers.webp", "nautilus-scaling-jetty",
-             ("Six ideas in the air!", "Can two branches share that node?")),
+             ("Six ideas in the air!", "Can two branches share that node?",
+             "Does a midstate cache belong on this contract card?",
+             "Slide a cutoff across the crossover to see the order flip!")),
     PageSpec("pitfalls", "Part III: Narrow Measurement Sticks & Micro-Golf Traps",
              "pitfalls.html", "Pitfalls", 3, (1, 2, 3, 4), "cliff", "micro-golf-cliff.webp", "loupe-rounding-bench",
-             ("Mind the last compression!", "Zoom in before calling a tie.")),
+             ("Mind the last compression!", "Zoom in before calling a tie.",
+             "Zero slack fits today, yet one extra block falls off the cliff!",
+             "Switch the loupe from summary to exact!")),
     PageSpec("calculus", "Part IV (1): The Rating & Attribution Calculus", "calculus.html",
              "Calculus", 4, (1, 2, 3, 4, 5), "loupe", "calculus-nautilus-chambers.webp", "attribution-sluice-locks",
-             ("Check the key before the score!", "Fifteen twice. What changed?")),
+             ("Check the key before the score!", "Fifteen twice. What changed?",
+             "Different contracts stop at MODEL_SHIFT_CONFOUND before ranking.",
+             "Reverse the count and price order in the waterfall!")),
     PageSpec("cases-and-proofs", "Part IV (2): Case Dossiers, Decompositions, Harness Guide & 28 Kernel Proofs",
              "cases-and-proofs.html", "Cases & proofs", 4, (6, 7, 8, 9, 10), "judge",
-             "kernel-balance-scale.webp", "crystal-archive-vault", ("Show me the premises!", "Which claim did the kernel check?")),
+             "kernel-balance-scale.webp", "crystal-archive-vault", ("Show me the premises!", "Which claim did the kernel check?",
+             "Keep both factors beside the product to check a width cap.",
+             "Run the auditor on all five manifests!")),
 )
 
 _EARLY = "2026-12-27T10:14:16Z"
@@ -258,71 +270,180 @@ def _figure(key: str, title: str, note: str, art: str, height: int = 220) -> str
             f'</div><figcaption><strong>{escape(title)}</strong> · {escape(note)}</figcaption></figure>')
 
 
-def _rays() -> str:
-    return "".join(_line(f"M283 92L396 {y}", hue, 5) for y, hue in
-                   zip(range(32, 153, 24), ("#ac3652", "#c85a32", "#d9822b", "#488444", "#0f5c6e", "#685488")))
+def _cali_prop(pose: str, brass: str) -> str:
+    colors = ("#ac3652", "#c85a32", "#d9822b", "#488444", "#0f5c6e", "#685488")
+    star = '<path fill="#ffd984" stroke="#8f5f1a" stroke-width=".8" d="M0 -9L2 -2L8 0L2 2L0 9L-2 2L-8 0L-2 -2Z"/>'
+    if pose == "prism":
+        rays = "".join(
+            f'<path d="M309 89L391 {y}" stroke="{color}" stroke-width="5"/>'
+            f'<g transform="translate(397 {y}) scale(.55)">{star}</g>'
+            for color, y in zip(colors, range(34, 150, 21), strict=True)
+        )
+        return f"""<path d="M242 89H300" stroke="#d49c3d" stroke-width="8"/>
+        <path d="M242 87H300" stroke="#ffe8a3" stroke-width="3"/>{rays}
+        <path fill="#e6fbf8" d="M254 130L293 39L341 119L317 136Z"/>
+        <path fill="#b9ebe4" d="M293 39L317 136L341 119Z"/>
+        <path fill="#74c4c0" d="M254 130L303 112L341 119L317 136Z"/>
+        <path stroke="white" stroke-width="4" d="M267 114L292 54L303 108"/>"""
+    if pose == "messenger":
+        return """<g transform="rotate(-9 320 100)">
+        <rect x="254" y="58" width="133" height="87" rx="8" fill="#eed9b7"/>
+        <path fill="#fff7e4" d="M258 142L321 89L383 142ZM255 62L313 108Q321 114 329 108L386 62Z"/>
+        <path fill="#c94038" d="M313 106L304 134L315 129L319 138L325 112L337 136L339 127L348 129L329 103Z"/>
+        <circle cx="321" cy="104" r="16" fill="#c94038"/>
+        <circle cx="321" cy="104" r="12" stroke="#ffae78" stroke-width="1"/>
+        <path fill="#ffd984" stroke="none" d="M321 94L324 101L331 104L324 107L321 114L318 107L311 104L318 101Z"/>
+        </g><path stroke="#d49c3d" stroke-width="4" d="M245 59l-11 -7M249 50l-5 -12M387 45l8 -8"/>"""
+    if pose == "juggler":
+        arc = '<path d="M235 104Q320 -35 396 104" stroke="#d49c3d" stroke-dasharray="4 6"/>'
+        centers = ((235, 104), (261, 62), (298, 35), (337, 35), (374, 62), (396, 104))
+        return arc + "".join(
+            f'<g transform="translate({x} {y})"><circle r="13.5" fill="#fff7df" stroke="{color}"/>'
+            f'<circle r="10.5" fill="{color}" fill-opacity=".23" stroke="{color}" stroke-width="1"/>'
+            f'<text class="cali-juggler-num" y="5" text-anchor="middle" font-size="15" font-weight="bold" '
+            f'fill="#2c1d18" stroke="none">{i}</text></g>'
+            for i, ((x, y), color) in enumerate(zip(centers, colors, strict=True), 1)
+        )
+    if pose == "cliff":
+        return f"""<g transform="translate(16 0)"><path fill="#dfb681" d="M249 174H361L352 190L357 203L338 216H249Z"/>
+        <path stroke="#ab704a" d="M251 190H285L301 197H353M259 206H308L321 201"/>
+        <path fill="#75ac63" d="M247 169Q283 162 310 168H364L360 181L330 178L318 184L301 178H247Z"/>
+        <path fill="{brass}" d="M274 169V37H281V169Z"/><circle cx="278" cy="34" r="6" fill="{brass}"/>
+        <path fill="#c94038" d="M282 41Q311 33 338 51L380 64Q337 59 282 91Z"/>
+        <path fill="#ffd984" stroke="none" d="M291 47L301 46L298 78L290 81Z"/>
+        <circle cx="346" cy="158" r="10" fill="white"/>
+        <path stroke="#a2bcc5" stroke-dasharray="1 4" d="M341 157L351 154M344 163L351 161"/></g>"""
+    if pose == "loupe":
+        ticks = "".join(f'<path d="M{x} 164v{13 if x % 20 == 0 else 6}"/>' for x in range(255, 372, 5))
+        return f"""<g transform="translate(18 0)"><rect x="248" y="164" width="128" height="24" rx="3" fill="#fff1cd"/>
+        <g stroke-width="1.3">{ticks}</g>
+        <g transform="rotate(43 306 100)">
+        <rect x="299" y="132" width="14" height="60" rx="7" fill="#914c2c"/>
+        <path fill="{brass}" d="M296 134H316V149H296ZM298 178H314V185H298Z"/></g>
+        <circle cx="306" cy="100" r="35" fill="{brass}"/>
+        <circle cx="306" cy="100" r="28" fill="#b9ebe4" fill-opacity=".72"/>
+        <path d="M282 110H330M290 110v8m5 -8v5m5 -5v8m5 -8v5m5 -5v8m5 -8v5m5 -5v8"/>
+        <path d="M300 110V95M315 110V95"/><circle cx="300" cy="93" r="5" fill="#c94038"/>
+        <circle cx="315" cy="93" r="5" fill="#0f8082"/>
+        <path stroke="white" stroke-width="5" d="M286 98L302 82M290 105L296 99"/></g>"""
+    if pose == "judge":
+        pans = "".join(
+            f'<path fill="none" d="M{x} 76l-29 65h58Z" stroke-width="1.7"/>'
+            f'<path fill="{brass}" d="M{x - 31} 141h62q-31 34 -62 0Z"/>'
+            for x in (275, 367)
+        )
+        return f"""<g transform="translate(8 0)"><g fill="{brass}">
+        <path d="M316 67H326V171L348 181V188H294V181L316 171Z"/>
+        <path d="M264 78Q266 61 282 67L321 63L360 67Q376 61 378 78L367 73H275Z"/>
+        <path d="M315 67L321 43L327 67Z"/><circle cx="321" cy="69" r="8"/>
+        <path d="M347 131h40v10h-40ZM352 121h30v10h-30ZM358 111h18v10h-18Z"/></g>
+        <path fill="#92d9c9" d="M256 127L271 104L287 110L294 132L284 141H266Z"/>
+        <path fill="#e6fbf8" d="M271 104L269 126L284 141L287 110Z"/>{pans}</g>"""
+    raise ValueError(pose)
 
 
 def cali_mascot(pose: str, tips: tuple[str, ...]) -> str:
     if not tips or any(not tip.strip() for tip in tips):
         raise ValueError("Missing tips")
-    if pose == "prism":
-        prop = (_rays() + _line("M205 92H260", "#bf8b2a", 7) +
-                '<path d="M244 122L274 54L309 122Z" fill="#b9ece3" stroke="#182633"/>')
-    elif pose == "messenger":
-        prop = (_box(224, 68, 109, 72) + _line("M225 70L278 110L332 70") + _dot(278, 109, 10)
-                + _line("M344 86h35m-35 16h21", "#b98124"))
-    elif pose == "juggler":
-        prop = _line("M192 116Q279 -66 374 116", "#c89337", 1)
-        for i, y in enumerate((98, 58, 34, 34, 58, 98)):
-            x = 206 + i * 32
-            prop += _dot(x, y, 15, "#9fe3d2" if i % 2 else "#ffc180") + _label(x, y + 6, str(i + 1))
-    elif pose == "cliff":
-        prop = (_line("M251 147L269 24", "#795816", 5) +
-                '<path fill="#c33830" d="M269 24Q303 8 351 42L261 76Z"/>'
-                '<path fill="#0f5c6e" d="M221 171H343L324 211H197Z"/>' + _dot(310, 161, 10))
-    elif pose == "loupe":
-        prop = (_line("M179 135L227 191", "#916019", 13) + _dot(155, 106, 44, "#bdeee9")
-                + _dot(155, 106, 39, "white") + _dot(169, 102, 24, "#182633") + _dot(161, 94, 8, "white")
-                + _line("M228 184H329m-85 -15v15m24 -25v25m24 -38v38"))
-    elif pose == "judge":
-        prop = (_line("M285 68V173M221 69H349M221 69l-24 57h48l-24 -57M349 69l-24 57h48l-24 -57",
-                      "#996819", 4) + '<path d="M333 104L349 86L365 104L349 125Z" fill="#0f8b91"/>'
-                + _dot(285, 68, 8))
-    else:
-        raise ValueError(pose)
-    body = """<g class="cali-float" stroke="#182633" stroke-width="3">
-    <path d="M85 65Q7 64 54 123Q33 157 93 141L171 138Q228 116 178 61Z" fill="#49b3ad"/>
-    <path d="M58 103Q58 8 125 15Q197 20 180 129Q183 153 212 144Q225 181 163 172
-    Q174 210 132 189Q108 218 96 173Q40 208 51 171Q24 181 23 146Q69 158 58 103Z" fill="#ff906c"/>
-    <path d="M75 143Q52 191 33 155M112 160Q97 201 81 186M144 153Q160 196 175 178" fill="none"/>
-    <path d="M162 150Q216 188 249 134" stroke="#c85a32" stroke-width="14" fill="none"/>
-    <path d="M69 62q12 -15 27 -10M143 52q16 -12 29 5" fill="none"/>"""
-    body += ('<g class="cali-eyes"><circle cx="97" cy="99" r="30" fill="white"/>'
-             '<circle cx="155" cy="99" r="29" fill="white"/>')
-    gaze = 7 if pose in ("judge", "juggler", "prism") else 0
-    for x in (106, 164):
-        body += _dot(x, 101 - gaze, 16, "#182633") + _dot(x - 5, 95 - gaze, 5, "white")
-    body += "</g></g>"
-    brass = (_line("M15 169H119M29 145V186L39 175M65 145V186L55 175", "#976013", 7)
-             + _box(54, 160, 28, 16) + "".join(_line(f"M{x} 166v6", "#69420e", 1) for x in range(58, 116, 5)))
+    prefix = f"cali-{pose}"
+    brass = f"url(#{prefix}-brass)"
+    prop = _cali_prop(pose, brass)
+    mantle = f"url(#{prefix}-mantle)"
+    fin = f"url(#{prefix}-fin)"
+    drawing = f"""<defs>
+    <linearGradient id="{prefix}-mantle" x2="25%" y2="100%">
+      <stop offset="0" stop-color="#ffe9d2"/><stop offset=".58" stop-color="#f6a980"/>
+      <stop offset="1" stop-color="#dc7755"/></linearGradient>
+    <radialGradient id="{prefix}-belly"><stop offset="0" stop-color="#fff8ef" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#f9cdb0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="{prefix}-fin" x2="20%" y2="100%">
+      <stop offset="0" stop-color="#d8f4ee"/><stop offset="1" stop-color="#ffe4cf"/></linearGradient>
+    <radialGradient id="{prefix}-eye"><stop offset="0" stop-color="#4c2e25"/>
+      <stop offset="1" stop-color="#16202b"/></radialGradient>
+    <linearGradient id="{prefix}-brass" x2="30%" y2="100%">
+      <stop offset="0" stop-color="#ffe8a3"/><stop offset=".5" stop-color="#d49c3d"/>
+      <stop offset="1" stop-color="#8f5f1a"/></linearGradient>
+    <radialGradient id="{prefix}-blush"><stop offset="0" stop-color="#ff7c6e" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff7c6e" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g stroke="#2c1d18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <ellipse class="cali-shadow" cx="132" cy="225" rx="62" ry="7" fill="#182633" fill-opacity=".13" stroke="none"/>
+    <g class="cali-sparkles" fill="#ffd984" stroke="#8f5f1a" stroke-width="1">
+    <path d="M216 48l3 10 8 3 -8 3 -3 10 -3 -10 -8 -3 8 -3Z"/>
+    <path d="M396 202l3 9 7 3 -7 3 -3 9 -3 -9 -7 -3 7 -3Z"/></g>
+    <g class="cali-float">
+    <path fill="{fin}" d="M25 108Q20 78 44 73Q47 47 70 48Q94 23 119 56Z"/>
+    <path fill="{mantle}" d="M24 108C42 58 79 31 116 52C148 27 202 45 205 87
+    C209 132 176 151 123 143Q47 139 24 108Z"/>
+    <ellipse cx="136" cy="119" rx="69" ry="26" fill="url(#{prefix}-belly)" stroke="none"/>
+    <g fill="#c25b3d" fill-opacity=".30" stroke="none">
+    <path d="M47 73Q57 81 53 94Q53 81 42 80ZM58 63Q73 70 69 91Q67 74 52 69Z
+    M73 54Q90 62 86 83Q81 64 66 59ZM89 48Q106 56 101 76Q97 59 81 51ZM106 50Q120 58 114 71Q111 57 98 50Z"/>
+    </g><g fill="#fffaf2" fill-opacity=".65" stroke="none">
+    <circle cx="69" cy="99" r="4"/><circle cx="80" cy="93" r="2"/><circle cx="91" cy="100" r="3"/>
+    <circle cx="123" cy="67" r="3"/><circle cx="132" cy="59" r="2"/></g>
+    <g class="cali-fin" stroke-width="2.2">
+    <path fill="{fin}" fill-opacity=".92" d="M24 105Q70 120 117 107L126 135Q107 155 89 137
+    Q66 153 53 132Q25 137 21 116Z"/>
+    <path stroke-width="1.4" stroke="#97705a" d="M45 116Q52 121 53 131M78 117Q88 124 89 136M105 115Q119 123 118 135"/></g>
+    <g class="cali-arms">
+    <path fill="#dd7956" d="M113 137C80 170 53 141 51 157C48 174 99 191 131 145
+    M156 137C190 142 184 207 153 209C135 210 141 192 155 194Q169 187 140 144"/>
+    <g fill="{mantle}">
+    <path d="M115 131C108 164 83 200 68 180C59 168 47 186 64 196C94 215 128 177 135 137"/>
+    <path d="M130 139C115 177 109 211 137 213C158 214 159 190 146 192Q134 201 149 140"/>
+    <path d="M174 122C209 159 224 145 230 128C237 112 252 126 245 142C235 169 195 171 162 140"/>
+    <path d="M150 140C148 181 191 205 221 184Q231 176 219 166Q184 181 170 136"/>
+    </g><path stroke="#fff6ec" d="M116 149Q101 190 78 190M136 151Q119 196 135 204
+    M181 139Q213 168 235 140M163 151Q175 183 204 178"/>
+    <g fill="#fff6ec" stroke="#b55b3e" stroke-width="1">"""
+    for x, y in ((68, 190), (76, 195), (85, 195), (131, 203), (137, 207), (145, 204),
+                 (219, 154), (227, 151), (233, 146), (185, 190), (193, 192), (201, 191)):
+        drawing += f'<circle cx="{x}" cy="{y}" r="2.3"/>'
+    drawing += f"""</g>
+    <g class="cali-calipers" transform="translate(202 186) rotate(-12)" fill="{brass}" stroke-width="2">
+    <path d="M-17 6V-26L-8 -17V-6H44V6H-8V23L-17 30Z"/>
+    <path d="M13 -6V-17L22 -26V30L13 23V6Z"/>
+    <rect x="5" y="-9" width="23" height="19" rx="3"/>
+    <path stroke-width="1.2" d="M8 3h16M9 4v3m4 -3v2m4 -2v3m4 -3v2"/>"""
+    drawing += "".join(f'<path stroke-width="1" d="M{x} -6v{6 if (x - 29) % 9 == 0 else 3}"/>'
+                       for x in range(29, 43, 3))
+    raised = pose in ("prism", "juggler", "cliff")
+    brow = 57 if raised else 63
+    gx = 1 if pose == "judge" else 2
+    gy = -2 if raised else 1
+    drawing += f"""</g><path fill="{mantle}" d="M194 183C195 164 219 167 212 185Q208 194 201 188Q201 179 194 183Z"/>
+    </g><g class="cali-face">
+    <g fill="url(#{prefix}-blush)" stroke="none">
+    <ellipse cx="133" cy="111" rx="18" ry="10"/><ellipse cx="191" cy="104" rx="10" ry="7"/></g>
+    <path d="M135 66Q145 {brow} 156 65M182 66Q190 {brow} 197 68M167 110Q174 117 181 109"/>
+    <g class="cali-eyes" fill="#fffaf4">
+    <ellipse cx="148" cy="92" rx="17.5" ry="19.5"/><ellipse cx="191" cy="88" rx="10.8" ry="14.2"/>"""
+    for cx, cy, scale in ((148, 92, 1.0), (191, 88, .57)):
+        drawing += f"""<g transform="translate({cx + gx * scale} {cy + gy}) scale({scale} {1 if cx == 148 else .72})" stroke="none">
+        <ellipse rx="12" ry="15" fill="url(#{prefix}-eye)"/>
+        <ellipse rx="9" ry="11" fill="#111923"/>
+        <path fill="#d88456" fill-opacity=".42" d="M-9 7Q0 15 9 7Q0 21 -9 7Z"/>
+        <circle cx="-4" cy="-6" r="4.3" fill="white"/><circle cx="5" cy="5" r="2" fill="white"/></g>"""
+    drawing += f'</g></g></g><g class="cali-prop">{prop}</g></g>'
     uid = "mascot-" + pose
     gestures = {
         "prism": "splits a beam into six colors",
         "messenger": "delivers a sealed letter",
         "juggler": "juggles six numbered tokens",
-        "cliff": "waves a warning flag",
+        "cliff": "guards a cliff-edge flag",
         "loupe": "magnifies a scale",
         "judge": "weighs a crystal",
     }
     title = "Cali " + gestures[pose]
-    drawing = body + brass + '<g class="cali-prop">' + prop + "</g>"
     return (visual_beacon("mascot", uid, title) + f'<aside class="cali" id="{uid}">' +
-            _svg(uid, title, "A curious cuttlefish with brass Vernier calipers. " + tips[0], drawing, 410, 220) +
-            f'<div><button type="button" data-cali-tips="{escape(json.dumps(tips, ensure_ascii=False))}">'
-            'Ask Cali</button>'
+            _svg(uid, title, "A curious cuttlefish with brass Vernier calipers. " + tips[0], drawing, 420, 250) +
+            '<div><div class="cali-actions">'
+            f'<button type="button" data-cali-tips="{escape(json.dumps(tips, ensure_ascii=False))}">'
+            'Ask Cali <span aria-hidden="true">✦</span></button>'
+            f'<span class="cali-count" data-cali-count="" aria-label="Prompt 1 of {len(tips)}">1 / {len(tips)}</span>'
             '<button type="button" class="cali-dock" data-cali-dock="" aria-expanded="true">Tuck ▾</button>'
-            f'<output aria-live="polite">{escape(tips[0])}</output></div></aside>')
+            f'</div><output aria-live="polite">{escape(tips[0])}</output></div></aside>')
 
 
 def _trail(words: tuple[str, ...]) -> str:
@@ -978,19 +1099,28 @@ VISUAL_STYLE: str = _theme_style() + """
   border:1px solid #c79d58;border-radius:1rem}
 .cali svg {flex:0 1 22rem;max-width:26rem}
 .cali>div {flex:1 1 12rem;min-width:0}
+.atlas .cali-juggler-num{font-size:15px;font-weight:bold}
 .cali button {display:none}
 .cali-floating .cali button {display:inline-block}
+.cali-floating .cali-count {display:inline-block}
 .cali-floating .cali {position:fixed;left:clamp(.75rem,2.2vw,1.75rem);bottom:clamp(.75rem,2.2vw,1.5rem);z-index:30;
-  align-items:flex-end;flex-wrap:nowrap;flex-direction:row;gap:.75rem;max-width:min(31rem,calc(100vw - 1.5rem));
+  align-items:flex-end;flex-wrap:nowrap;flex-direction:row;gap:.75rem;max-width:min(33rem,calc(100vw - 1.5rem));
   margin:0;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
-.cali-floating .cali svg {flex:0 0 clamp(9rem,14vw,13.5rem);width:clamp(9rem,14vw,13.5rem);max-width:13.5rem;
+.cali-floating .cali svg {flex:0 0 clamp(10rem,15.5vw,15rem);width:clamp(10rem,15.5vw,15rem);max-width:15rem;
   filter:drop-shadow(0 12px 18px #18263338);pointer-events:none}
-.cali-floating .cali>div {pointer-events:auto;flex:0 1 16rem;background:#fffdf9f5;border:2px solid #0f5c6e;
-  border-radius:1.1rem;padding:.75rem .9rem;box-shadow:0 10px 26px #18263329}
+.cali-floating .cali>div {pointer-events:auto;flex:0 1 17rem;position:relative;isolation:isolate;border:2px solid var(--theme-accent);
+  border-radius:1.15rem;padding:.75rem .9rem;background:#fffdf9f7;box-shadow:0 10px 26px #18263329;overflow-wrap:anywhere}
+.cali-floating .cali>div:before {content:"";position:absolute;z-index:-1;left:-.53rem;bottom:1.7rem;width:.85rem;height:.85rem;
+  transform:rotate(45deg);background:#fffdf9f7;border:solid var(--theme-accent);border-width:0 0 2px 2px;pointer-events:none}
+.cali-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin-bottom:.35rem}
+.cali-count{display:none;font:650 .8rem/1 system-ui,sans-serif;padding:.28rem .55rem;border-radius:999px;background:var(--theme-wash);
+  color:var(--theme-ink);border:1px solid var(--theme-accent);font-variant-numeric:tabular-nums}
+.cali .cali-actions button{margin:0;padding:.4rem .6rem;font-size:.875rem}
+.cali-floating.cali-tucked .cali svg:is(:hover,:focus-visible){transform:scale(1.05);filter:drop-shadow(0 14px 22px #18263348)}
 .cali-floating.cali-tucked .cali>div {display:none}
 .cali-floating.cali-tucked .cali svg {pointer-events:auto;cursor:pointer}
 @media(max-width:42rem) {
-  .cali-floating .cali svg {flex-basis:6.5rem;width:6.5rem}
+  .cali-floating .cali svg {flex-basis:7.2rem;width:7.2rem}
   .cali-floating .cali>div {padding:.4rem;font-size:.875rem}
   .cali-floating .cali>div button {padding:.35rem .45rem;margin:.125rem}
   .cali-floating .cali>div output {padding:.4rem}
@@ -1005,15 +1135,25 @@ VISUAL_STYLE: str = _theme_style() + """
 .atlas .page-panel [data-playground]{border-top:4px solid var(--theme-accent)}
 :is(.cali,.atlas-grid,.dossier,[data-playground],.atlas-figure) :focus-visible {
   outline:3px solid #913817;outline-offset:3px}
-@keyframes cali-hover {0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-10px) rotate(1.2deg)}}
-@keyframes cali-bob {0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes cali-hover {50%{translate:0 -4px}}
+@keyframes cali-shadow-pulse {50%{transform:scale(.88,.8);opacity:.65}}
+@keyframes cali-bob {50%{transform:translateY(-5px)}}
+@keyframes cali-fin-wave {50%{transform:rotate(-4deg) scaleY(1.09)}}
 @keyframes cali-blink {0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(.08)}}
-@keyframes cali-lift {0%,100%{transform:rotate(0deg)}50%{transform:rotate(-4deg)}}
+@keyframes cali-lift {50%{transform:translateY(-3px) rotate(-1deg)}}
+@keyframes cali-twinkle {0%,100%{opacity:.55}50%{opacity:1;filter:brightness(1.24)}}
+@keyframes cali-sparkle-burst {0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.28);opacity:1;filter:brightness(1.35)}}
+@keyframes cali-cheer {42%{transform:translateY(-7px) scale(1.045)}75%{transform:scale(.985)}}
 .cali-floating .cali svg {animation:cali-hover 3.8s ease-in-out infinite}
 .cali-floating .cali-float {animation:cali-bob 2.9s ease-in-out infinite}
-.cali-eyes,.cali-prop {transform-box:fill-box;transform-origin:center}
+.cali-eyes,.cali-prop,.cali-fin,.cali-shadow,.cali-sparkles {transform-box:fill-box;transform-origin:center}
+.cali-floating .cali-shadow {animation:cali-shadow-pulse 2.9s ease-in-out infinite}
+.cali-floating .cali-fin {animation:cali-fin-wave 2.2s ease-in-out infinite}
 .cali-floating .cali-eyes {animation:cali-blink 5.4s ease-in-out infinite}
 .cali-floating .cali-prop {animation:cali-lift 3.2s ease-in-out infinite}
+.cali-floating .cali-sparkles {animation:cali-twinkle 2.6s ease-in-out infinite}
+.cali-floating .cali.cali-cheer svg {animation:cali-hover 3.8s ease-in-out infinite,cali-cheer 480ms ease-out}
+.cali-floating .cali.cali-cheer .cali-sparkles {animation:cali-sparkle-burst 480ms ease-out}
 @media (prefers-reduced-motion: reduce) {
   html,body,*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -1024,6 +1164,12 @@ VISUAL_SCRIPT: str = """
   document.body.classList.add("cali-floating");
   const positions = new WeakMap();
   const mascots = document.querySelectorAll(".cali svg");
+  function cheer(cali) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cali.classList.remove("cali-cheer");
+    void cali.getBoundingClientRect();
+    cali.classList.add("cali-cheer");
+  }
   function setTucked(tucked, activeCali) {
     document.body.classList.toggle("cali-tucked", tucked);
     document.querySelectorAll("[data-cali-dock]").forEach(dock => {
@@ -1046,6 +1192,9 @@ VISUAL_SCRIPT: str = """
   }
   mascots.forEach(svg => {
     const cali = svg.closest(".cali");
+    svg.addEventListener("animationend", event => {
+      if (event.animationName === "cali-cheer") cali.classList.remove("cali-cheer");
+    });
     function reopen(event) {
       if (!document.body.classList.contains("cali-tucked")) return;
       if (event.type === "keydown") {
@@ -1053,6 +1202,7 @@ VISUAL_SCRIPT: str = """
         event.preventDefault();
       }
       setTucked(false, cali);
+      cheer(cali);
     }
     svg.addEventListener("click", reopen);
     svg.addEventListener("keydown", reopen);
@@ -1074,6 +1224,10 @@ VISUAL_SCRIPT: str = """
     const next = ((positions.get(button) || 0) + 1) % tips.length;
     positions.set(button, next);
     speech.textContent = tips[next];
+    const count = cali.querySelector("[data-cali-count]");
+    count.textContent = `${next + 1} / ${tips.length}`;
+    count.setAttribute("aria-label", `Prompt ${next + 1} of ${tips.length}`);
+    cheer(cali);
   });
 })();
 """

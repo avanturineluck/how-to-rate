@@ -390,8 +390,25 @@ class PublicationTests(unittest.TestCase):
             self.assertIn(title, visible)
         for word in ("Service", "Spare", "262144.00000000006", "10", "20"):
             self.assertIn(word, visible)
+        self.assertIn(".atlas .cali button,.atlas .cali .cali-count{display:none}", pages.SITE_STYLE)
+        self.assertIn(".atlas .cali>div:before{display:none}", pages.SITE_STYLE)
+        self.assertIn("Slide a cutoff across the crossover to see the order flip!", html)
+        self.assertNotIn("Slide the two cutoffs to watch the crossover move!", html)
+        for token in ("cali-cheer", "cali-fin-wave", "cali-shadow-pulse", "cali-sparkle-burst"):
+            self.assertIn(token, html)
         for spec in atlas.PAGES:
-            self.assertIn(atlas.cali_mascot(spec.pose, spec.tips), html)
+            self.assertEqual(len(spec.tips), 4)
+            mascot = atlas.cali_mascot(spec.pose, spec.tips)
+            self.assertIn(mascot, html)
+            for token in ('viewBox="0 0 420 250"', "cali-fin", "cali-arms", "cali-calipers", "cali-eyes",
+                          "cali-prop", "cali-shadow", "data-cali-count", "1 / 4"):
+                self.assertIn(token, mascot)
+            for gradient in ("mantle", "belly", "fin", "eye", "brass", "blush"):
+                name = f"cali-{spec.pose}-{gradient}"
+                self.assertEqual(mascot.count(f'id="{name}"'), 1)
+                self.assertIn(f"url(#{name})", mascot)
+            self.assertNotIn("style=", mascot)
+            self.assertNotIn("<animate", mascot)
         for caption in (
             "Follow one question into six kinds of progress.",
             "Judgment, search, and checking converge on one reproducible claim.",
