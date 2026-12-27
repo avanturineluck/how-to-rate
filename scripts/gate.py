@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT-0
 """Offline verification with shared cgroup and cumulative child accounting."""
 
+from urllib.parse import unquote, urlsplit
 import base64
 import hashlib
 from html.parser import HTMLParser
@@ -233,6 +234,28 @@ def wheel(tmp: Path, expected: dict[str, str]) -> None:
         check(json.loads(actual) == json.loads(expected[command]), "installed output differs")
 
 
+PLATES: dict[str, str | None] = {
+    "index.html": "cali-prism-hero.webp",
+    "vision.html": "vision-sea-stations.webp",
+    "concepts.html": "six-concept-ateliers.webp",
+    "pitfalls.html": "micro-golf-cliff.webp",
+    "calculus.html": None,
+    "cases-and-proofs.html": "kernel-balance-scale.webp",
+}
+
+
+def asset_bytes() -> dict[str, bytes]:
+    return {"assets/" + name: (ROOT / "docs/assets" / name).read_bytes() for name in PLATES.values() if name}
+
+
+def references(text: str) -> list[str]:
+    refs: list[str] = []
+    for match in re.finditer(r"""(?i)\burl\s*\(\s*(['"]?)(.*?)\1\s*\)""", text, re.S):
+        check(match[2].startswith("#"), "external resource")
+        refs.append(match[2][1:])
+    return refs
+
+
 class PagePolicy(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
@@ -240,32 +263,104 @@ class PagePolicy(HTMLParser):
         self.policy: str | None = None
         self.blocks: dict[str, str] = {}
         self.active: str | None = None
+        self.ids: set[str] = set()
+        self.links: list[str] = []
+        self.refs: list[str] = []
+        self.images: list[tuple[str, str]] = []
+        self.panels: list[str] = []
+        self.comments: list[str] = []
+        self.headings: list[tuple[str, str]] = []
+        self.targets: dict[str, str] = {}
+        self.tags: set[str] = set()
+        self.owner = ""
+        self.main_count = 0
+        self.body_seen = False
+        self.head_seen = False
+        self.parts: dict[str, int] = {}
+
+    def unknown_decl(self, data: str) -> None:
+        raise ValueError("unexpected declaration")
+
+    def handle_comment(self, data: str) -> None:
+        check(bool(data.strip()) and "--" not in data and "\0" not in data
+              and not data.strip().startswith(("-", ">")) and not data.strip().endswith(("-", ">")),
+              "invalid comment")
+        self.comments.append(data.strip())
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.casefold()
         pairs = [(k.casefold(), v) for k, v in attrs]
         names = [k for k, _ in pairs]
-        check(tag not in ("link", "iframe", "img", "object", "embed", "base", "form"),
+        check(len(names) == len(set(names)), "duplicate attribute")
+        fields = dict(pairs)
+        check(tag not in ("link", "iframe", "object", "embed", "base", "form", "video", "audio", "source",
+                          "track", "portal", "frame", "image", "foreignobject", "animate", "set", "feimage"),
               f"forbidden element {tag}")
-        for name in names:
-            check(name not in ("src", "style") and not name.startswith("on"), f"forbidden attribute {name}")
+        for name, value in pairs:
+            check(name not in ("srcset", "style", "poster", "ping", "background", "srcdoc", "action", "formaction")
+                  and name != "data" and not name.startswith("on") and (name != "src" or tag == "img"), f"forbidden attribute {name}")
+            if name in ("href", "xlink:href"):
+                href = value or ""
+                if tag == "a" and name == "href":
+                    check(bool(href), "empty href")
+                    self.links.append(href)
+                else:
+                    check(href.startswith("#"), "external SVG reference")
+                    self.refs.append(unquote(href[1:]))
+            if name in ("aria-labelledby", "aria-describedby", "aria-controls", "for", "headers", "list"):
+                self.refs.extend((value or "").split())
+            if name in ("fill", "stroke", "filter", "clip-path", "mask") or name.startswith("marker"):
+                self.refs.extend(references(value or ""))
         if tag in ("head", "body"):
+            if tag == "head":
+                check(not self.head_seen and not self.body_seen, "repeated or late head")
+                self.head_seen = True
+            else:
+                check(not self.body_seen and self.policy is not None, "invalid body")
+                self.body_seen = True
             self.in_head = tag == "head"
         elif tag == "meta":
-            check(len(set(names)) == len(names), "duplicate policy attribute")
-            fields = dict(pairs)
-            if (fields.get("http-equiv") or "").casefold() == "content-security-policy":
+            if "http-equiv" in fields:
+                check((fields["http-equiv"] or "").casefold() == "content-security-policy", "unexpected pragma")
                 check(self.in_head and self.policy is None and not self.blocks, "late or duplicate policy")
                 self.policy = fields.get("content") or ""
         elif tag in ("style", "script"):
-            check(not attrs, f"attributes on {tag}")
-            check(tag not in self.blocks, f"duplicate {tag}")
+            check(self.policy is not None and (tag == "style") == self.in_head, "misplaced resource")
+            check(tag != "script" or self.body_seen, "script outside body")
+            check(not attrs and tag not in self.blocks, f"invalid {tag}")
             self.active = tag
             self.blocks[tag] = ""
+        elif tag == "img":
+            src = fields.get("src") or ""
+            check(bool(self.policy and (fields.get("alt") or "").strip()), "missing policy or alt")
+            check(src in {"assets/" + plate for plate in PLATES.values() if plate}
+                  or src.startswith("data:image/webp;base64,"), "invalid image")
+            self.images.append((self.owner, src))
+        if tag == "a":
+            check(bool(fields.get("href")), "missing link")
+        self.tags.add(tag)
+        if tag == "main":
+            self.main_count += 1
+        key = fields.get("id") or ""
+        if "id" in fields:
+            check(bool(key) and not re.search(r"\s", key) and key not in self.ids, f"invalid id {key}")
+            self.ids.add(key)
+            self.targets[key] = tag
+        if "data-page" in fields:
+            self.owner = fields["data-page"] or ""
+            check(tag == "section" and key == "page-" + self.owner and "page-panel" in
+                  (fields.get("class") or "").split() and fields.get("tabindex") == "-1", "invalid panel")
+            check(self.owner + ".html" in PLATES, "unexpected chapter")
+            self.panels.append(self.owner)
+            self.parts[self.owner] = min(4, list(PLATES).index(self.owner + ".html"))
+        if re.fullmatch("h[1-6]", tag):
+            self.headings.append((self.owner, key))
 
     def handle_data(self, data: str) -> None:
         if self.active is not None:
             self.blocks[self.active] += data
+        elif "<!--" in data or "-->" in data:
+            raise ValueError("broken comment")
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "head":
@@ -274,38 +369,147 @@ class PagePolicy(HTMLParser):
             self.active = None
 
     def validate(self) -> None:
-        if self.policy is None:
-            raise ValueError("missing head policy")
-        directives: dict[str, list[str]] = {}
-        for clause in self.policy.split(";"):
-            tokens = clause.split()
-            if tokens:
-                name = tokens[0].casefold()
-                check(name not in directives, f"duplicate {name}")
-                directives[name] = tokens[1:]
-        expected = {key: ["'none'"] for key in ("default-src", "base-uri", "object-src", "form-action")}
+        check(self.policy is not None, "missing head policy")
+        rules = ["default-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'", "img-src 'self' data:"]
         for tag in ("style", "script"):
             check(tag in self.blocks and self.active is None, f"missing or incomplete {tag}")
             digest = hashlib.sha256(self.blocks[tag].encode("utf-8")).digest()
-            expected[tag + "-src"] = ["'sha256-" + base64.b64encode(digest).decode("ascii") + "'"]
-        check(directives == expected, "content security policy mismatch")
+            rules.append(f"{tag}-src 'sha256-{base64.b64encode(digest).decode()}'")
+        check(self.policy == "; ".join(rules), "content security policy mismatch")
+        css = re.sub(r"/\*.*?\*/", "", self.blocks["style"], flags=re.S)
+        check(not re.search(r"@import|@font-face|\\|(?:image-set|src)\s*\(", css, re.I), "external CSS")
+        self.refs.extend(references(css))
+        check(set(self.refs) <= self.ids, "missing local reference")
+        for href in self.links:
+            decoded = unquote(href, errors="strict")
+            check(all(ord(c) >= 32 and ord(c) != 127 and c != "\\" for c in href + decoded), "unsafe link")
+            url = urlsplit(href)
+            if href.startswith("https://"):
+                host = url.hostname or ""
+                check(all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                          for label in host.split(".")), "invalid DNS label")
+                check(bool(url.hostname) and url.username is None and url.password is None
+                      and url.port != 0, "invalid host")
+                continue
+            path, separator, identifier = href.partition("#")
+            check((not path or path in PLATES) and (bool(path) or bool(separator))
+                  and (not separator or bool(identifier)), "invalid internal URL")
+            if not path:
+                check(unquote(identifier) in self.ids, "unknown local anchor")
+        check(not re.search(r"</(?:script|style)", self.blocks["script"] + css, re.I), "raw delimiter")
+
+    def publication(self, filename: str, bundle: bool, assets: dict[str, bytes]) -> None:
+        expected = [Path(name).stem for name in PLATES] if bundle else [Path(filename).stem]
+        check(self.main_count == 1 and self.panels == expected, "wrong panels")
+        if bundle or filename in ("concepts.html", "pitfalls.html", "calculus.html", "cases-and-proofs.html"):
+            check("math" in self.tags, "missing equations")
+        check(bool(self.comments), "missing Scout")
+        scout = self.comments[0]
+        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE".split():
+            check(scout.count(f"[SCOUT:{field}]") == 1, f"missing or repeated Scout {field}")
+        identity = "standalone" if bundle else expected[0]
+        check(identity in scout.split("[SCOUT:PAGE]", 1)[1].split("[SCOUT:", 1)[0], "Scout identity")
+        for name in PLATES:
+            check(name in scout, "incomplete sitemap")
+        for theorem in THEOREMS:
+            check(re.search(rf"\b{theorem}\b", scout) is not None, f"missing {theorem}")
+        book = (ROOT / "docs/how-to-rate.md").read_text(encoding="utf-8")
+        bridge = re.findall(r"^\| \[([^\]]+)\]\(#[^)]+\) \| \[([^\]]+)\]\(#[^)]+\) \|", book, re.M)
+        check(len(bridge) == 6, "incomplete concept table")
+        for concept, instrument in bridge:
+            check(concept in scout and instrument in scout, f"missing bridge pair {concept}")
+        for case in re.findall(r"^#### (.+)$", book, re.M):
+            check(case in scout, f"missing case {case}")
+        for match in re.finditer(r"https://github.com/[\w.-]+/[\w.-]+/issues/\d+", book):
+            line = book[match.end():].split("\n", 1)[0]
+            captured = re.search(r"captured(?:\s+at)?\s+(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)", line)
+            check(captured is not None, f"missing capture time for {match[0]}")
+            if captured is not None:
+                check(f"{match[0]} {captured[1]}" in scout, f"missing issue capture {match[0]}")
+        for repo, revision, instant in re.findall(
+                r"https://github.com/([\w.-]+/[\w.-]+)/(?:tree|blob)/([a-f0-9]{40})[^\n]*?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)",
+                book):
+            check(repo in scout and revision in scout and instant in scout, f"missing capture {repo}")
+        sections: list[tuple[str, str]] = []
+        visuals: set[str] = set()
+        for comment in self.comments[1:]:
+            if comment.startswith("[SCOUT:SECTION"):
+                section = re.fullmatch(r"\[SCOUT:SECTION id=(\S+) part=(\d+) page=([a-z-]+)\]", comment)
+                if not section:
+                    raise ValueError("malformed section beacon")
+                check(self.parts.get(section[3]) == int(section[2]), "section part mismatch")
+                sections.append((section[3], section[1]))
+                check(section[1] in scout, "missing sitemap fragment")
+            if comment.startswith("[SCOUT:VISUAL"):
+                visual = re.fullmatch(r"\[SCOUT:VISUAL kind=(svg|webp|interactive|mascot) id=(\S+) title=(.+)\]", comment)
+                if not visual:
+                    raise ValueError("malformed visual beacon")
+                check(visual[2] in self.ids and visual[2] not in visuals, "invalid visual target")
+                if visual[1] == "svg":
+                    check(self.targets[visual[2]] == "svg", "misdirected SVG beacon")
+                visuals.add(visual[2])
+        check(sections == self.headings and bool(visuals), "beacon mismatch")
+        check({key for key, tag in self.targets.items() if tag == "svg"} <= visuals, "missing SVG beacon")
+        index = 0
+        for slug in expected:
+            plate = PLATES[slug + ".html"]
+            if plate is None:
+                continue
+            check(index < len(self.images) and self.images[index][0] == slug, "missing or misplaced plate")
+            src = self.images[index][1]
+            path = "assets/" + plate
+            if bundle:
+                prefix = "data:image/webp;base64,"
+                check(src.startswith(prefix), "relative bundle image")
+                payload = src[len(prefix):]
+                data = base64.b64decode(payload, validate=True)
+                check(data == assets[path] and base64.b64encode(data).decode() == payload, "wrong embedded plate")
+            else:
+                check(src == path, "wrong chapter plate")
+            index += 1
+        check(index == len(self.images), "extra plates")
+
+
+def verify_tree(directory: Path, bundle: bool) -> None:
+    assets = asset_bytes()
+    expected = {"atlas.html"} if bundle else set(PLATES) | set(assets) | {"assets"}
+    entries = list(directory.rglob("*"))
+    check(all(not p.is_symlink() for p in entries) and
+          {p.relative_to(directory).as_posix() for p in entries} == expected, "unexpected publication tree")
+    if not bundle:
+        for name, data in assets.items():
+            check((directory / name).read_bytes() == data, f"plate mismatch {name}")
+    documents: dict[str, PagePolicy] = {}
+    for filename in (["atlas.html"] if bundle else list(PLATES)):
+        raw = (directory / filename).read_bytes()
+        html = raw.decode("utf-8-sig")
+        check(raw.startswith(b"\xef\xbb\xbf") and html.startswith("<!doctype html>\n<!-- === AGENT SCOUT ATLAS ===")
+              and "\r" not in html, "missing publication signature")
+        parser = PagePolicy()
+        parser.feed(html)
+        parser.close()
+        parser.validate()
+        check(bool(parser.comments) and html.startswith("<!doctype html>\n<!-- " + parser.comments[0] + " -->\n<html"),
+              "broken Scout boundary")
+        parser.publication(filename, bundle, assets)
+        documents[filename] = parser
+    for name, surface in documents.items():
+        for href in surface.links:
+            if href.startswith("https://"):
+                continue
+            target, sep, fragment = href.partition("#")
+            check((not target or not bundle and target in documents) and (bool(target) or bool(sep))
+                  and (not sep or unquote(fragment) in documents[target or name].ids), f"dead link {href}")
 
 
 def pages(tmp: Path) -> None:
-    out = tmp / "site"
-    run("publish", PY, "scripts/build_pages.py", "--output-dir", str(out))
-    html = (out / "index.html").read_bytes().decode("utf-8")
-    check(bool(html.strip()) and "<main" in html and "<math" in html, "missing document or math")
-    ids = re.findall(r'\bid="([^"]+)"', html)
-    check(len(ids) == len(set(ids)), "duplicate identifiers")
-    from urllib.parse import unquote
-
-    for fragment in re.findall(r'href="#([^"]+)"', html):
-        check(unquote(fragment) in ids, f"missing fragment {fragment}")
-    parser = PagePolicy()
-    parser.feed(html)
-    parser.close()
-    parser.validate()
+    site = tmp / "_site"
+    single = tmp / "single"
+    single.mkdir()
+    run("publish", PY, "scripts/build_pages.py", "--output-dir", str(site))
+    run("bundle", PY, "scripts/build_pages.py", "--standalone-file", str(single / "atlas.html"))
+    verify_tree(site, False)
+    verify_tree(single, True)
 
 
 def preflight() -> None:
@@ -313,6 +517,10 @@ def preflight() -> None:
              "tests/test_how_to_rate.py", "tests/test_layr_cases.py", "tests/test_pages_build.py",
              "lean/lean-toolchain", "lean/lakefile.lean", "lean/HowToRate.lean", "docs/how-to-rate.md",
              *(f"lean/HowToRate/{module}.lean" for module in MODULES)]
+    check(not (ROOT / "docs/assets").is_symlink(), "linked image directory")
+    for extra in ["scripts/visual_atlas.py", *("docs/assets/" + plate for plate in PLATES.values() if plate)]:
+        path = ROOT / extra
+        check(path.is_file() and not path.is_symlink(), f"invalid publication source {extra}")
     for file in files:
         check((ROOT / file).is_file(), f"missing {file}")
     for path in [ROOT / "how_to_rate.py", *ROOT.glob("scripts/*.py"), *ROOT.glob("tests/*.py")]:

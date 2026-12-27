@@ -181,6 +181,15 @@ class Order(unittest.TestCase):
                         exact("131548924696047411/100000000000000000"))
         self.assertEqual(exact("1.3154892469604742"), Q(13154892469604742, 10**16))
         self.assertEqual(exact("56392931679990100000") - exact("56392931679990097728"), 2272)
+        inputs = (56392931679990097728, 56392931679990100000)
+        rounded: list[int] = []
+        for value in inputs:
+            quotient, remainder = divmod(value, 8192)
+            if 2 * remainder > 8192 or (2 * remainder == 8192 and quotient % 2 == 1):
+                quotient += 1
+            rounded.append(quotient * 8192)
+        self.assertEqual(rounded, [56392931679990095872, 56392931679990104064])
+        self.assertEqual(rounded[1] - rounded[0], 8192)
 
     def test_concepts(self) -> None:
         expected = (
@@ -314,43 +323,99 @@ class Gate(unittest.TestCase):
 
         style = digest("/* α */")
         script = digest("run()")
-        policy = ("default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; "
+        policy = ("default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self' data:; "
                   f"style-src 'sha256-{style}'; script-src 'sha256-{script}'")
         meta = f'<meta http-equiv="Content-Security-Policy" content="{policy}">'
         page = (f"<head>{meta}<style>/* α */</style></head><body><main><math></math>{policy}</main>"
-                f"<!--{meta}--><script>run()</script></body>")
-        with tempfile.TemporaryDirectory() as directory, patch.object(gate, "run", return_value=""):
+                f"<!-- example {meta} ignored --><script>run()</script></body>")
+
+        def validate(markup: str) -> None:
+            parser = gate.PagePolicy()
+            parser.feed(markup)
+            parser.close()
+            parser.validate()
+
+        validate(page)
+        validate(page.replace(meta, '<meta charset="utf-8"><meta name="viewport" content="width=device-width">' + meta, 1))
+        for css in ("@import 'https://example.org/a';", "p{background:url(//example.org/a)}",
+                    "@font-face{src:url(https://example.org/font)}"):
+            with self.assertRaises(ValueError):
+                validate(page.replace("/* α */", css).replace(style, digest(css)))
+        extras = ('<meta http-equiv="refresh">', '<meta http-equiv="">', '<meta http-equiv>',
+                  '<meta http-equiv="x" http-equiv="x">', '<meta http-equiv="refresh" HTTP-EQUIV="other">',
+                  '<meta HTTP-EQUIV="other" http-equiv="refresh">',
+                  '<meta content="a" CONTENT="b">', '<meta charset="a" CHARSET="b">')
+        mutations = [page.replace(meta, extra + meta, 1) for extra in extras]
+        for tag in ("style", "script"):
+            for attr in ('type="text/plain"', 'nonce="abc"'):
+                mutations.append(page.replace(f"<{tag}>", f"<{tag} {attr}>"))
+        for tag in ("link", "iframe", "img", "object", "embed", "base", "form"):
+            mutations.append(page.replace("<main>", f"<main><{tag}>"))
+        for name in ("SrC", "StYLe", "OnClick"):
+            mutations.append(page.replace("<main>", f'<main {name}="x">'))
+        for attribute in ("srcset", "srcdoc", "ping", "background"):
+            mutations.append(page.replace("<main>", f'<main {attribute}="x">'))
+        for extra in ('<svg><use href="https://invalid.example/a"></use></svg>', '<span id="a"></span><b id="a"></b>',
+                      '<script src="bad.js"></script>', '<img src="https://invalid.example/b" alt="b">',
+                      '<img src="a" src="b" alt="b">', '<!-- a--b -->', '<!--'):
+            mutations.append(page.replace("<main>", "<main>" + extra))
+        for mutation in mutations:
+            with self.assertRaises(ValueError):
+                validate(mutation)
+        for changed in (page.replace(meta, "", 1), page.replace("α", "β"), page.replace("run()", "stop()"),
+                        page.replace(style, script, 1), page.replace(meta, meta * 2, 1),
+                        page.replace(meta, "", 1).replace("<body>", "<body>" + meta),
+                        page.replace(meta, "", 1).replace("</head>", meta + "</head>"),
+                        page.replace("form-action", "frame-src", 1),
+                        page.replace("base-uri", "object-src", 1),
+                        page.replace("base-uri", "img-src 'none'; base-uri", 1)):
+            with self.assertRaises(ValueError):
+                validate(changed)
+
+    def test_generated_pages(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            site = root / "site"
-            site.mkdir()
-            index = site / "index.html"
-            index.write_text(page, encoding="utf-8")
             gate.pages(root)
-            extras = ('<meta http-equiv="refresh" HTTP-EQUIV="other">',
-                      '<meta HTTP-EQUIV="other" http-equiv="refresh">',
-                      '<meta content="a" CONTENT="b">', '<meta charset="a" CHARSET="b">')
-            mutations = [page.replace(meta, extra + meta, 1) for extra in extras]
-            for tag in ("style", "script"):
-                for attr in ('type="text/plain"', 'nonce="abc"'):
-                    mutations.append(page.replace(f"<{tag}>", f"<{tag} {attr}>"))
-            for tag in ("link", "iframe", "img", "object", "embed", "base", "form"):
-                mutations.append(page.replace("<main>", f"<main><{tag}>"))
-            for name in ("SrC", "StYLe", "OnClick"):
-                mutations.append(page.replace("<main>", f'<main {name}="x">'))
-            for mutation in mutations:
-                index.write_text(mutation, encoding="utf-8")
-                with self.assertRaises(ValueError):
-                    gate.pages(root)
-            for changed in (page.replace(meta, "", 1), page.replace("α", "β"), page.replace("run()", "stop()"),
-                            page.replace(style, script, 1), page.replace(meta, meta * 2, 1),
-                            page.replace(meta, "", 1).replace("<body>", "<body>" + meta),
-                            page.replace(meta, "", 1).replace("</head>", meta + "</head>"),
-                            page.replace("form-action", "frame-src", 1),
-                            page.replace("base-uri", "object-src", 1),
-                            page.replace("base-uri", "img-src 'none'; base-uri", 1)):
-                index.write_text(changed, encoding="utf-8")
-                with self.assertRaises(ValueError):
-                    gate.pages(root)
+            site = root / "_site"
+            single = root / "single"
+            index = site / "index.html"
+            atlas = single / "atlas.html"
+            source = index.read_text(encoding="utf-8-sig")
+            standalone = atlas.read_text(encoding="utf-8-sig")
+            plate = str(gate.PLATES["index.html"])
+            other = str(gate.PLATES["vision.html"])
+            mutations = [
+                (index, source.replace("assets/" + plate, "assets/" + other, 1)),
+                (index, source.replace(' alt="', ' missing="', 1)),
+                (index, source.replace('<main>', '<main><span id="page-index"></span>', 1)),
+                (index, source.replace('href="vision.html"', 'href="vision.html#absent"', 1)),
+                (index, source.replace('data-page="index"', 'data-missing="index"', 1)),
+                (index, source.replace('<!-- ', '<!-- bad--edge ', 1)),
+                (index, source.replace('<!-- ', '<!-- >bad ', 1)),
+                (index, source.replace('<main>', '<main><meta http-equiv="refresh">', 1)),
+                (index, source.replace('<main>', '<main><svg><use href="https://invalid.example/a"></use></svg>', 1)),
+                (index, source.replace('<main>', '<main><a href="../index.html">Up</a>', 1)),
+                (atlas, standalone.replace("data:image/webp;base64,", "data:image/webp;base64,!", 1)),
+                (atlas, standalone.replace('href="#page-vision"', 'href="vision.html"', 1)),
+            ]
+            for path, modified in mutations:
+                original = path.read_bytes()
+                self.assertNotEqual(original, modified.encode("utf-8-sig"))
+                try:
+                    path.write_bytes(modified.encode("utf-8-sig"))
+                    with self.assertRaises(ValueError):
+                        gate.verify_tree(path.parent, path == atlas)
+                finally:
+                    path.write_bytes(original)
+
+    def test_comment_edges(self) -> None:
+        visual = importlib.import_module("scripts.visual_atlas")
+        self.assertEqual(visual.safe_comment("ok"), "<!-- ok -->")
+        for value in ("", " ", "x\0y", "a--b", "a---b", "part-i--title", "-a", "a-", ">a", "a>",
+                      "  -a ", " a-  ", "  >a", "a>  "):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                visual.safe_comment(value)
 
     def test_source_outputs(self) -> None:
         gate = importlib.import_module("scripts.gate")

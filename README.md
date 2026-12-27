@@ -36,4 +36,12 @@ how-to-rate self-check
 
 The first two commands return JSON arrays. Consumers of the original five cases should accept seven records and the added `concepts` array of identifiers in each record. The sample declares a single minimizing track with no description to trigger a finding. Empty findings leave the quality of the evidence open. The final command prints `{"ok":true}`.
 
-From a checkout with Python 3.11 or later substitute `python -m how_to_rate` for `how-to-rate`. Build an offline edition with `python scripts/build_pages.py --output-dir _site` and open `_site/index.html`. The [proofs](lean/README.md) check abstract order and savings results. Python execution and benchmark artifacts require their own checks. See [reproduction instructions](CONTRIBUTING.md#reproduce-the-checks).
+From a checkout with Python 3.11 or later substitute `python -m how_to_rate` for `how-to-rate`. The [proofs](lean/README.md) check abstract order and savings results. Python execution and benchmark artifacts require their own checks. See [reproduction instructions](CONTRIBUTING.md#reproduce-the-checks).
+
+## Explore the atlas
+
+Run `python scripts/build_pages.py --output-dir _site` and open `_site/index.html`. Keep the six HTML files together with their assets. The alias `--out-dir` works with the same destination. For a single portable copy run `python scripts/build_pages.py --standalone-file atlas.html` and open `atlas.html` offline.
+
+Follow Cali through the six pages. Adjust a budget to see who fits, magnify the difference between exact and reported values, then move through the waterfall to see who earns credit. Open the HTML source to read the Agent Scout Atlas, including the heading map, cases, evidence and theorem inventory.
+
+To read a separate Markdown file, run `python scripts/build_pages.py --input-md notes.md --output-dir reading`. Open `reading/index.html` for local contents and equations. This mode needs only the compiler and your input.

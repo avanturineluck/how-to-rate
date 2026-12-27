@@ -6,6 +6,9 @@ import hashlib
 import io
 import importlib
 import re
+import subprocess
+import sys
+from typing import Any
 import unittest
 from contextlib import redirect_stderr
 from html.parser import HTMLParser
@@ -62,12 +65,26 @@ class Surface(HTMLParser):
         self.in_head = False
         self.policies: list[str] = []
         self.assets: list[str] = []
+        self.ids: set[str] = set()
+        self.controls: dict[str, list[str]] = {}
+        self.text: list[str] = []
+        self.raw = False
         self.anchors: list[list[str | None]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "a":
             self.anchors.append([value for name, value in attrs if name == "href"])
         fields = dict(attrs)
+        if "id" in fields:
+            key = fields["id"] or ""
+            if not key or key in self.ids:
+                raise AssertionError("invalid identifier")
+            self.ids.add(key)
+        for name, value in attrs:
+            if name.startswith("data-"):
+                self.controls.setdefault(name, []).append(value or "")
+        if tag in ("style", "script"):
+            self.raw = True
         if tag == "head":
             self.in_head = True
         if tag == "meta" and (fields.get("http-equiv") or "").lower() == "content-security-policy":
@@ -76,10 +93,16 @@ class Surface(HTMLParser):
             self.policies.append(fields.get("content") or "")
         if tag in ("style", "script"):
             self.assets.append(tag)
-        if tag in ("link", "iframe", "img") or "src" in fields or "style" in fields:
+        if tag in ("link", "iframe") or ("src" in fields and tag != "img") or "style" in fields:
             raise AssertionError("unexpected resource or inline style")
 
+    def handle_data(self, data: str) -> None:
+        if not self.raw:
+            self.text.append(data)
+
     def handle_endtag(self, tag: str) -> None:
+        if tag in ("style", "script"):
+            self.raw = False
         if tag == "head":
             self.in_head = False
 
@@ -90,6 +113,7 @@ class PublicationTests(unittest.TestCase):
         surface.feed(html)
         self.assertEqual(surface.assets, ["style", "script"])
         rules = [f"{rule} 'none'" for rule in ("default-src", "base-uri", "form-action", "object-src")]
+        rules.append("img-src 'self' data:")
         for tag in ("style", "script"):
             bodies = re.findall(f"<{tag}>(.*?)</{tag}>", html, re.S)
             self.assertEqual(len(bodies), 1)
@@ -102,43 +126,59 @@ class PublicationTests(unittest.TestCase):
         return surface
 
     def test_book(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        atlas = importlib.import_module("scripts.visual_atlas")
+        markdown = BOOK.read_text(encoding="utf-8")
         with TemporaryDirectory() as temp:
-            path = Path(temp) / "index.html"
-            self.assertEqual(pages.main(["--output-dir", temp]), 0)
-            first = path.read_bytes()
-            self.assertEqual(pages.main(["--out-dir", temp]), 0)
-            self.assertEqual(first, path.read_bytes())
-            html = first.decode()
+            root = Path(temp)
+            site = root / "_site"
+            single = root / "single"
+            single.mkdir()
+            path = single / "atlas.html"
+            self.assertEqual(pages.main(["--output-dir", str(site)]), 0)
+            first = {p.relative_to(site): p.read_bytes() for p in site.rglob("*") if p.is_file()}
+            self.assertEqual(pages.main(["--out-dir", str(site)]), 0)
+            self.assertEqual(first, {p.relative_to(site): p.read_bytes() for p in site.rglob("*") if p.is_file()})
+            self.assertEqual(pages.main(["--standalone-file", str(path)]), 0)
+            gate.verify_tree(site, False)
+            gate.verify_tree(single, True)
+            html = path.read_bytes().decode("utf-8-sig")
+            chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
         surface = self.assert_policy(html)
-        ids = re.findall(r' id="([^"]+)"', html)
-        self.assertEqual(len(ids), len(set(ids)))
-        self.assertTrue(surface.anchors)
-        for values in surface.anchors:
-            self.assertEqual(len(values), 1)
-            href = values[0] or ""
-            self.assertTrue(href.startswith(("#", "https://")), href)
-            if href.startswith("#"):
-                fragment = unquote(href[1:])
-                self.assertTrue(fragment)
-                self.assertEqual(ids.count(fragment), 1, href)
-            else:
-                self.assertTrue(urlsplit(href).hostname, href)
-        self.assertEqual(html.count("<h1 "), 1)
+        chapter_ids = {spec.filename: self.assert_policy(doc).ids for spec, doc in zip(atlas.PAGES, chapters, strict=True)}
+        for doc, name in zip(chapters + [html], [*chapter_ids, ""], strict=True):
+            for values in self.assert_policy(doc).anchors:
+                self.assertEqual(len(values), 1)
+                href = values[0] or ""
+                if href.startswith("https://"):
+                    self.assertTrue(urlsplit(href).hostname)
+                    continue
+                target, sep, fragment = href.partition("#")
+                if name:
+                    self.assertIn(target or name, chapter_ids)
+                else:
+                    self.assertFalse(target)
+                if sep:
+                    self.assertIn(unquote(fragment), chapter_ids[target or name] if name else surface.ids)
         titles = re.findall(r'<h([1-6]) id="([^"]+)" tabindex="-1">([^<]+)</h\1>', html)
-        self.assertEqual(titles[0][2], "How to rate algorithmic progress")
-        self.assertEqual([name for level, _, name in titles if level == "2"], [
+        source_titles = [(level, key, name) for level, key, name in titles
+                         if not key.startswith("title-") and key != "cases-overview"]
+        self.assertEqual([(level, key) for level, key, _ in source_titles],
+                         [(str(level), key) for level, _, key in pages.headings(markdown)])
+        self.assertEqual(source_titles[0][2], "How to rate algorithmic progress")
+        self.assertEqual([name for level, _, name in source_titles if level == "2"], [
             "Part I — The Shared Vision and Four Common Goals",
             "Part II — Six Core Concepts the Community Wants to Shine In",
             "Part III — How Narrow Measurement Sticks Drift into Micro-Golf",
             "Part IV — The Rating and Attribution Calculus in Service of the Vision",
         ])
-        self.assertEqual([name for level, _, name in titles if level == "4"], [
+        self.assertEqual([name for level, _, name in source_titles if level == "4"], [
             "shrincs.golf", "commit.golf", "recursion.fast", "hermite-svp",
             "doubly-efficient-pir", "ecdsafail-challenge", "consensus-fast-public",
         ])
         levels = "12" + "3" * 2 + "2" + "3" * 6 + "2" + "3" * 4 + "2" + "3" * 6 + "4" * 7 + "3333"
-        self.assertEqual([level for level, _, _ in titles], list(levels))
-        self.assertEqual([name for level, _, name in titles if level == "3"], [
+        self.assertEqual([level for level, _, _ in source_titles], list(levels))
+        self.assertEqual([name for level, _, name in source_titles if level == "3"], [
             "Machine-Checked Algorithmic Science",
             "Four common goals",
             "Structural and algebraic invention",
@@ -162,20 +202,95 @@ class PublicationTests(unittest.TestCase):
             "What the kernel checks",
             "Author checklist and reproducibility receipt",
         ])
-        nav = html.split('<nav aria-label="Contents">')[1].split("</nav>")[0]
-        self.assertEqual(html.count("<nav"), 1)
-        self.assertIn('display="block"', html)
-        self.assertIn('tabindex="-1"', html)
-        self.assertIn('window.addEventListener("hashchange"', html)
-        self.assertEqual([unquote(key) for key in re.findall(r'href="#([^"]+)"', nav)],
-                         [key for level, key, _ in titles if level != "4"])
-        groups = re.findall(r"<li><a [^>]+>Part [^<]+</a><ul>(.*?)</ul></li>", nav, re.S)
-        self.assertEqual([group.count("<li>") for group in groups], [2, 6, 4, 10])
+        self.assertEqual(html.count('<section class="page-panel"'), 6)
+        self.assertEqual(html.count("<aside>"), 1)
+        self.assertEqual(html.count('<nav aria-label="Contents">'), 6)
         self.assertLess(html.index("</main>"), html.index("<aside>"))
-        for token in ("position:sticky", "width > 64rem", ":focus-visible", "overflow:auto", "target.focus()"):
+        for token in ("position:sticky", ":focus-visible", "overflow:auto", "target.focus(", "hashchange",
+                      "decodeURIComponent", "prefers-reduced-motion", "@media print", "aria-current", "BigInt",
+                      "56392931679990097728", "56392931679990100000", "8192n", "262144.00000000006",
+                      "off_target_zero", "Service", "Spare", "Narrow", "Slow"):
             self.assertIn(token, html)
-        for part in ("<math ", "<table>", "<main>", "Python files", "decodeURIComponent", "catch", "hashchange"):
-            self.assertIn(part, html)
+        self.assertNotIn("innerHTML", html)
+        self.assertEqual(surface.controls["data-playground"], ["budget", "loupe", "waterfall"])
+        for attr, expected in (("preset", "quality balanced width"), ("axis", "w s gamma"),
+                               ("issue", "148 3741"), ("view", "summary exact"), ("step", "0 1 2 3 4")):
+            self.assertCountEqual(surface.controls["data-" + attr], expected.split())
+        for field in ("stage", "order", "ledger", "control", "box", "gamma-row"):
+            self.assertEqual(len(surface.controls["data-" + field]), 1)
+        self.assertEqual(len(surface.controls["data-result"]), 3)
+        visible = " ".join(surface.text)
+        comic = atlas.pitfall_diagram("comic")
+        self.assertIn(comic, html)
+        self.assertIn(comic, first[Path("index.html")].decode("utf-8-sig"))
+        concepts = [title for level, _, title in source_titles if level == "3"][2:8]
+        for title in ("Three Worlds", "Truth without trust", "Real-world deployment fitness",
+                      "Cumulative, reusable science", "Honest attribution of progress", *concepts):
+            self.assertIn(title, visible)
+        for word in ("Service", "Spare", "262144.00000000006", "10", "20"):
+            self.assertIn(word, visible)
+        for spec in atlas.PAGES:
+            self.assertIn(atlas.cali_mascot(spec.pose, spec.tips), html)
+        for caption in ["Follow one question into six kinds of progress.","Trace the claim from the instrument to the receiver.","Visit each workshop with a different measurement question.","A tiny change can cross a hard limit.","Match each checked statement to its assumptions."]:
+            self.assertIn(caption, visible)
+        for draw, keys in (
+            (atlas.vision_visuals, ["pipeline","compass"]),
+            (atlas.concept_diagram, ["dag","midstate","prefix","corridor","pir","memory"]),
+            (atlas.pitfall_diagram, ["meters","blind-spot","fan","cliff"]),
+            (atlas.calculus_diagram, ["bridge","guards","ratio","yukon"]),
+            (atlas.cases_proofs_diagram, ["prism","harness","kernel","receipt"]),
+        ):
+            for key in keys:
+                self.assertIn(draw(key), html, key)
+        for _, name, _ in pages.headings(markdown):
+            if name in [title for level, _, title in source_titles if level == "4"]:
+                self.assertIn(atlas.case_dossier_card(name), html)
+        for kind in ("budget", "loupe", "waterfall"):
+            self.assertIn(atlas.playground_html(kind), html)
+        generic = pages.render(markdown)
+        article = html.split("<main>", 1)[1].split("</main>", 1)[0]
+        generic_main = generic.split("<main>", 1)[1].split("</main>", 1)[0]
+        for token in ("<li>", "<blockquote>", "<math ", "<table>", "<pre>", "<tr>", "<th "):
+            self.assertGreaterEqual(article.count(token), generic_main.count(token))
+        cursor = 0
+        for line in pages.document(markdown)[1].splitlines():
+            if line.startswith(("<h", "<ul>", "<ol>", "</ul>", "</ol>")):
+                continue
+            for piece in re.split(r'<a href="[^"]+">', line):
+                if piece.strip():
+                    cursor = article.index(piece, cursor) + len(piece)
+
+    def test_isolated_script(self) -> None:
+        fixture = "# Café\n\n## CAFE\u0301\n\n### Café\n\nBody"
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            script = root / "build_pages.py"
+            script.write_bytes((ROOT / "scripts/build_pages.py").read_bytes())
+            source = root / "sample.md"
+            source.write_text(fixture, encoding="utf-8")
+            output = root / "output"
+            args = ["--input-md", str(source), "--out-dir", str(output)]
+            subprocess.run([sys.executable, "-I", str(script), *args], cwd=root, check=True)
+            index = output / "index.html"
+            self.assertEqual(list(output.iterdir()), [index])
+            self.assertEqual(index.read_bytes(), pages.render(fixture).encode())
+            original = Path.open
+
+            def guard(path: Path, *args: Any, **kwargs: Any) -> Any:
+                if path.resolve().is_relative_to(ROOT):
+                    raise AssertionError(path)
+                return original(path, *args, **kwargs)
+
+            with patch.object(Path, "open", guard), patch.object(pages, "repo_metrics", side_effect=AssertionError):
+                self.assertEqual(pages.main(args), 0)
+            self.assertEqual(index.read_bytes(), pages.render(fixture).encode())
+            for token in ("SCOUT:", "data-playground", "page-panel", "data-nav", "<img", "<aside>"):
+                self.assertNotIn(token, index.read_text(encoding="utf-8"))
+            for invalid in ([], ["--standalone-file", "x", "--output-dir", temp],
+                            ["--standalone-file", "x", "--input-md", str(source)]):
+                with self.assertRaises(SystemExit) as caught, redirect_stderr(io.StringIO()):
+                    pages.main(invalid)
+                self.assertEqual(caught.exception.code, 2)
 
     def test_theorem_tables(self) -> None:
         def theorem_rows(path: Path) -> list[str]:

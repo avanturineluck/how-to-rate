@@ -6,7 +6,7 @@ This repository develops a formal, exact-arithmetic measurement and rating frame
 
 ## Verification
 
-Contributions pass the pure-stdlib Python unit and manifest-audit suite, strict `mypy` checks with no missing-import suppressions, the `Init`-only Lean 4 build and axiom audit, offline wheel installation, and the standalone HTML5+MathML monograph build.
+Contributions pass the pure-stdlib Python unit and manifest-audit suite, strict `mypy` checks with no missing-import suppressions, the `Init`-only Lean 4 build and axiom audit, offline wheel installation, and offline directory and single-file HTML5+MathML builds.
 
 ## Style and hygiene
 
@@ -16,7 +16,13 @@ Use single-line unwrapped Markdown paragraphs, list items, and table rows outsid
 
 On a provisioned Linux checkout with Python 3.11 or later, the pinned Lean toolchain, strict type checker and wheel prerequisites installed, run `python scripts/gate.py` at the root. Keep the JSON step records alongside diagnostics. The gate uses local dependencies and stops at the first failing step.
 
-For a publication change run `python -m unittest discover -s tests -p test_pages_build.py` and `python scripts/build_pages.py --output-dir _site`. Open `_site/index.html` offline, navigate by keyboard and compare the equations and table headers with the source. Use `--input-md PATH` to build an independent document and `--out-dir` as an output alias.
+For publication changes run `python -m unittest discover -s tests -p test_pages_build.py`, then build with `python scripts/build_pages.py --output-dir _site` and `python scripts/build_pages.py --standalone-file atlas.html`. Use `--out-dir` as a directory alias. Try `python scripts/build_pages.py --input-md notes.md --out-dir reading` with the compiler and a Markdown fixture alone. Check that the independent index has local contents and no atlas controls.
+
+The five checks cover unit tests and manifest audits, strict type analysis, kernel builds and axiom reports, offline wheel installation, and publication. The last check compares the six documents and five original WebPs with the single-file edition, verifies content security hashes, follows fragments across chapters and checks the Agent Scout Atlas against headings and illustrations.
+
+Open both editions offline at phone and desktop widths. Tab through the contents, chapter cards and Cali’s tips. Follow deep links twice, use Back and Forward, then try a malformed fragment. Change chapters and return to check that the controls retain their values. Inspect the console for policy errors and the network panel for unexpected requests.
+
+Use the keyboard to try all three budgets, including the last quality tick, and check both reports in both precision views. Advance each waterfall step and switch the savings order while keeping the step fixed. Enable reduced motion, preview all six panels in print and disable JavaScript to check continuous reading and the initial examples. Compare equations and column headers with the book.
 
 ## Writing for the compiler
 
