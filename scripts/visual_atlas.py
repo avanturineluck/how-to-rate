@@ -202,9 +202,11 @@ def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[
                   "CLI audit cases concepts self-check"))
     lines.extend(f"HowToRate.{module} {names}" for module, names in _PROOFS.items())
     lines.append("[SCOUT:THEMES]")
-    for i, (slug, theme) in enumerate(PAGE_THEMES.items()):
-        title, _, instrument = _CONCEPTS[i]
-        lines.append(f"Ray {i+1} {theme} {slug}.html {title} → {instrument}")
+    for page in PAGES:
+        lines.append(f"Chapter {page.filename} icon={CHAPTER_ICONS[page.slug]} palette={PAGE_THEMES[page.slug]}")
+    for i, theme in enumerate(_RAYS):
+        title, key, instrument = _CONCEPTS[i]
+        lines.append(f"Ray {i+1} {theme} concepts.html#{key} {title} → {instrument}")
     lines.append("[SCOUT:INSTRUMENTS]")
     if instrument_ids:
         for page, uid in zip(PAGES, instrument_ids, strict=True):
@@ -435,6 +437,60 @@ _STORY_PANELS: tuple[tuple[str, str, str, str], ...] = (
 )
 
 
+_CHAPTER_STOPS: dict[str, tuple[tuple[str, str, str], ...]] = {
+    "index": (
+        ("Three Worlds Observatory", "#webp-three-worlds-observatory",
+         "See how human judgment, automated search, and kernel checking converge on one claim."),
+        ("Try the Delivery-Box Lab", "#play-budget",
+         "Drag the brass Chebyshev corner across five presets and compare box, sum, and product rules."),
+        ("Four-Part Harbor Story", "#box-story",
+         "See why two score-18 extremes jam at the quay while the balanced 6 × 6 block sails."),
+    ),
+    "vision": (
+        ("Trace the Sea Pipeline", "#machine-checked-algorithmic-science",
+         "Follow sensor bytes, equal-time hypothesis, executable digest, and proof to the boat."),
+        ("Anchor Four Shared Goals", "#four-common-goals",
+         "Check truth without trust, deployment fitness, reusable science, and honest credit."),
+        ("Test the Claim Lab", "#play-claim",
+         "Inject missing proofs, budget overruns, or unpinned interfaces before dispatch."),
+    ),
+    "concepts": (
+        ("Structure & Model Scope", "#structural-and-algebraic-invention",
+         "Separate shared-subgraph work savings ΔA from interface and cache rules ΔM."),
+        ("Proofs & Trade-Off Boxes", "#composable-proof-architecture",
+         "Import prefix certificates unchanged and keep full coordinates for every buyer’s box."),
+        ("Explore the Scaling Lab", "#play-scaling",
+         "Slide two finite cutoffs across the PIR, fan, and batch crossovers."),
+    ),
+    "pitfalls": (
+        ("Counter & Scalar Collapse", "#contract-and-counter-collapse",
+         "Spot mixed state rules, equal-product ties, and zero-slack verification cliffs."),
+        ("Single-Point & Rounding Traps", "#single-point-and-asymptotic-only-collapse",
+         "See how one size hides growth slopes and how rounding can turn a trade-off into a false win."),
+        ("Zoom the Quantization Loupe", "#play-loupe",
+         "Replay exact rational gaps against rounded summaries on issues #148 and #3741."),
+    ),
+    "cases-and-proofs": (
+        ("Inspect Seven Case Dossiers", "#seven-case-studies",
+         "Audit pinned snapshots across shrincs.golf, commit.golf, hermite-svp, PIR, and more."),
+        ("Verify 28 Lean 4 Proofs", "#what-the-kernel-checks",
+         "Check dominance, quantization, and four-stage attribution theorems using Init only."),
+        ("Run the Manifest Auditor", "#play-auditor",
+         "Read findings for five Yukon manifests, including scalar collapse, and see which evidence is still pending."),
+    ),
+}
+
+
+def chapter_strip_html(slug: str, route: Callable[[str], str] = lambda url: url) -> str:
+    if slug not in _CHAPTER_STOPS:
+        raise ValueError(slug)
+    stops = "".join(
+        f'<li><a href="{escape(route(target))}"><strong>{escape(title)}</strong> <span>{escape(detail)}</span></a></li>'
+        for title, target, detail in _CHAPTER_STOPS[slug]
+    )
+    return f'<ol class="strip" role="list" aria-label="Chapter stops">{stops}</ol>'
+
+
 def picture_story_html(plate_src: Callable[[str], str] = lambda name: "assets/" + name) -> str:
     panels = []
     for stem, beat_title, alt, beat_prose in _STORY_PANELS:
@@ -446,7 +502,7 @@ def picture_story_html(plate_src: Callable[[str], str] = lambda name: "assets/" 
             f'src="{escape(src)}" alt="{escape(alt)}"><figcaption><strong>{escape(beat_title)}.</strong> '
             f'{escape(beat_prose)}</figcaption></figure>'
         )
-    return ('<div class="picture-story"><strong>Four-Part Picture Story · Why a Small Product Can Miss the Box</strong>'
+    return ('<div class="picture-story" id="box-story"><strong>Four-Part Picture Story · Why a Small Product Can Miss the Box</strong>'
             f'<div class="atlas-grid comic">{"".join(panels)}</div></div>')
 
 
@@ -681,11 +737,65 @@ def theme_icon_svg(theme: str, size: int = 24) -> str:
             f'stroke-linejoin="round" stroke-linecap="round">{art}</svg>')
 
 
+_CHAPTER_CRESTS: dict[str, tuple[str, str, str]] = {
+    "index": ("prism", "Atlas Emblem · Optical Prism",
+              "Split one benchmark question into six dimensions of progress"),
+    "vision": ("lighthouse", "Part I Emblem · Coastal Lighthouse",
+               "Trace a verified claim from the instrument all the way to the receiver"),
+    "concepts": ("atelier", "Part II Emblem · Workshop Guildhouse",
+                 "Ask six independent questions without averaging away their distinctions"),
+    "pitfalls": ("cliff", "Part III Emblem · Cliffside Warning Pennant",
+                 "Spot counter mixes, scalar blind spots, ceiling cliffs, and rounding collisions"),
+    "calculus": ("calipers", "Part IV (1) Emblem · Brass Vernier Calipers",
+                 "Check eligibility, keep the exact frontier, fit budgets, and attribute savings"),
+    "cases-and-proofs": ("balance", "Part IV (2) Emblem · Two-Pan Kernel Balance",
+                         "Read seven pinned case dossiers beside 28 machine-checked Lean 4 results"),
+}
+CHAPTER_ICONS: dict[str, str] = {slug: crest[0] for slug, crest in _CHAPTER_CRESTS.items()}
+
+
+def chapter_icon_svg(slug: str, size: int = 24) -> str:
+    if slug not in CHAPTER_ICONS:
+        raise ValueError(slug)
+    icon = CHAPTER_ICONS[slug]
+    if icon == "prism":
+        art = ('<path d="M13 45L28 9L43 45Z" fill="var(--theme-wash)"/>'
+               '<path d="M19 30L33 21M19 30L36 28M19 30L39 35" stroke-width="2"/>'
+               '<path d="M4 30H19M33 21L52 12M36 28H53M39 35L52 44"/>')
+    elif icon == "lighthouse":
+        art = ('<path d="M21 16L5 11M21 19L6 23M35 16L51 11M35 19L50 23" stroke-width="2.6"/>'
+               '<path d="M19 48L23 22H33L37 48Z" fill="var(--theme-wash)"/>'
+               '<rect x="24" y="14" width="8" height="8" fill="var(--theme-glow)"/>'
+               '<path d="M21 14L28 7L35 14ZM20 22H36M21 35H35M11 48H45"/>')
+    elif icon == "atelier":
+        art = ('<rect x="10" y="24" width="36" height="24" fill="var(--theme-wash)"/>'
+               '<path d="M6 24L28 8L50 24Z" fill="var(--theme-glow)"/>'
+               '<circle cx="28" cy="18" r="3" fill="currentColor" stroke="none"/>'
+               '<path d="M17 48V35a4 4 0 0 1 8 0V48M31 48V35a4 4 0 0 1 8 0V48M6 48H50" stroke-width="2.6"/>')
+    elif icon == "cliff":
+        art = ('<path d="M5 34H33L29 43L31 50H5Z" fill="var(--theme-wash)"/>'
+               '<path d="M14 9L34 15L14 21Z" fill="var(--theme-glow)"/><path d="M14 34V8"/>'
+               '<circle cx="29" cy="28" r="4.5" fill="var(--theme-glow)"/>'
+               '<path d="M39 34Q47 36 49 48" stroke-width="2.5" stroke-dasharray="3 4" stroke-linecap="butt"/>')
+    elif icon == "calipers":
+        art = ('<path d="M7 15H50V23H15V47L7 40Z" fill="var(--theme-wash)"/>'
+               '<path d="M31 25V47L39 40V25Z" fill="var(--theme-wash)"/>'
+               '<rect x="29" y="13" width="12" height="12" rx="2" fill="var(--theme-glow)"/>'
+               '<path d="M22 15v3M44 15v3" stroke-width="2.2"/>')
+    else:
+        art = ('<path d="M28 12V48M18 48H38M11 16H45"/>'
+               '<circle cx="28" cy="9" r="3.5" fill="var(--theme-glow)"/>'
+               '<path d="M11 16L5 32M11 16L17 32M45 16L39 32M45 16L51 32" stroke-width="2.2"/>'
+               '<path d="M4 32H18Q11 40 4 32ZM38 32H52Q45 40 38 32Z" fill="var(--theme-wash)"/>')
+    return (f'<svg class="prism-icon chapter-icon" data-chapter-icon="{icon}" width="{size}" height="{size}" '
+            'viewBox="0 0 56 56" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" '
+            f'stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">{art}</svg>')
+
+
 def theme_crest(slug: str) -> str:
-    theme = PAGE_THEMES[slug]
-    i = _RAYS.index(theme)
-    return (f'<div class="crest">{theme_icon_svg(theme, 44)}<div><small>Ray {i+1} · {_NAMES[i]}</small>'
-            f'<br><strong>{_CONCEPTS[i][0]}</strong></div></div>')
+    _, label, motto = _CHAPTER_CRESTS[slug]
+    return (f'<div class="crest">{chapter_icon_svg(slug, 44)}<div><small>{escape(label)}</small>'
+            f'<br><strong>{escape(motto)}</strong></div></div>')
 
 
 def prism_rays_html(links: Mapping[str, str]) -> str:
@@ -694,8 +804,10 @@ def prism_rays_html(links: Mapping[str, str]) -> str:
     for i, (slug, theme) in enumerate(PAGE_THEMES.items()):
         title, key, tool = _CONCEPTS[i]
         rays.append(f'<div class="ray" data-theme="{theme}">'
-                    f'<a href="{escape(links[slug])}">{theme_icon_svg(theme, 40)} {labels[slug]}</a>'
-                    f'<a href="{escape(links[key])}">{title}</a><small>{tool}</small></div>')
+                    f'<a href="{escape(links[key])}">{theme_icon_svg(theme, 40)} {escape(title)}</a>'
+                    f'<small>{escape(tool)}</small>'
+                    f'<a class="ray-chapter" href="{escape(links[slug])}">'
+                    f'{chapter_icon_svg(slug, 18)} {labels[slug]}</a></div>')
     return ('<div class="prism"><strong>Six Rays from Cali\'s Prism</strong>'
             '<div class="atlas-grid">' + "".join(rays) + "</div></div>")
 
@@ -707,7 +819,8 @@ def concept_crest(ordinal: int) -> str:
     theme = _RAYS[i]
     question = how_to_rate.concepts()[i].question
     return (f'<div class="crest" data-theme="{theme}">{theme_icon_svg(theme, 44)}'
-            f'<div><strong>{escape(question)}</strong><br>{_CONCEPTS[i][2]}</div></div>')
+            f'<div><small>Ray {i+1} · {_NAMES[i]}</small><br>'
+            f'<strong>{escape(question)}</strong><br>{_CONCEPTS[i][2]}</div></div>')
 
 
 _CALCULUS_STAGES = (
@@ -766,7 +879,7 @@ def nautilus_calculus_html(
         uid = f"webp-{stem}"
         src = escape(plate_src(stem + ".webp"))
         rail.append(
-            f'<li><a href="{href}"><strong>{theme_icon_svg("nautilus")} {escape(title)}</strong>'
+            f'<li><a href="{href}"><strong>{chapter_icon_svg("calculus")} {escape(title)}</strong>'
             f'<span>{escape(detail)}</span></a></li>'
         )
         panels.append(
@@ -776,7 +889,7 @@ def nautilus_calculus_html(
             f'<a class="stage-jump" href="{href}">Read stage →</a></figcaption></figure>'
         )
     return ('<div class="picture-story calculus-story" id="calculus-pipeline">'
-            f'<div class="calculus-head">{theme_icon_svg("nautilus", 44)}'
+            f'<div class="calculus-head">{chapter_icon_svg("calculus", 44)}'
             '<div><small>Four-Stage Rating Pipeline</small><br>'
             '<strong>Eligibility → Exact Frontier → Chebyshev Box → Four-Stage Attribution</strong></div></div>'
             f'<ol class="calculus-rail" aria-label="Four-stage rating pipeline">{"".join(rail)}</ol>'
@@ -797,13 +910,14 @@ VISUAL_STYLE: str = _theme_style() + """
 .crest,.ray,.dossier .pill{display:flex;align-items:center;gap:.85rem;padding:1rem;margin:1rem 0;
   background:var(--theme-wash);color:var(--theme-ink);border:1px solid var(--theme-accent);
   border-radius:1rem;font:1rem/1.5 system-ui,sans-serif}
-.crest .prism-icon,.ray .prism-icon{background:var(--theme-glow);border-radius:50%;padding:.4rem}
+.crest .prism-icon,.ray a:first-child .prism-icon{background:var(--theme-glow);border-radius:50%;padding:.4rem}
 .crest{border-left-width:5px}
 .prism>strong{font-size:1.55rem;color:var(--theme-ink)}
 .prism .atlas-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
 .prism .ray{display:grid;align-content:start;margin:0;gap:.5rem}
 .prism .ray a{background:transparent;color:var(--theme-ink);padding:0;border:0}
-.prism .ray a:first-child{font-weight:bold;font-size:1.2rem}
+.prism .ray a:first-child{display:flex;align-items:center;gap:.65rem;font-weight:bold;font-size:1.12rem;line-height:1.3}
+.prism .ray a.ray-chapter{display:inline-flex;align-items:center;gap:.4rem;font-weight:650;font-size:.92rem}
 .prism .ray:hover,.dossier .pill:hover{background:var(--theme-glow)}
 .dossier .pill{display:inline-flex;max-width:100%;box-sizing:border-box;margin:.4rem .3rem .4rem 0;padding:.35rem .7rem;border-radius:2rem;gap:.4rem}
 .dossier .pill svg{width:24px;margin:0}

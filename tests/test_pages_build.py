@@ -162,10 +162,33 @@ class PublicationTests(unittest.TestCase):
         self.assertIn('width="1248" height="832"', html)
         self.assertEqual(html.count('<figure class="plate"'), 13)
         self.assertEqual(html.count('<figure class="comic-panel"'), 8)
+        self.assertNotIn("guard / rank / attribute", html)
+        self.assertEqual(html.count('<ol class="strip"'), 5)
+        self.assertIn(".atlas .page-panel .strip a,.atlas .page-panel .strip span,"
+                      ".atlas .page-panel .strip strong:before,.atlas .page-panel .calculus-rail a,"
+                      ".atlas .page-panel .comic a.stage-jump{color:black;background:white;border-color:black}",
+                      pages.SITE_STYLE)
+        with self.assertRaises(ValueError):
+            atlas.chapter_strip_html("calculus")
+        with self.assertRaises(ValueError):
+            atlas.chapter_icon_svg("unknown")
+        self.assertIn(".atlas .page-panel .strip{background:white;color:black;border-color:black}", pages.SITE_STYLE)
         for spec, chapter in zip(atlas.PAGES, chapters, strict=True):
             self.assertEqual(chapter.count('<figure class="plate"'), 3 if spec.filename == "vision.html" else 2)
             has_story = spec.filename in ("index.html", "calculus.html")
             self.assertEqual(chapter.count('<figure class="comic-panel"'), 4 if has_story else 0)
+            panel = html.split(f'id="page-{spec.slug}"', 1)[1].split('<section class="page-panel"', 1)[0]
+            if spec.slug == "calculus":
+                self.assertEqual(chapter.count('<ol class="strip"'), 0)
+                self.assertNotIn('<ol class="strip"', panel)
+            else:
+                self.assertEqual(chapter.count('<ol class="strip"'), 1)
+                self.assertIn(atlas.chapter_strip_html(spec.slug), chapter)
+                targets = [target for _, target, _ in atlas._CHAPTER_STOPS[spec.slug]]
+                self.assertEqual(len(targets), 3)
+                for edition in (chapter, panel):
+                    strip_html = edition.split('<ol class="strip" role="list" aria-label="Chapter stops">', 1)[1].split("</ol>", 1)[0]
+                    self.assertEqual(re.findall(r'<a href="([^"]+)"', strip_html), targets)
         self.assertIn("position:fixed", html)
         for token in ("infinite", "cali-floating", "cali-tucked", ":where(.atlas) svg", "scroll-margin-bottom:12rem",
                       "left:clamp(.75rem,2.2vw,1.75rem)", ".cali-floating.cali-tucked .cali>div",
@@ -174,6 +197,33 @@ class PublicationTests(unittest.TestCase):
         for token in ("right:clamp(.75rem,2.2vw,1.75rem)", "flex-direction:row-reverse", "Cali ▴"):
             self.assertNotIn(token, html)
         surface = self.assert_policy(html)
+        self.assertIn("box-story", surface.ids)
+        self.assertIn("webp-three-worlds-observatory", surface.ids)
+        expected_icons = {
+            "index": "prism", "vision": "lighthouse", "concepts": "atelier",
+            "pitfalls": "cliff", "calculus": "calipers", "cases-and-proofs": "balance",
+        }
+        self.assertEqual(set(surface.controls["data-chapter-icon"]), set(expected_icons.values()))
+        for document in [*chapters, html]:
+            nav = document.split('<nav aria-label="Atlas">', 1)[1].split("</nav>", 1)[0]
+            self.assertNotIn('<svg class="prism-icon" data-theme=', nav)
+            for page in atlas.PAGES:
+                self.assertIn(atlas.chapter_icon_svg(page.slug, 20), nav)
+                link = nav.split(f'<a data-nav="{page.slug}"', 1)[1].split("</a>", 1)[0]
+                self.assertIn(f'data-chapter-icon="{expected_icons[page.slug]}"', link)
+        index = first[Path("index.html")].decode("utf-8-sig")
+        for page in atlas.PAGES:
+            ray = index.split(f'<a class="ray-chapter" href="{page.filename}">', 1)[1].split("</a>", 1)[0]
+            self.assertIn(f'data-chapter-icon="{expected_icons[page.slug]}"', ray)
+        for spec, chapter in zip(atlas.PAGES, chapters, strict=True):
+            self.assertIn(atlas.theme_crest(spec.slug), chapter)
+            if spec.slug == "concepts":
+                for ray in ("network", "shield", "crystals", "cube", "nautilus", "gear"):
+                    self.assertIn(atlas.theme_icon_svg(ray, 44), chapter)
+        cards = re.findall(r'<a class="card"[^>]*>(.*?)</a>', html, re.DOTALL)
+        self.assertTrue(cards)
+        for card in cards:
+            self.assertIn("data-chapter-icon=", card)
         self.assertEqual(len(surface.controls["data-cali-dock"]), 6)
         chapter_ids = {spec.filename: self.assert_policy(doc).ids for spec, doc in zip(atlas.PAGES, chapters, strict=True)}
         for doc, name in zip(chapters + [html], [*chapter_ids, ""], strict=True):
@@ -281,7 +331,11 @@ class PublicationTests(unittest.TestCase):
         visible = " ".join(surface.text)
         self.assertIn(atlas.picture_story_html(), first[Path("index.html")].decode("utf-8-sig"))
         calculus = first[Path("calculus.html")].decode("utf-8-sig")
+        self.assertNotIn('<ol class="strip"', calculus)
         self.assertIn(atlas.nautilus_calculus_html(), calculus)
+        pipeline = calculus.split('id="calculus-pipeline"', 1)[1].split("</ol>", 1)[0]
+        self.assertIn('data-chapter-icon="calipers"', pipeline)
+        self.assertNotIn('<svg class="prism-icon" data-theme="nautilus"', pipeline)
         guards = html.split('id="svg-guards"', 1)[1].split("</svg>", 1)[0]
         self.assertIn(">MODEL_SHIFT_CONFOUND</text>", guards)
         self.assertIn('<text x="550" y="54" text-anchor="middle">B</text>', guards)

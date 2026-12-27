@@ -415,9 +415,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-PROMPTS = ("choose a goal / set limits / inspect trade-offs", "name the claim / trace the artifact / check delivery",
-           "identify the change / hold controls / measure", "find the collapse / restore cells / compare",
-           "guard / rank / attribute", "pin inputs / check premises / replay")
+PROMPTS = (
+    "Six prism rays · Chebyshev delivery-box lab · four-part harbor story",
+    "Trace the claim · anchor four shared goals · test claim delivery",
+    "Six reusable questions · finite-to-asymptotic panels · scaling lab",
+    "Spot scalar and counter collapse · check exact gaps · quantization loupe",
+    "Check eligibility · keep the exact frontier · allocate four-stage savings",
+    "Seven pinned case dossiers · 28 Lean 4 proofs · manifest auditor",
+)
 
 
 def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
@@ -511,6 +516,19 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
             extra.append((2, "Cases and proofs", "cases-overview"))
         sitemap_anchors[spec.slug] = (*extra, *(titles[n] for n, _, _ in groups[spec.slug] if n in titles))
     owners = {key: slug for slug, rows in sitemap_anchors.items() for _, _, key in rows}
+    landmarks = {
+        "webp-three-worlds-observatory": "index",
+        "play-budget": "index",
+        "box-story": "index",
+        "play-claim": "vision",
+        "play-scaling": "concepts",
+        "play-loupe": "pitfalls",
+        "play-auditor": "cases-and-proofs",
+    }
+    overlap = set(owners) & set(landmarks)
+    if overlap:
+        raise ValueError(f"landmark overlaps heading anchor: {sorted(overlap)}")
+    owners.update(landmarks)
     by_slug = {p.slug: p for p in specs}
 
     def resolver(current: str) -> Route:
@@ -535,8 +553,8 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         chapter = specs[index]
         theme = visual_atlas.PAGE_THEMES[chapter.slug]
         return (f'<a class="card" data-theme="{theme}" href="{escape(route(chapter.slug))}">'
-                f'{visual_atlas.theme_icon_svg(theme)} <small>{label}</small>'
-                f'<strong>{escape(chapter.title)}</strong>{PROMPTS[index]}</a>')
+                f'{visual_atlas.chapter_icon_svg(chapter.slug)} <small>{label}</small>'
+                f'<strong>{escape(chapter.title)}</strong>{escape(PROMPTS[index])}</a>')
 
     def panel(index: int) -> str:
         chapter = specs[index]
@@ -552,10 +570,10 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
             links = {p.slug: route(p.slug) for p in specs}
             links.update({key: route("#" + key) for level, _, key in sitemap_anchors[concepts.slug] if level == 3})
             hero += visual_atlas.prism_rays_html(links)
-        strip = "".join(f"<li>{prompt}</li>" for prompt in PROMPTS[index].split(" / "))
-        hero += f'<ol class="strip" aria-label="TL;DR">{strip}</ol>'
         if chapter == calculus:
             hero += visual_atlas.nautilus_calculus_html(plate_src, route)
+        else:
+            hero += visual_atlas.chapter_strip_html(slug, route)
         intro = ""
         if chapter == home:
             first = groups[slug][0][0]
@@ -599,7 +617,7 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
             current = ' aria-current="page"' if not bundle and p.slug == spec.slug else ""
             theme = visual_atlas.PAGE_THEMES[p.slug]
             links_for_nav.append(f'<a data-nav="{p.slug}" href="{route(p.slug)}"{current} data-theme="{theme}">'
-                                 f'{visual_atlas.theme_icon_svg(theme, 20)} {escape(p.nav_label)}</a>')
+                                 f'{visual_atlas.chapter_icon_svg(p.slug, 20)} {escape(p.nav_label)}</a>')
         nav = "".join(links_for_nav)
         lab_ids = tuple("play-" + kind for kind in interactive_labs.PLAYGROUND_KINDS)
         scout = visual_atlas.agent_scout_atlas("standalone" if bundle else spec.slug, sitemap_anchors, lab_ids)
@@ -659,8 +677,14 @@ html:has(body.cali-floating){scroll-padding-bottom:12rem}
 .card,.strip{padding:1.2rem;background:#fffdf9;border:1px solid #dbcdb8;
 border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-serif}
 .card strong{display:block;font-size:1.25rem;margin:.5rem 0}.card small{color:#933d20}
-.strip{list-style:none;background:var(--theme-strip);color:white;grid-template-columns:repeat(3,1fr);counter-reset:tip}
-.strip li:before{counter-increment:tip;content:counter(tip) "  ";color:var(--theme-num);font-weight:bold}
+.strip{list-style:none;background:var(--theme-strip);color:white;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;counter-reset:tip}
+.strip li{display:flex;margin:0}
+.atlas .page-panel .strip a{display:grid;align-content:start;gap:.35rem;width:100%;box-sizing:border-box;padding:.85rem 1rem;border-radius:.75rem;border:1px solid #ffffff38;background:#ffffff12;color:white;text-decoration:none}
+.atlas .page-panel .strip a:hover{background:#ffffff24;border-color:var(--theme-num)}
+.atlas .page-panel .strip a:focus-visible{outline:3px solid var(--theme-num);outline-offset:2px}
+.strip strong{display:block;font-size:1.05rem;line-height:1.3}
+.strip strong:before{counter-increment:tip;content:counter(tip) " · ";color:var(--theme-num)}
+.strip span{font-size:.92rem;line-height:1.45;color:#fffdf9eb}
 [hidden],.hidden{display:none!important}
 .atlas button{cursor:pointer}
 @media(min-width:64rem){.page-panel{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.5rem}
@@ -669,7 +693,9 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 @media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
 @media(prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.atlas .page-panel[hidden],.atlas .page-panel{display:block!important;break-before:page}
-.atlas .page-panel .calculus-rail a,.atlas .page-panel .comic a.stage-jump{color:black;background:white;border-color:black}
+.atlas .page-panel .strip{background:white;color:black;border-color:black}
+.strip li{break-inside:avoid}
+.atlas .page-panel .strip a,.atlas .page-panel .strip span,.atlas .page-panel .strip strong:before,.atlas .page-panel .calculus-rail a,.atlas .page-panel .comic a.stage-jump{color:black;background:white;border-color:black}
 .atlas nav{display:none}.atlas table,.atlas figure,.atlas pre{overflow:visible}
 .atlas .cali,.atlas.cali-floating .cali{position:static;pointer-events:auto;flex-direction:row;flex-wrap:wrap;
   max-width:none;margin:1rem 0;filter:none}
