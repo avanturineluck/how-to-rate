@@ -21,6 +21,8 @@ SPDX-License-Identifier: MIT-0
 
 [Read the monograph](docs/how-to-rate.md). The four Parts replace the ten numbered chapters. Refresh old bookmarks using [the vision](docs/how-to-rate.md#part-i--the-shared-vision-and-four-common-goals), [the concepts](docs/how-to-rate.md#part-ii--six-core-concepts-the-community-wants-to-shine-in), [measurement pitfalls](docs/how-to-rate.md#part-iii--how-narrow-measurement-sticks-drift-into-micro-golf) and [the calculus](docs/how-to-rate.md#part-iv--the-rating-and-attribution-calculus-in-service-of-the-vision). The former five cases now appear under [Seven case studies](docs/how-to-rate.md#seven-case-studies).
 
+Use `frontier` to compare eligible entries under named budgets. The book includes two frontier decompositions, a four-rule benchmark recipe and all 28 theorem statements in words.
+
 ## Try it offline
 
 With the package installed, read the six questions, inspect the evidence, audit a small manifest from standard input and run the arithmetic check.

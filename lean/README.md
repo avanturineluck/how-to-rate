@@ -10,7 +10,7 @@ lake build HowToRate
 lake env lean HowToRate.lean
 ```
 
-The last command prints one report for each of the 24 theorems in the HowToRate namespace. Expect either no dependencies on axioms or a subset of `propext`, `Classical.choice` and `Quot.sound`.
+The last command prints one report for each of the 28 theorems in the HowToRate namespace. Expect either no dependencies on axioms or a subset of `propext`, `Classical.choice` and `Quot.sound`.
 
 ## What the proofs assume
 
@@ -28,33 +28,42 @@ The order and guard results explain [Eligibility and exact frontiers](../docs/ho
 
 | Name | Statement in words |
 | --- | --- |
-| weak_refl | A reflexive relation compares each vector to itself. |
-| weak_trans | Pointwise comparison inherits transitivity. |
+| weak_refl | Base reflexivity lifts pointwise. |
+| weak_trans | Base transitivity lifts pointwise. |
 | same_refl | Reflexivity gives mutual comparison with oneself. |
 | same_symm | Mutual comparison reverses. |
 | same_trans | Mutual comparisons compose under transitivity. |
-| strict_irrefl | A vector cannot strictly dominate itself. |
-| strict_trans | Strict comparisons compose under transitivity. |
-| guard_refl | A reflexive comparison passes with the same key. |
+| strict_irrefl | Strict dominance excludes self-comparison. |
+| strict_trans | Strict dominance composes under transitivity. |
+| guard_refl | Equal keys and reflexivity permit self-comparison. |
 | guard_trans | Key equality and transitive comparisons compose. |
-| guard_mismatch | Unequal keys rule out guarded comparison. |
-| append_iff | Adding a monotone coordinate preserves and reflects weak comparison. |
+| guard_mismatch | Different keys exclude guarded comparison. |
+| append_iff | Appending a monotone summary preserves and reflects weak comparison. |
+| box_mono | A weak improvement of a feasible vector stays feasible under transitivity. |
+| corner_uneliminated | Two failed cells refute a proposed comparison and the corner’s fit respectively. |
+| panel_extension_splits | Failure on the new cell breaks comparison despite agreement in order on the old panel. |
 | rat_refl | A fraction with positive denominator compares to itself. |
-| rat_scale | Scaling one fraction by a positive common factor preserves and reflects comparison. |
-| mono_pair | Applying a nondecreasing function to both coordinates preserves weak comparison. |
+| rat_scale | Positive common scaling of one numerator and denominator preserves and reflects order. |
+| mono_pair | Nondecreasing projection preserves weak pair order. |
 | collision_tie | A collision can turn strict preference into a tie. |
-| tradeoff | Opposite strict changes prevent comparison in either direction. |
-| false_strict | Collapsing the first coordinate makes the second coordinate decide the tradeoff. |
-| reflect_lt | A strictly increasing map preserves and reflects weak order. |
-| delta_self | An unchanged loss saves zero. |
-| delta_reverse | Reversing a change negates its saving. |
-| delta_chain | Two successive savings sum to the endpoint difference. |
-| telescope_four | Four successive savings sum to the endpoint difference. |
-| shift_invariant | Adding the same offset to both losses preserves savings. |
-| off_target_zero | Agreement outside the target gives zero savings there. |
+| tradeoff | Opposing strict changes prevent either weak comparison. |
+| false_strict | Collapsing the first coordinate of the tradeoff leaves the second decisive. |
+| reflect_lt | Strict increase preserves and reflects weak order. |
+| chebyshev_fit_iff | For natural z below t and at most x, comparing distances from z is equivalent to x ≤ t. |
+| delta_self | No change saves zero. |
+| delta_reverse | Reversal negates savings. |
+| delta_chain | Two savings sum to the endpoint difference. |
+| telescope_four | Four savings sum to the endpoint difference. |
+| shift_invariant | A common offset preserves savings. |
+| off_target_zero | Equal off-target values give zero savings there. |
 
 ## Checked examples
 
 Dominance compares constant pairs of twos, compares ones against twos strictly and rejects keys 1 and 2. Quantization sends both 1 and 2 to zero. The pairs (1, 1) and (2, 1) then tie. The pairs (1, 2) and (2, 1) trade off before projection, and the second wins afterward.
 
 Attribution checks that moving from 5 to 7 saves −2. For the five states (10, 20), (9, 19), (7, 15), (6, 15) and (5, 13), the four savings are (1, 1), (2, 4), (1, 0) and (1, 2). The first row is the tuning target. The totals are 5 and 7 respectively.
+
+
+For `box_mono`, constant vectors on the two Boolean inputs give 1 ≤ 2 ≤ 3, so improving from 2 to 1 preserves the bound 3. For `corner_uneliminated`, try x = 2, c = 1 and b = 0 on both inputs. At false, 2 exceeds 1. At true, 1 exceeds 0. The proposed competitor fails to dominate the corner and the corner misses the bound.
+
+For `panel_extension_splits`, both vectors give 2 at every old input (`some`). At the added input (`none`), the first gives 2 and the second gives 1, breaking the comparison. For `chebyshev_fit_iff`, take (x,t,z) = (5,5,2). Both distances are 3, so equality fits. Follow the [five states](../docs/how-to-rate.md#attribution-across-a-panel) to replay the savings calculation above.

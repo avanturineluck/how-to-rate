@@ -24,6 +24,8 @@ Use ATX headings, simple pipe tables with a header row, flat lists, emphasis, ba
 
 Keep published headings stable because their text determines bookmarks. Link claims to immutable source revisions and date issue snapshots separately. Keep every paragraph, list item and table row on one physical line outside fences.
 
+GitHub removes the em dash and converts each adjacent space into a hyphen, so `Part I — The` begins `part-i--the`. The standalone compiler collapses that separator run to one hyphen, giving `part-i-the`. Use the GitHub spelling in links between repository files.
+
 | Syntax | Meaning |
 | --- | --- |
 | `> text` | One nonempty quoted line at column zero becomes a callout paragraph with inline markup. Consecutive quoted lines share a blockquote. A blank or unquoted line ends it. |

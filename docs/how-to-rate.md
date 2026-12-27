@@ -153,6 +153,10 @@ Add the endpoint scores. The weight cancels, leaving ten. Their average is five,
 
 A hard ceiling loses a different piece of information. The verification rules of [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z give two independent margins, $200S-C$ cycles and $4121S-5024N$ in scaled compression units. At $S=5024$ the cycle ceiling is 1004800. Substituting $N=4121$ gives $4121S-5024N=0$. Reducing N by one frees 5024 scaled units. Both counts pass that inequality. Only the latter leaves room for one more compression. These are arithmetic examples. Actual eligibility requires the universal bounds and the other obligations. Publishing the margins helps a contributor decide which changes can still fit even when the tie breaker rewards a different resource.
 
+We have seen how a product can hide a useful compromise. Now turn the question around. Which entries on an unrestricted frontier can the buyer actually use? The [hermite-svp manifest revision](https://github.com/Layr-Labs/hermite-svp/tree/f07becf105b498dd398432d0f7c419c0ffa5da71) captured 2026-12-27T10:14:16Z declares indexed cutoffs 2 through 1024 and minimizes worst-case cycles W, space in bits S and length multiplier gamma. [Community report #546](https://github.com/Layr-Labs/hermite-svp/issues/546), updated 2026-12-18T21:47:36Z and captured 2026-12-27T11:52:46Z, advertises a v3 frontier snapshot listing “1-limb copy” and reduction binaries. The listing leaves the actual outputs, eligibility, minima and hosted ordering open.
+
+Imagine an eligible zero-reduction copy returning the input basis untouched with very poor gamma. Suppose it minimizes W and S and every improving alternative costs strictly more on at least one of them. Each such alternative fails weak dominance at that cell. A declared upper bound below its gamma excludes the copy directly (`corner_uneliminated`). Equal W and S with improved gamma would defeat the argument. Give readers both the original list and the view through their own limits.
+
 ### Single-point and asymptotic-only collapse
 
 A single observation can be exact and leave the slope entirely open. Suppose the only measured cost is 256 operations at size 128. Consider the constant function 256, twice the size, and the square of the size divided by 64. Each tells the truth about that row.
@@ -226,6 +230,8 @@ Use `Fraction` for every cell. Parsing `Fraction("1.249")` gives 1249/1000. Read
 
 B improves one cell in each row with no loss. D gives up quiet throughput in exchange for space and busy throughput. Keep B and D. To build the exact frontier, retain each eligible entry with no strict dominator in its aligned group, including every copy of an equivalent efficient result. A new measurement axis can split a tie. Preserve the underlying entries so that question stays answerable.
 
+Call `frontier(entries, ceilings=None)` with one nonempty cohort. Its full signature is `frontier(entries: Sequence[Entry], ceilings: Grid | None = None) -> tuple[Entry, ...]`. Every entry must share the same contract, panel order and axis definitions. A change of contract starts a separate comparison. Omit ceilings to see the whole frontier. To apply a budget, supply one rational bound per axis for every observation. MIN accepts values at or below the bound and MAX accepts values at or above it. Filter first, then keep every survivor without a strict dominator in input order, including ties. With ceilings in place, an empty tuple means nobody fits. By `box_mono`, a weak improvement of an entry that fits will also fit.
+
 When you issue a result, keep four layers of the record visible. The contract defines the population. The algorithm family describes work as the population changes. A vector gives each event a unit and a phase. A realization tells us what it costs on a particular device. A reader can walk back up from a surprising time to a work count and from that count to the definition that made the event chargeable.
 
 | Layer | A useful matched comparison | Additional evidence needed |
@@ -247,6 +253,10 @@ For the buyer who wrote two limits, give `chebyshev` a loss vector x, a target t
 
 $$\max_i \frac{x_i-z_i}{t_i-z_i}$$
 
+For a MAX cell, subtract both the value and the bound from the same reference to obtain losses. Flatten the losses and targets in panel order. A maximum of at most one means every bound holds. Keep the original grid for dominance comparisons.
+
+To check one cell by hand, clear rational denominators with a common positive factor and shift all three coordinates together into the nonnegative range if needed. With z below t and at most x, `chebyshev_fit_iff` says that comparing the natural distances x − z and t − z gives the same answer as comparing x and t. The theorem allows x = z. The Python routine requires z strictly below both x and t.
+
 The denominators are positive. Each ratio is at most one precisely when its loss is at most its target. With ideal (0,0) and target (6,6), the three bids in order score 3/2, 1 and 3/2. For any efficient point in a finite set one can choose an ideal below all observed cells and set the target to that point. Only its equivalent copies can fit the box, since a strictly better fit in even one coordinate with the others inside would contradict efficiency.
 
 For nonnegative cost c and positive budget B, `slack(cost,budget)` returns $(B-c)/B$. Spending 11 out of 10 leaves $-1/10$. Spending 8 leaves $1/5$, enough for two more units. Recompute the budget itself when a design changes the quantity on which the ceiling depends.
@@ -255,7 +265,7 @@ For a concrete additive replay, use one cent per cycle and two cents per byte on
 
 ### Attribution across a panel
 
-A scientist has saved five units on the target and seven on a companion workload. The most revealing part of the notebook is the three runs between the endpoints. Here are the five states from the [checked examples](../lean/README.md#checked-examples), transposed so that each experiment occupies one row. Both columns use a common loss unit.
+A scientist has saved five units on the target and seven on a companion workload. The most revealing part of the notebook is the three runs between the endpoints. Here are the five states from the [checked examples](#what-the-kernel-checks), transposed so that each experiment occupies one row. Both columns use a common loss unit.
 
 | State | Target loss | Companion loss | Earlier minus later |
 | --- | --- | --- | --- |
@@ -365,9 +375,81 @@ The frozen profile does not estimate production-network latency.
 
 Report each behavior beside the aggregate and distinguish the certificate scope from the simulated panel. A second researcher can use the [scope card](#model-fidelity-and-security-boundary-integrity) to design a network experiment while retaining the original result.
 
+### Two frontier decompositions in practice
+
+**Untangling a ceiling-constrained signature frontier.** [The signature rules](https://github.com/Layr-Labs/shrincs.golf/blob/79e069af35c6cc7b8ed2ebdb166ee297db099754/RULES.md) captured 2026-12-27T10:14:16Z rank entries first by signature bytes S and then by total program-image bytes A. If you shave a byte from the signature, how much verification headroom do you lose? If you shrink the image, can another team reuse the proof? The score gives us a convenient starting point for both questions.
+
+Compare that contract with the [experimental draft](https://github.com/SHRINCS/shrincs-bip/tree/f1af5a76edaec3dc7330bad2a237c08b0f78fc1b) captured 2026-12-27T11:52:46Z. Its README marks the design as experimental. The specification explains how to reuse a hash midstate, and the reference program shows the key layout and prefix. A reader can use the following evidence to credit each contribution once.
+
+| Credit | Evidence to publish | Limit of inference |
+| --- | --- | --- |
+| ΔM, scope | For a single user, record the 16 B public key and charge every HASH invocation n/64 compressions, even with a shared prefix. The draft's 48 B public key joins `pk_seed` and two roots. Block 1 of `T_sl` contains 16 seed bytes and 48 zero bytes, permitting same-seed midstate reuse. | Separate cards for cold and reused state. Measure the saving under each policy. |
+| ΔA, structure | For coding or shared tree merging, publish matched representations and abstract counts across sizes with tariff and realization fixed. | Attribute only a reproduced difference. |
+| Composable proofs | Publish reusable lemmas, interface assumptions, certificate scope and peak Lean kernel memory under matched build conditions. | Proof reuse and checking resources deserve separate credit outside S and A. |
+| Δθ₀, tuning | Record keygen and signing compression tail budgets 395,263 and 3,744,996 separately. Report universal verification margins `200S − C` and `4121S − 5024N` for cycles C and verification compressions N. | Zero margin fits. Recompute both at each S and show neighboring workloads. |
+| ΔI, realization | Compare an RV64IM bytecode interpreter and direct realization at fixed abstract work. Count four bytes per instruction plus embedded bytes across all three images, including repeated data. | Report cycle changes alongside image size. Runtime memory and proofs are outside A. |
+
+Try S = 5,024 bytes and N = 4,121 compressions. Both sides of the compression test equal 20,703,904. One extra compression takes the margin from zero to −5,024. The cycle limit is independently 1,004,800. A smaller S tightens both tests, so a helpful report gives the reader enough information to replay both.
+
+[Discussion #630](https://github.com/Layr-Labs/shrincs.golf/issues/630) raises the key-scope comparison and [discussion #861](https://github.com/Layr-Labs/shrincs.golf/issues/861) questions accounting at revision `248bc2094066e6566975fd8dfd486af571b9af6d`, both captured 2026-12-27T10:14:16Z. Treat these as questions about scope and counters. [Community guide #929](https://github.com/Layr-Labs/shrincs.golf/issues/929), updated 2026-12-15T04:42:04Z and captured 2026-12-27T11:52:46Z, indexes lineage, coding, tree merging and bytecode VM work. These pointers help us find ideas to test. Performance and proof-memory savings still need matched measurements. Keep proof evidence alongside the four savings terms so that a reusable lemma earns credit once.
+
+**Separating consumer regimes.** Take the three coordinates of the copy example, then try the total prover cycles and opening-proof bytes of [commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) captured 2026-12-27T10:14:16Z and the average Toffoli count and peak qubit width of [ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) captured 2026-12-27T11:52:46Z. We borrow only the axis definitions. Every number below is invented in positive resource units. Give each row its own contract and one observation with all axes set to MIN.
+
+Within a row, parse the numbers with `exact` on strings. Call `frontier(entries)` and then `frontier(entries, ceilings=(target,))`. For each bid compute `chebyshev(x, target, ideal)` with a zero ideal on every axis. Read across one row at a time.
+
+| Consumer and target | Inputs in order | Products in order | Maximum ratios | Unbounded then bounded |
+| --- | --- | --- | --- | --- |
+| Quality floor (6,6,3) | Copy (1,1,30), Service (6,5,3), Spare (5,6,2) | No product used | 10, 1, 1 | Copy Service Spare → Service Spare |
+| Balanced delivery (6,6) | Fast (2,9), Balanced (6,6), Small (9,2) | 18, 36, 18 | 3/2, 1, 3/2 | Fast Balanced Small → Balanced |
+| Width cap (10,4) | Wide (3,8), Narrow (8,4), Slow (10,4) | 24, 32, 40 | 2, 1, 1 | Wide Narrow → Narrow |
+
+Only Copy exceeds the quality limit, so the first buyer still has a choice. Service saves a bit of space while Spare uses less work and gives a shorter result. The second buyer can use only Balanced, even though each extreme costs half as much by product. The third buyer rules out Wide on width. Narrow and Slow both reach a maximum ratio of one, yet Narrow uses 8 units of work to Slow’s 10 at the same width of 4. Use the ratio to check fit and the original cells to compare feasible choices.
+
+### Designing benchmarks for humans and automated harnesses
+
+Consider the [OpenRSI collection](https://github.com/Layr-Labs/openrsi-problems/blob/33b19531888a7360dffb4d46db6af6df943075a7/README.md) and its [authoring guide](https://github.com/Layr-Labs/openrsi-problems/blob/33b19531888a7360dffb4d46db6af6df943075a7/docs/authoring.md), both captured 2026-12-27T10:14:16Z. The `ecdsa-sprint` example allows 20 minutes and USD 20. A harness produces a candidate. Only the prepared regular submission file crosses to a fresh local trusted scorer, which writes `/output/result.json` inside the evaluator. Its evaluated score is finite and nonnegative. An invalid result carries a reason. The `optimization` chart groups verified best-so-far checkpoints by model. A final-only run supplies one point at total model cost. That point tells us how the run ended. Earlier progress remains unknown.
+
+Here are four ways to extend that record so a colleague can replay a decision.
+
+1. **Describe the contract.** Publish a contract card covering workload, users, lifetime, state, inputs, guarantees, proof scope, counters, cache, tariff, equipment and sampling. Check scope before ranking and distinguish evaluator acceptance from harness compliance.
+2. **Choose the panel.** Start with two ordered scales, preferably three including an intermediate point. Freeze the panel before comparison. Publish every row, since one new coordinate can break an old comparison (`panel_extension_splits`).
+3. **Connect work to cost.** Pair an abstract operation count with a physical cost in declared units. Hold implementation fixed for ΔA and abstract design fixed for ΔI. Report proof resources separately.
+4. **Show who can use the result.** Name consumer boxes and publish targets, ideals, units, direction, verified checkpoint costs and original exact strings or fractions alongside the trusted result. Show the raw frontier, filtered choices and largest ratio for each regime.
+
 ### What the kernel checks
 
-The [complete theorem table](../lean/README.md#theorems) gives a way to walk from a rating decision to the exact statement behind it. The library uses Lean 4.33.1 with only Init and its own imports. Think of the following four groups as questions a caller can put to those 24 results.
+The library checks 28 public results in Lean 4.33.1 using only Init and local modules. The four groups below connect each rating question to the statements you can inspect.
+
+| Name | Statement in words |
+| --- | --- |
+| weak_refl | Base reflexivity lifts pointwise. |
+| weak_trans | Base transitivity lifts pointwise. |
+| same_refl | Reflexivity gives mutual comparison with oneself. |
+| same_symm | Mutual comparison reverses. |
+| same_trans | Mutual comparisons compose under transitivity. |
+| strict_irrefl | Strict dominance excludes self-comparison. |
+| strict_trans | Strict dominance composes under transitivity. |
+| guard_refl | Equal keys and reflexivity permit self-comparison. |
+| guard_trans | Key equality and transitive comparisons compose. |
+| guard_mismatch | Different keys exclude guarded comparison. |
+| append_iff | Appending a monotone summary preserves and reflects weak comparison. |
+| box_mono | A weak improvement of a feasible vector stays feasible under transitivity. |
+| corner_uneliminated | Two failed cells refute a proposed comparison and the corner’s fit respectively. |
+| panel_extension_splits | Failure on the new cell breaks comparison despite agreement in order on the old panel. |
+| rat_refl | A fraction with positive denominator compares to itself. |
+| rat_scale | Positive common scaling of one numerator and denominator preserves and reflects order. |
+| mono_pair | Nondecreasing projection preserves weak pair order. |
+| collision_tie | A collision can turn strict preference into a tie. |
+| tradeoff | Opposing strict changes prevent either weak comparison. |
+| false_strict | Collapsing the first coordinate of the tradeoff leaves the second decisive. |
+| reflect_lt | Strict increase preserves and reflects weak order. |
+| chebyshev_fit_iff | For natural z below t and at most x, comparing distances from z is equivalent to x ≤ t. |
+| delta_self | No change saves zero. |
+| delta_reverse | Reversal negates savings. |
+| delta_chain | Two savings sum to the endpoint difference. |
+| telescope_four | Four savings sum to the endpoint difference. |
+| shift_invariant | A common offset preserves savings. |
+| off_target_zero | Equal off-target values give zero savings there. |
 
 **Order and guards.** Can I chain these comparisons? A reflexive and transitive base relation gives pointwise order and mutual comparison classes. If one cell witnesses a strict improvement, a reverse weak comparison is impossible. `guard_mismatch` rules out a guarded comparison when the keys differ. The person choosing the key determines what the guard can detect. The abstract index type may be empty. An experiment needs actual observations.
 
