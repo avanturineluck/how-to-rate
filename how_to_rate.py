@@ -74,6 +74,7 @@ class Contract:
             _require(security == "na" or "nonlinear" in security.lower().replace("-", ""),
                      "specify a nonlinear ceiling or na")
         else:
+            _require(security != "na", "security required for a floor")
             _require(isinstance(self.floor, Q) and self.floor > 0, "positive floor required")
 
 
@@ -141,6 +142,46 @@ class Audit:
     findings: tuple[Finding, ...]
 
 
+class Concept(str, Enum):
+    STRUCTURAL_INVENTION = "STRUCTURAL_INVENTION"
+    MODEL_FIDELITY = "MODEL_FIDELITY"
+    PROOF_COMPOSABILITY = "PROOF_COMPOSABILITY"
+    REGIME_TRADEOFF = "REGIME_TRADEOFF"
+    SCALING_COHERENCE = "SCALING_COHERENCE"
+    REALIZATION_CRAFT = "REALIZATION_CRAFT"
+
+
+@dataclass(frozen=True)
+class ConceptGuide:
+    concept: Concept
+    title: str
+    question: str
+    evidence: str
+
+
+def concepts() -> tuple[ConceptGuide, ...]:
+    return (
+        ConceptGuide(Concept.STRUCTURAL_INVENTION, "Structural and algebraic invention",
+                     "Which saving survives a change of implementation?",
+                     "A family of work bounds and matched baselines"),
+        ConceptGuide(Concept.MODEL_FIDELITY, "Model fidelity and security-boundary integrity",
+                     "Which guarantees and charges travel with the result?",
+                     "Paired contract cards and a scope statement"),
+        ConceptGuide(Concept.PROOF_COMPOSABILITY, "Composable proof architecture",
+                     "What can a second proof import unchanged?",
+                     "A statement, its dependencies and an artifact link"),
+        ConceptGuide(Concept.REGIME_TRADEOFF, "Multi-regime trade-off mastery",
+                     "Which consumer would choose each point?",
+                     "An exact frontier and declared budgets"),
+        ConceptGuide(Concept.SCALING_COHERENCE, "Asymptotic-to-finite scaling coherence",
+                     "Where does the growth claim become useful?",
+                     "A bound and a finite panel with units"),
+        ConceptGuide(Concept.REALIZATION_CRAFT, "Systems and hardware realization craft",
+                     "What changed on the same machine at fixed abstract work?",
+                     "Matched runs and a resource breakdown"),
+    )
+
+
 @dataclass(frozen=True)
 class Case:
     name: str
@@ -150,6 +191,7 @@ class Case:
     observation: str
     limitation: str
     recommendation: str
+    concepts: tuple[Concept, ...] = ()
 
 
 def exact(value: int | str | Q) -> Q:
@@ -182,6 +224,7 @@ def compare(left: Entry, right: Entry) -> Relation:
 
 
 def linear(x: Vec, weights: Vec) -> Q:
+    _require(isinstance(x, tuple), "invalid vector")
     _vector(x, len(x))
     _vector(weights, len(x))
     _require(all(w > 0 for w in weights), "positive weights required")
@@ -189,6 +232,7 @@ def linear(x: Vec, weights: Vec) -> Q:
 
 
 def product(x: Vec, powers: tuple[int, ...]) -> Q:
+    _require(isinstance(x, tuple), "invalid vector")
     _vector(x, len(x))
     _require(isinstance(powers, tuple) and len(powers) == len(x), "unaligned powers")
     result = Q(1)
@@ -199,6 +243,7 @@ def product(x: Vec, powers: tuple[int, ...]) -> Q:
 
 
 def chebyshev(x: Vec, target: Vec, ideal: Vec) -> Q:
+    _require(isinstance(x, tuple), "invalid vector")
     for row in (x, target, ideal):
         _vector(row, len(x))
     _require(all(z < min(a, t) for a, t, z in zip(x, target, ideal)), "invalid ideal")
@@ -281,9 +326,21 @@ def _inspect(name: str, track: str, item: Mapping[str, object], root: str,
         found.append(Finding(track, code, f"{root}/{field}", detail))
 
     signature = name == "shrincspl.us" and track == "full"
+    operation = False
+    if root == "" and mode == "scalar":
+        normalized = " ".join(description.casefold().split())
+        product_named = "qubit-toffoli product" in normalized
+        operation = "adds a quantum elliptic curve point to a classical elliptic curve point" in normalized
+        if product_named:
+            add("PRODUCT_SCALAR", "description", "The product combines two costs. Retain both coordinates.")
+        if operation:
+            add("SINGLE_POINT", "description", "One operation is described. Check workload coverage.")
+        if product_named and operation and "depth" not in normalized:
+            add("UNSCORED_DIMENSION", "description",
+                "The description names no separate depth objective. Check the full rules.")
     if index_detail is not None:
         found.append(Finding(track, "INDEX_RANGE", "/indexedTracks/index", index_detail))
-    elif "128 leaves" in description or signature:
+    elif ("128 leaves" in description or signature) and not operation:
         add("SINGLE_POINT", "description", "One workload is named. Check additional points before extrapolating.")
     if signature and not names and "signature bytes" in description and "key bytes" not in description:
         add("KEY_UNSCORED", "description", "Signature bytes omit key bytes here. Report key size separately.")
@@ -298,7 +355,7 @@ def _inspect(name: str, track: str, item: Mapping[str, object], root: str,
             "The named prover view omits verification. Publish verifier work alongside it.")
     if minimizing and names == timing and "their product" in description:
         add("REDUNDANT_IF_EXACT", "objectives", "Check whether score exactly multiplies both costs before dropping it.")
-    if hardware and "prover_time_s" in names:
+    if hardware.strip() and "prover_time_s" in names:
         add("HARDWARE_TIME", "hardware", "Prover time uses specified hardware. Check timing distributions there.")
     if names == ["W", "S", "gamma"] or "prover_time_s" in names or "probe_growth" in names:
         add("PRECISION_RISK", "objectives", f"Inspect exact payloads for {', '.join(names)} for possible ties.")
@@ -316,7 +373,10 @@ def audit_yukon_manifest(manifest: Mapping[str, object]) -> Audit:
         raise ValueError("integer schemaVersion required")
     tracks: list[str] = []
     findings: list[Finding] = []
-    if version == 2 and "indexedTracks" not in data:
+    if version == 1 and "tracks" not in data and "indexedTracks" not in data:
+        tracks.append(name)
+        findings.extend(_inspect(name, name, data, "", None))
+    elif version == 2 and "indexedTracks" not in data:
         for i, item in enumerate(_array(data.get("tracks"))):
             track = _identifier(item.get("name"))
             _require(track not in tracks, "duplicate track")
@@ -340,17 +400,24 @@ def audit_yukon_manifest(manifest: Mapping[str, object]) -> Audit:
 
 
 def cases() -> tuple[Case, ...]:
+    later = "2026-12-27T11:52:46Z"
     captured = "2026-12-27T10:14:16Z"
     return (
         Case("shrincs.golf", captured, "79e069af35c6cc7b8ed2ebdb166ee297db099754",
              ("shrincs.golf.benchmark.json", "shrincs.golf.RULES.md", "shrincs.golf.issue-630.json",
-              "shrincs.golf.issue-861.json"),
+              "shrincs.golf.issue-861.json", "shrincs-bip.README.md", "shrincs-bip.SHRINCS.md",
+              "shrincs-bip.shrincs.py"),
              "The stateless single-user classical contract has a 16-byte key, lifetime 2^40 and shared "
              "Q/2^127 ceiling. Signature bytes S precede image bytes. For verification, 4121S−5024N "
              "vanishes at S = 5024 and N = 4121. Track 200S−C separately from signing tails.",
              "The boundary is arithmetic. #861 raises unverified accounting concerns about another revision. #630 discusses a per-key pk_seed "
-             "draft. BIP-363, a 48 B seed and Block-1 midstate caching need a pinned primary text.",
-             "Publish separate contract cards with key size and query accounting."),
+             "draft. SHRINCS/shrincs-bip f1af5a76edaec3dc7330bad2a237c08b0f78fc1b captured "
+             "2026-12-27T11:52:46Z is experimental. A 48-byte random input yields three 16-byte seeds. "
+             "The separate 48-byte public key joins pk_seed and the stateless and stateful roots. "
+             "T_sl pads pk_seed with 48 zero bytes. "
+             "Reusing a SHA-256 midstate requires matching prefixes. The benchmark charges the full input.",
+             "Publish separate contract cards with key size and query accounting.",
+             concepts=(Concept.MODEL_FIDELITY, Concept.REGIME_TRADEOFF, Concept.REALIZATION_CRAFT)),
         Case("commit.golf", captured, "f86a4e12660e10b0256fd06587d6244048e03524",
              ("commit.golf.benchmark.json", "commit.golf.RULES.md", "commit.golf.issue-72.json"),
              "With a 32-byte commitment and 120-bit binding and hiding targets, 128 openings among 2^24 leaves of 2048 bits, worst-case honest commitment plus opening "
@@ -358,32 +425,49 @@ def cases() -> tuple[Case, ...]:
              "Permutation cost rises from 8 to 30 cycles. Compression stays at 8 but input grows "
              "from 64 to 96 bytes in the last variant.",
              "The launch checklist #72 cannot establish promotion behavior.",
-             "Publish each tariff’s frontier, checking work and storage separately."),
+             "Publish each tariff’s frontier, checking work and storage separately.",
+             concepts=(Concept.STRUCTURAL_INVENTION, Concept.REGIME_TRADEOFF, Concept.SCALING_COHERENCE)),
         Case("recursion.fast", captured, "58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13",
              ("recursion.fast.benchmark.json", "recursion.fast.issue-362.json"),
              "Both r7a.2xlarge tracks list score, prover_time_s and proof_size_bytes. An exact consistent "
              "product adds no ordering information. Final and maximum proof sizes differ in scope.",
              "The alloc_zeroed warning in #362 leaves diagnosis and measured savings open.",
-             "Retain intermediate caps and measure verification work and timing distributions in controlled runs."),
+             "Retain intermediate caps and measure verification work and timing distributions in controlled runs.",
+             concepts=(Concept.PROOF_COMPOSABILITY, Concept.REGIME_TRADEOFF, Concept.REALIZATION_CRAFT)),
         Case("hermite-svp", captured, "f07becf105b498dd398432d0f7c419c0ffa5da71",
              ("hermite-svp.benchmark.json", "hermite-svp.issue-148.json", "hermite-svp.issue-3741.json"),
-             "At cutoff 2 and W = 16, (2880,262144 + 2/10^18) and (2888,262144 + 1/10^18) trade off. "
+             "Each cutoff from 2 to 1024 covers dimensions from 1 through that cutoff. At cutoff 2 and W = 16, (2880,262144 + 2/10^18) and (2888,262144 + 1/10^18) trade off. "
              "Shared gamma 262144.00000000006 favors the first. For (1 + 1/10^17,1/2) versus "
              "(1 + 2/10^17,3/4), emitted tolerance 1.0000000000000002 favors the second. "
              "131548924696047410/10^17 and 131548924696047411/10^17 both emit 1.3154892469604742. "
              "#3741 reports 56392931679990097728 cycles versus 56392931679990100000, differing by 2272. "
              "Binary64 loses consecutive coverage above 2^53. Decimal 1.249 equals 1249/1000.",
              "#148 covers local verifier fixtures only. Hosted ranking remains unverified.",
-             "Keep exact fields within each cutoff and independently check summaries."),
+             "Keep exact fields within each cutoff and independently check summaries.",
+             concepts=(Concept.PROOF_COMPOSABILITY, Concept.SCALING_COHERENCE)),
         Case("doubly-efficient-pir", captured, "f21931ad5a240929bf973f0102e9ad9b93a38e26",
              ("doubly-efficient-pir.benchmark.json", "doubly-efficient-pir.rules.md"),
              "Perfect correctness, single-server information-theoretic privacy and a stateless client apply. "
              "Under pir-server-work-v1, probe_growth selects total online bit-work U at index 4 of "
              "T,S,C,P,U,L across two noncolluding servers after acceptance. Constant and log³ n "
              "both have exponent zero under limsup log₂(max(2,B(n)))/log₂ n.",
-             "Admission and provisional mathematical assessment provide distinct evidence.",
-             "Publish full bounds, probe counts and provenance with correctness and privacy guarantees."),
+             "A growth index cannot predict a crossover. Admission and provisional mathematical assessment provide distinct evidence.",
+             "Publish full bounds, probe counts and provenance with correctness and privacy guarantees.",
+             concepts=(Concept.STRUCTURAL_INVENTION, Concept.SCALING_COHERENCE)),
+        Case("ecdsafail-challenge", later, "a47300a2c2b9618daa705750b71ee862a2ee2961",
+             ("ecdsafail-challenge.benchmark.json", "ecdsafail-challenge.README.md"),
+             "The root manifest names a qubit–Toffoli product for a reversible point-addition task.",
+             "The product alone does not display peak width and Toffoli count separately.",
+             "Retain both reported coordinates beside the score.",
+             concepts=(Concept.REGIME_TRADEOFF,)),
+        Case("consensus-fast-public", later, "4324f3d69b5fc155594e0782e3b9340a6e58491a",
+             ("consensus-fast-public.benchmark.json", "consensus-fast-public.README.md", "consensus-fast-public.RULES.md"),
+             "The full track uses synthetic one-shot agreement latency at seven nodes over all 21 faulty pairs with four behavior weights of 40/20/20/20.",
+             "The frozen profile does not estimate production-network latency.",
+             "Report each behavior beside the aggregate and distinguish the certificate scope from the simulated panel.",
+             concepts=(Concept.MODEL_FIDELITY, Concept.PROOF_COMPOSABILITY, Concept.REGIME_TRADEOFF, Concept.SCALING_COHERENCE)),
     )
+
 
 def self_check() -> None:
     def fields(keys: str) -> Fields:
@@ -420,7 +504,7 @@ def _invalid(token: str) -> NoReturn:
 def _encode(value: object) -> object:
     if isinstance(value, Q):
         return f"{value.numerator}/{value.denominator}"
-    if isinstance(value, (Case, Audit)):
+    if isinstance(value, (Case, ConceptGuide, Audit)):
         return asdict(value)
     raise TypeError("unsupported JSON value")
 
@@ -430,6 +514,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("audit").add_argument("path")
     commands.add_parser("cases")
+    commands.add_parser("concepts")
     commands.add_parser("self-check")
     try:
         args = parser.parse_args(argv)
@@ -444,6 +529,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = audit_yukon_manifest(_object(payload))
         elif args.command == "cases":
             result = cases()
+        elif args.command == "concepts":
+            result = concepts()
         else:
             self_check()
             result = {"ok": True}

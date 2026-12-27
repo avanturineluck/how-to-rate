@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: MIT-0
+import base64
+import hashlib
 import importlib
 import itertools
 import json
@@ -7,15 +9,15 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from io import StringIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
 from how_to_rate import (
-    Axis, Contract, Direction, Entry, Fields, Q, Relation, Vec, attribute, chebyshev,
-    compare, exact, linear, product, self_check, slack,
+    Axis, Concept, Contract, Direction, Entry, Fields, Q, Relation, Vec, attribute, chebyshev,
+    compare, concepts, exact, linear, product, self_check, slack,
 )
 
 
@@ -93,6 +95,49 @@ class Order(unittest.TestCase):
         self.assertEqual(exact("1.3154892469604742"), Q(13154892469604742, 10**16))
         self.assertEqual(exact("56392931679990100000") - exact("56392931679990097728"), 2272)
 
+    def test_concepts(self) -> None:
+        expected = (
+            ("STRUCTURAL_INVENTION", "Structural and algebraic invention",
+             "Which saving survives a change of implementation?",
+             "A family of work bounds and matched baselines"),
+            ("MODEL_FIDELITY", "Model fidelity and security-boundary integrity",
+             "Which guarantees and charges travel with the result?",
+             "Paired contract cards and a scope statement"),
+            ("PROOF_COMPOSABILITY", "Composable proof architecture",
+             "What can a second proof import unchanged?",
+             "A statement, its dependencies and an artifact link"),
+            ("REGIME_TRADEOFF", "Multi-regime trade-off mastery",
+             "Which consumer would choose each point?",
+             "An exact frontier and declared budgets"),
+            ("SCALING_COHERENCE", "Asymptotic-to-finite scaling coherence",
+             "Where does the growth claim become useful?",
+             "A bound and a finite panel with units"),
+            ("REALIZATION_CRAFT", "Systems and hardware realization craft",
+             "What changed on the same machine at fixed abstract work?",
+             "Matched runs and a resource breakdown"),
+        )
+        guides = concepts()
+        self.assertIsInstance(guides, tuple)
+        self.assertEqual(guides, concepts())
+        self.assertEqual([(member.name, member.value) for member in Concept], [(r[0], r[0]) for r in expected])
+        self.assertEqual(tuple(g.concept for g in guides), tuple(Concept))
+        self.assertEqual(tuple((g.concept.value, g.title, g.question, g.evidence) for g in guides), expected)
+        with self.assertRaises(FrozenInstanceError):
+            setattr(guides[0], "title", "changed")
+
+    def test_malformed_vectors(self) -> None:
+        malformed: tuple[Any, ...] = (None, Q(1), [Q(1)])
+        for value in malformed:
+            with self.assertRaises(ValueError):
+                linear(value, (Q(1),))
+            with self.assertRaises(ValueError):
+                product(value, (1,))
+            with self.assertRaises(ValueError):
+                chebyshev(value, (Q(2),), (Q(0),))
+        with self.assertRaises(ValueError):
+            replace(CARD, floor=Q(1))
+        self.assertEqual(replace(CARD, floor=None), CARD)
+
     def test_scores(self) -> None:
         def extend(pair: Vec) -> Entry:
             return Entry(CARD, ("a",), (X, Y, replace(X, name="score")),
@@ -137,9 +182,18 @@ class Gate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "cgroup").write_text("0::/shared/unit\n")
-            (root / "mountinfo").write_text(f"1 0 0:1 /shared {root} rw - cgroup2 none rw\n")
-            group = root / "unit"
+            mount = root / "sample mount"
+            mount.mkdir()
+            escaped = str(mount).replace(" ", r"\040")
+            entry = f"1 0 0:1 /shared {escaped} rw shared:1"
+            group = mount / "unit"
             group.mkdir()
+            info = root / "mountinfo"
+            for invalid in (entry, "1 - cgroup2 none rw", entry + " - cgroup2 none",
+                            entry + " - ext4 none rw - cgroup2 none rw"):
+                info.write_text(invalid)
+                self.assertIsNone(gate.resolve_group(root))
+            info.write_text(entry + " - cgroup2 none rw\n")
             self.assertEqual(gate.resolve_group(root), group)
             (group / "memory.max").write_text("max")
             (group / "memory.events").write_text("oom_kill 4\n")
@@ -149,6 +203,99 @@ class Gate(unittest.TestCase):
             self.assertIsNone(start["memory.current"])
             self.assertIsNone(gate.deltas(start, dict(start, oom_kill=1), reasons)["oom_kill"])
             self.assertTrue(any("reset" in reason for reason in reasons))
+
+            (group / "memory.max").write_text("4096")
+            self.assertEqual(gate.sample(group, reasons, "end")["memory.max"], 4096)
+            (group / "memory.max").write_text("invalid")
+            reasons.clear()
+            self.assertIsNone(gate.sample(group, reasons, "end")["memory.max"])
+            self.assertTrue(any("memory.max" in reason for reason in reasons))
+
+    def test_tool_version(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        with patch.object(gate, "run", side_effect=["Lean 4.33.1", "", ""]), patch.object(gate, "reports"):
+            gate.proofs()
+        for version in ("14.33.1", "4.33.10"):
+            with patch.object(gate, "run", return_value=version), self.assertRaisesRegex(ValueError, "version"):
+                gate.proofs()
+
+    def test_page_policy(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+
+        def digest(data: str) -> str:
+            return base64.b64encode(hashlib.sha256(data.encode()).digest()).decode()
+
+        style = digest("/* α */")
+        script = digest("run()")
+        policy = ("default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; "
+                  f"style-src 'sha256-{style}'; script-src 'sha256-{script}'")
+        meta = f'<meta http-equiv="Content-Security-Policy" content="{policy}">'
+        page = (f"<head>{meta}<style>/* α */</style></head><body><main><math></math>{policy}</main>"
+                f"<!--{meta}--><script>run()</script></body>")
+        with tempfile.TemporaryDirectory() as directory, patch.object(gate, "run", return_value=""):
+            root = Path(directory)
+            site = root / "site"
+            site.mkdir()
+            index = site / "index.html"
+            index.write_text(page, encoding="utf-8")
+            gate.pages(root)
+            for changed in (page.replace(meta, "", 1), page.replace("α", "β"), page.replace("run()", "stop()"),
+                            page.replace(style, script, 1), page.replace(meta, meta * 2, 1),
+                            page.replace(meta, "", 1).replace("<body>", "<body>" + meta),
+                            page.replace(meta, "", 1).replace("</head>", meta + "</head>"),
+                            page.replace("form-action", "frame-src", 1),
+                            page.replace("base-uri", "object-src", 1),
+                            page.replace("base-uri", "img-src 'none'; base-uri", 1)):
+                index.write_text(changed, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    gate.pages(root)
+
+    def test_source_outputs(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        expected = {"self-check": '{"ok":true}', "cases": "[1]", "concepts": "[2]"}
+
+        def source_run(step: str, *args: str) -> str:
+            if step == "mypy":
+                return ""
+            self.assertEqual(args, (gate.PY, "-m", "how_to_rate", step))
+            return expected[step]
+
+        with patch.object(gate, "run", side_effect=source_run), patch.object(gate, "tests"), \
+                patch.object(gate, "proofs"), patch.object(gate, "pages"), patch.object(gate, "wheel") as wheel, \
+                redirect_stdout(StringIO()):
+            self.assertEqual(gate.main(), 0)
+            wheel.assert_called_once()
+            self.assertEqual(wheel.call_args.args[1], expected)
+
+    def test_wheel_outputs(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        expected = {"self-check": '{"ok":true}', "cases": "[1]", "concepts": "[2]"}
+        for mismatch in ("", *expected):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                installed: list[str] = []
+
+                def fake_run(step: str, *args: str, cwd: Path) -> str:
+                    if step == "wheel":
+                        (root / "wheels" / "sample.whl").touch()
+                    if step == "location":
+                        return str(root / "venv/site-packages/how_to_rate.py")
+                    if step.startswith("installed_"):
+                        command = args[-1]
+                        installed.append(command)
+                        self.assertEqual(cwd, root / "outside")
+                        if command != "self-check":
+                            self.assertEqual(args[0], str(root / "venv/bin/how-to-rate"))
+                        return "null" if command == mismatch else expected[command]
+                    return ""
+
+                with patch.object(gate, "run", side_effect=fake_run):
+                    if mismatch:
+                        with self.assertRaisesRegex(ValueError, "installed output"):
+                            gate.wheel(root, expected)
+                    else:
+                        gate.wheel(root, expected)
+                        self.assertEqual(installed, list(expected))
 
     def test_axiom_reports(self) -> None:
         gate = importlib.import_module("scripts.gate")

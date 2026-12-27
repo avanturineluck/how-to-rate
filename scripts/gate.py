@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT-0
 """Offline verification with shared cgroup and cumulative child accounting."""
 
+import base64
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -46,9 +48,13 @@ def resolve_group(proc: Path = Path("/proc/self")) -> Path | None:
         return None
     candidates: list[Path] = []
     for line in (proc / "mountinfo").read_text().splitlines():
-        if " - cgroup2 " not in line:
-            continue
         parts = line.split()
+        try:
+            separator = parts.index("-")
+        except ValueError:
+            continue
+        if separator < 6 or len(parts) < separator + 4 or parts[separator + 1] != "cgroup2":
+            continue
         root, mount = unescape(parts[3]), unescape(parts[4])
         if group.is_relative_to(root):
             candidates.append(mount / group.relative_to(root))
@@ -80,7 +86,7 @@ def sample(group: Path | None, reasons: list[str], phase: str) -> Record:
     for file in ("memory.current", "memory.peak", "memory.max"):
         raw = read(file)
         if file == "memory.max":
-            result[file] = raw if raw == "max" or number(file, raw) is not None else None
+            result[file] = raw if raw == "max" else number(file, raw)
         else:
             result[file] = number(file, raw)
     for file, keys in (("cpu.stat", "usage_usec user_usec system_usec nr_throttled throttled_usec"),
@@ -194,7 +200,8 @@ def proofs() -> None:
               f"forbidden proof construct in {path}")
         for imports in re.findall(r"^\s*(?:public\s+)?import\s+([^\n]+)", source, re.M):
             check(set(imports.split()) <= allowed, f"unexpected import in {path}")
-    check("4.33.1" in run("version", "lean", "--version", cwd=lean), "wrong Lean version")
+    output = run("version", "lean", "--version", cwd=lean)
+    check(re.search(r"\b4\.33\.1\b", output) is not None, "wrong Lean version")
     build = run("build", "lake", "build", "HowToRate", cwd=lean)
     check("warning:" not in build.lower(), "Lean build warning")
     reports(run("axioms", "lake", "env", "lean", "HowToRate.lean", cwd=lean))
@@ -219,28 +226,77 @@ def wheel(tmp: Path, expected: dict[str, str]) -> None:
     check("site-packages" in location and Path(location.strip()).resolve().is_relative_to(venv.resolve()),
           "module outside installed environment")
     for command, prefix in (("self-check", [interpreter, "-I", "-m", "how_to_rate"]),
-                            ("cases", [str(venv / "bin/how-to-rate")])):
+                            ("cases", [str(venv / "bin/how-to-rate")]),
+                            ("concepts", [str(venv / "bin/how-to-rate")])):
         actual = run("installed_" + command, *prefix, command, cwd=outside)
         check(json.loads(actual) == json.loads(expected[command]), "installed output differs")
+
+
+class PagePolicy(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.in_head = False
+        self.policy: str | None = None
+        self.blocks: dict[str, str] = {}
+        self.active: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in ("head", "body"):
+            self.in_head = tag == "head"
+        elif tag == "meta":
+            fields = dict(attrs)
+            if (fields.get("http-equiv") or "").casefold() == "content-security-policy":
+                check(self.in_head and self.policy is None and not self.blocks, "late or duplicate policy")
+                check(len(fields) == len(attrs), "duplicate policy attribute")
+                self.policy = fields.get("content") or ""
+        elif tag in ("style", "script"):
+            check(tag not in self.blocks, f"duplicate {tag}")
+            self.active = tag
+            self.blocks[tag] = ""
+
+    def handle_data(self, data: str) -> None:
+        if self.active is not None:
+            self.blocks[self.active] += data
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "head":
+            self.in_head = False
+        if tag == self.active:
+            self.active = None
+
+    def validate(self) -> None:
+        if self.policy is None:
+            raise ValueError("missing head policy")
+        directives: dict[str, list[str]] = {}
+        for clause in self.policy.split(";"):
+            tokens = clause.split()
+            if tokens:
+                name = tokens[0].casefold()
+                check(name not in directives, f"duplicate {name}")
+                directives[name] = tokens[1:]
+        expected = {key: ["'none'"] for key in ("default-src", "base-uri", "object-src", "form-action")}
+        for tag in ("style", "script"):
+            check(tag in self.blocks and self.active is None, f"missing or incomplete {tag}")
+            digest = hashlib.sha256(self.blocks[tag].encode("utf-8")).digest()
+            expected[tag + "-src"] = ["'sha256-" + base64.b64encode(digest).decode("ascii") + "'"]
+        check(directives == expected, "content security policy mismatch")
 
 
 def pages(tmp: Path) -> None:
     out = tmp / "site"
     run("publish", PY, "scripts/build_pages.py", "--output-dir", str(out))
-    html = (out / "index.html").read_text(encoding="utf-8")
+    html = (out / "index.html").read_bytes().decode("utf-8")
     check(bool(html.strip()) and "<main" in html and "<math" in html, "missing document or math")
     ids = re.findall(r'\bid="([^"]+)"', html)
     check(len(ids) == len(set(ids)), "duplicate identifiers")
     from urllib.parse import unquote
-    import base64
 
     for fragment in re.findall(r'href="#([^"]+)"', html):
         check(unquote(fragment) in ids, f"missing fragment {fragment}")
-    for tag in ("style", "script"):
-        blocks = re.findall(fr"<{tag}[^>]*>(.*?)</{tag}>", html, re.S)
-        check(len(blocks) == 1, f"expected one {tag}")
-        digest = base64.b64encode(hashlib.sha256(blocks[0].encode()).digest()).decode()
-        check(f"sha256-{digest}" in html, f"missing {tag} digest")
+    parser = PagePolicy()
+    parser.feed(html)
+    parser.close()
+    parser.validate()
 
 
 def preflight() -> None:
@@ -270,7 +326,7 @@ def main() -> int:
 
             def analysis() -> None:
                 run("mypy", PY, "-m", "mypy", "--strict", "how_to_rate.py", "scripts", "tests")
-                for command in ("self-check", "cases"):
+                for command in ("self-check", "cases", "concepts"):
                     expected[command] = run(command, PY, "-m", "how_to_rate", command)
                     json.loads(expected[command])
 
