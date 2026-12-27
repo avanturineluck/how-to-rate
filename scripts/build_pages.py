@@ -483,7 +483,12 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
             else:
                 draw, keys = diagrams[part]
                 key = keys[ordinal - 1]
-                after[number] = interactive_labs.playground_html(key) if key in interactive_labs.PLAYGROUND_KINDS else draw(key)
+                if key == "pipeline":
+                    after[number] = visual_atlas.section_plate("pipeline-at-sea", plate_src("pipeline-at-sea.webp"))
+                elif key in interactive_labs.PLAYGROUND_KINDS:
+                    after[number] = interactive_labs.playground_html(key)
+                else:
+                    after[number] = draw(key)
                 if key in ("compass", "pir", "loupe", "waterfall"):
                     after[number] = section_plate(owner) + after[number]
                 if owner == concepts:
@@ -566,7 +571,7 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         if chapter == home:
             body += section_plate(home)
             body += visual_atlas.home_atlas_html(links) + interactive_labs.playground_html("budget")
-            body += visual_atlas.pitfall_diagram("comic")
+            body += visual_atlas.picture_story_html(plate_src)
             body += '<div class="cards">' + "".join(card(i, route, "✦") for i in range(1, 6)) + "</div>"
         if chapter == vision:
             body += interactive_labs.playground_html("claim")
@@ -658,13 +663,15 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 [hidden],.hidden{display:none!important}
 .atlas button{cursor:pointer}
 @media(min-width:64rem){.page-panel{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.5rem}
-.page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem)}}
+.page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem)}
+.cali-floating .page-panel>nav{max-height:calc(100vh - 16rem)}}
 @media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
 @media(prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.atlas .page-panel[hidden],.atlas .page-panel{display:block!important;break-before:page}
 .atlas nav{display:none}.atlas table,.atlas figure,.atlas pre{overflow:visible}
 .atlas .cali,.atlas.cali-floating .cali{position:static;pointer-events:auto;flex-direction:row;flex-wrap:wrap;
   max-width:none;margin:1rem 0;filter:none}
+.atlas.cali-tucked .cali>div{display:block}
 .atlas.cali-tucked .cali output{display:block}
 .atlas .cali svg{filter:none}.atlas .cali button{display:none}
 .atlas .art-scroll,.atlas [data-playground]{overflow:visible}

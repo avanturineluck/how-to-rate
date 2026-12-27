@@ -235,14 +235,25 @@ def wheel(tmp: Path, expected: dict[str, str]) -> None:
 
 
 PLATES: dict[str, tuple[str, ...]] = {
-    "index.html": ("cali-prism-hero.webp", "three-worlds-observatory.webp"),
-    "vision.html": ("vision-sea-stations.webp", "four-goals-harbor.webp"),
+    "index.html": (
+        "cali-prism-hero.webp",
+        "three-worlds-observatory.webp",
+        "box-story-1-product-drive.webp",
+        "box-story-2-six-by-six-crate.webp",
+        "box-story-3-tall-and-wide-jam.webp",
+        "box-story-4-balanced-fits.webp",
+    ),
+    "vision.html": (
+        "vision-sea-stations.webp",
+        "pipeline-at-sea.webp",
+        "four-goals-harbor.webp",
+    ),
     "concepts.html": ("six-concept-ateliers.webp", "nautilus-scaling-jetty.webp"),
     "pitfalls.html": ("micro-golf-cliff.webp", "loupe-rounding-bench.webp"),
     "calculus.html": ("calculus-nautilus-chambers.webp", "attribution-sluice-locks.webp"),
     "cases-and-proofs.html": ("kernel-balance-scale.webp", "crystal-archive-vault.webp"),
 }
-PLATE_NAMES = tuple(name for pair in PLATES.values() for name in pair)
+PLATE_NAMES = tuple(name for plates in PLATES.values() for name in plates)
 
 
 def asset_bytes() -> dict[str, bytes]:

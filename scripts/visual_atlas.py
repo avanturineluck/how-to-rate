@@ -84,6 +84,11 @@ _GOALS = (
     "Honest attribution of progress",
 )
 _PLATES = {
+    "pipeline-at-sea": (
+        "Along a stone-and-timber harbor pier, a coastal weather sensor feeds a brass peg-token bench "
+        "and a crystal verification seal press inspected by Cali before a sealed brass cylinder reaches a moored sailboat.",
+        "Pipeline at sea · Trace the sensor bytes through the proof to the boat.",
+    ),
     "index": (
         "Cali holds a prism that splits sunlight into six rays beside brass calipers.",
         "Follow one question into six kinds of progress.",
@@ -345,12 +350,6 @@ def home_atlas_html(links: Mapping[str, str]) -> str:
 
 
 def vision_visuals(key: str) -> str:
-    if key == "pipeline":
-        art = (_trail(("Sensor", "Bytes", "Proof", "Receiver")) +
-               _line("M50 72V30m-20 10q20 -28 40 0M586 62h87l-18 17h-51ZM623 62V14l29 39h-29")
-               + _dot(50, 30) + _label(270, 54, "01001101") + _line("M422 46l12 12l23 -31", "#c85a32", 6)
-               + _line("M15 169" + "q17 -14 34 0t34 0" * 10))
-        return _figure(key, "Pipeline at sea", "Trace the sensor bytes through the proof to the boat.", art)
     if key == "compass":
         art = _line("M360 42V180M145 110H575") + _dot(360, 110, 53, "#ffd89a") + _label(360, 116, "Claim")
         for (x, y), goal in zip(((360, 29), (151, 99), (558, 99), (360, 204)), _GOALS):
@@ -408,27 +407,50 @@ def concept_diagram(key: str) -> str:
     raise ValueError(key)
 
 
-def _comic() -> str:
-    scenes = (
-        ("Fore! Two times nine gives me 18!", _dot(58, 46, 22, "#ffad80") +
-         _line("M58 68v48l-23 32m23 -32l25 32M22 44l36 46l44 -56l14 7") + _label(138, 82, "18!")),
-        ("My delivery box is six by six.", _box(36, 73, 100, 91) +
-         _line("M36 73L8 37H58L86 73L114 37H163L136 73") + _label(86, 126, "6 × 6")),
-        ("Fast is too tall. Small is too wide!", _box(24, 77, 90, 90) +
-         _line("M54 32V167H159", "#ba4229", 5) + _dot(54, 32) + _dot(159, 167)
-         + _label(113, 48, "(2,9)") + _label(133, 142, "(9,2)")),
-        ("Balanced fits! Six times six is 36.", _box(30, 55, 118, 118, "#9de1cf") +
-         _line("M55 110l22 21l44 -57", "#0f5c6e", 9) + _label(91, 158, "36") + _label(84, 37, "✦  ✦  ✦")),
-    )
-    panels = "".join("<figure>" + _svg(f"comic-{i}", f"Panel {i}", caption, art, 176, 190)
-                     + f"<figcaption>“{caption}”</figcaption></figure>"
-                     for i, (caption, art) in enumerate(scenes, 1))
-    return f'<div class="atlas-grid comic">{panels}</div>'
+_STORY_PANELS: tuple[tuple[str, str, str, str], ...] = (
+    (
+        "box-story-1-product-drive",
+        "1 · Winning the product game",
+        "On a coastal clifftop putting green, a tall slender terracotta pillar and a flat wide ochre beam stand on a stone prize plinth with a brass star medallion beside a golf ball, pin flag, and Cali holding brass calipers.",
+        "A narrow 2 × 9 pillar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
+    ),
+    (
+        "box-story-2-six-by-six-crate",
+        "2 · Measuring the delivery box",
+        "On a sunny stone harbor quay beside a moored sailboat, Cali measures the width and height of an open-top square brass-bound oak delivery crate with brass Vernier calipers.",
+        "Down on the harbor quay, Cali checks the sailboat’s square brass-bound delivery crate across both axes: six units wide by six units tall.",
+    ),
+    (
+        "box-story-3-tall-and-wide-jam",
+        "3 · Too tall and too wide",
+        "Two open-top square brass-bound oak delivery crates sit side by side on the harbor dock table: the tall terracotta pillar juts high out the top of the left crate while the wide ochre beam bridges across the top rims of the right crate beside Cali.",
+        "Fast (2 × 9) juts high above the top rim while Small (9 × 2) bridges across the side walls. Both score 18, and neither fits.",
+    ),
+    (
+        "box-story-4-balanced-fits",
+        "4 · Balanced clears every limit",
+        "A square seafoam-teal block sits flush inside the open-top square brass-bound oak delivery crate on the harbor quay beside Cali and the moored sailboat.",
+        "The square 6 × 6 block has product 36, twice the scalar score, yet settles cleanly inside the delivery crate ready to sail.",
+    ),
+)
+
+
+def picture_story_html(plate_src: Callable[[str], str] = lambda name: "assets/" + name) -> str:
+    panels = []
+    for stem, beat_title, alt, beat_prose in _STORY_PANELS:
+        uid = f"webp-{stem}"
+        src = plate_src(stem + ".webp")
+        panels.append(
+            visual_beacon("webp", uid, f"{beat_title} · {beat_prose}")
+            + f'<figure class="comic-panel" id="{uid}"><img width="1248" height="832" '
+            f'src="{escape(src)}" alt="{escape(alt)}"><figcaption><strong>{escape(beat_title)}.</strong> '
+            f'{escape(beat_prose)}</figcaption></figure>'
+        )
+    return ('<div class="picture-story"><strong>Four-Part Picture Story · Why a Small Product Can Miss the Box</strong>'
+            f'<div class="atlas-grid comic">{"".join(panels)}</div></div>')
 
 
 def pitfall_diagram(key: str) -> str:
-    if key == "comic":
-        return _comic()
     if key == "meters":
         art = ""
         for i, tag in enumerate(("Cycles", "Bytes", "Bits")):
@@ -707,8 +729,10 @@ VISUAL_STYLE: str = _theme_style() + """
 }
 .plate {max-width:78rem;width:100%;margin:1.6rem 0}
 .atlas-figure {width:100%;max-width:78rem}
-.plate img,.atlas-art {display:block;width:100%;height:auto;margin:auto}
-.plate img {border-radius:.7rem}
+.picture-story{max-width:78rem;margin:1.6rem auto}
+.picture-story>strong{display:block;font:700 1.4rem/1.35 system-ui,sans-serif;color:var(--theme-ink);margin-bottom:.75rem}
+.plate img,.comic img,.atlas-art {display:block;width:100%;height:auto;margin:auto}
+.plate img,.comic img {border-radius:.7rem}
 .atlas-art {fill:#182633;font:16px system-ui,sans-serif}
 .atlas-art text {font:16px system-ui,sans-serif;fill:#182633}
 [data-playground] {width:100%;max-width:78rem}
@@ -734,16 +758,15 @@ VISUAL_STYLE: str = _theme_style() + """
 .cali>div {flex:1 1 12rem;min-width:0}
 .cali button {display:none}
 .cali-floating .cali button {display:inline-block}
-.cali-floating .cali {position:fixed;right:clamp(.75rem,2.2vw,1.75rem);bottom:clamp(.75rem,2.2vw,1.5rem);z-index:30;
-  align-items:flex-end;flex-wrap:nowrap;flex-direction:row-reverse;gap:.75rem;max-width:min(31rem,calc(100vw - 1.5rem));
+.cali-floating .cali {position:fixed;left:clamp(.75rem,2.2vw,1.75rem);bottom:clamp(.75rem,2.2vw,1.5rem);z-index:30;
+  align-items:flex-end;flex-wrap:nowrap;flex-direction:row;gap:.75rem;max-width:min(31rem,calc(100vw - 1.5rem));
   margin:0;padding:0;background:transparent;border:0;box-shadow:none;pointer-events:none}
 .cali-floating .cali svg {flex:0 0 clamp(9rem,14vw,13.5rem);width:clamp(9rem,14vw,13.5rem);max-width:13.5rem;
   filter:drop-shadow(0 12px 18px #18263338);pointer-events:none}
 .cali-floating .cali>div {pointer-events:auto;flex:0 1 16rem;background:#fffdf9f5;border:2px solid #0f5c6e;
   border-radius:1.1rem;padding:.75rem .9rem;box-shadow:0 10px 26px #18263329}
-.cali-floating.cali-tucked .cali output,.cali-floating.cali-tucked .cali [data-cali-tips] {display:none}
-.cali-floating.cali-tucked .cali svg {flex-basis:6rem;width:6rem;max-width:6rem}
-.cali-floating.cali-tucked .cali>div {padding:.35rem .5rem;flex:0 0 auto}
+.cali-floating.cali-tucked .cali>div {display:none}
+.cali-floating.cali-tucked .cali svg {pointer-events:auto;cursor:pointer}
 @media(max-width:42rem) {
   .cali-floating .cali svg {flex-basis:6.5rem;width:6.5rem}
   .cali-floating .cali>div {padding:.4rem;font-size:.875rem}
@@ -769,7 +792,6 @@ VISUAL_STYLE: str = _theme_style() + """
 .cali-eyes,.cali-prop {transform-box:fill-box;transform-origin:center}
 .cali-floating .cali-eyes {animation:cali-blink 5.4s ease-in-out infinite}
 .cali-floating .cali-prop {animation:cali-lift 3.2s ease-in-out infinite}
-.cali-floating.cali-tucked .cali :is(svg,g) {animation:none}
 @media (prefers-reduced-motion: reduce) {
   html,body,*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -779,6 +801,40 @@ VISUAL_SCRIPT: str = """
 (() => {
   document.body.classList.add("cali-floating");
   const positions = new WeakMap();
+  const mascots = document.querySelectorAll(".cali svg");
+  function setTucked(tucked, activeCali) {
+    document.body.classList.toggle("cali-tucked", tucked);
+    document.querySelectorAll("[data-cali-dock]").forEach(dock => {
+      dock.setAttribute("aria-expanded", String(!tucked));
+    });
+    mascots.forEach(svg => {
+      if (tucked) {
+        svg.setAttribute("tabindex", "0");
+        svg.setAttribute("role", "button");
+        svg.setAttribute("aria-label", "Show Cali question box");
+        svg.setAttribute("aria-expanded", "false");
+      } else {
+        svg.setAttribute("role", "img");
+        svg.removeAttribute("tabindex");
+        svg.removeAttribute("aria-label");
+        svg.removeAttribute("aria-expanded");
+      }
+    });
+    activeCali.querySelector(tucked ? "svg" : "[data-cali-tips]").focus({preventScroll:true});
+  }
+  mascots.forEach(svg => {
+    const cali = svg.closest(".cali");
+    function reopen(event) {
+      if (!document.body.classList.contains("cali-tucked")) return;
+      if (event.type === "keydown") {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+      }
+      setTucked(false, cali);
+    }
+    svg.addEventListener("click", reopen);
+    svg.addEventListener("keydown", reopen);
+  });
   document.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest("button");
@@ -786,11 +842,7 @@ VISUAL_SCRIPT: str = """
     const cali = button.closest(".cali");
     if (!cali) return;
     if (button.hasAttribute("data-cali-dock")) {
-      const tucked = document.body.classList.toggle("cali-tucked");
-      document.querySelectorAll("[data-cali-dock]").forEach(dock => {
-        dock.setAttribute("aria-expanded", String(!tucked));
-        dock.textContent = tucked ? "Cali ▴" : "Tuck ▾";
-      });
+      setTucked(true, cali);
       return;
     }
     if (!button.hasAttribute("data-cali-tips")) return;

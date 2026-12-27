@@ -127,7 +127,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_plate_dimensions(self) -> None:
         plates = sorted((ROOT / "docs/assets").glob("*.webp"))
-        self.assertEqual(len(plates), 12)
+        self.assertEqual(len(plates), 17)
         for plate in plates:
             with self.subTest(plate=plate.name), plate.open("rb") as stream:
                 header = stream.read(30)
@@ -160,12 +160,18 @@ class PublicationTests(unittest.TestCase):
             html = path.read_bytes().decode("utf-8-sig")
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
         self.assertIn('width="1248" height="832"', html)
-        self.assertEqual(html.count('<figure class="plate"'), 12)
-        for chapter in chapters:
-            self.assertEqual(chapter.count('<figure class="plate"'), 2)
+        self.assertEqual(html.count('<figure class="plate"'), 13)
+        self.assertEqual(html.count('<figure class="comic-panel"'), 4)
+        for spec, chapter in zip(atlas.PAGES, chapters, strict=True):
+            self.assertEqual(chapter.count('<figure class="plate"'), 3 if spec.filename == "vision.html" else 2)
+            self.assertEqual(chapter.count('<figure class="comic-panel"'), 4 if spec.filename == "index.html" else 0)
         self.assertIn("position:fixed", html)
-        for token in ("infinite", "cali-floating", "cali-tucked", ":where(.atlas) svg", "scroll-margin-bottom:12rem"):
+        for token in ("infinite", "cali-floating", "cali-tucked", ":where(.atlas) svg", "scroll-margin-bottom:12rem",
+                      "left:clamp(.75rem,2.2vw,1.75rem)", ".cali-floating.cali-tucked .cali>div",
+                      ".atlas.cali-tucked .cali>div{display:block}", "Show Cali question box", "setTucked"):
             self.assertIn(token, html)
+        for token in ("right:clamp(.75rem,2.2vw,1.75rem)", "flex-direction:row-reverse", "Cali ▴"):
+            self.assertNotIn(token, html)
         surface = self.assert_policy(html)
         self.assertEqual(len(surface.controls["data-cali-dock"]), 6)
         chapter_ids = {spec.filename: self.assert_policy(doc).ids for spec, doc in zip(atlas.PAGES, chapters, strict=True)}
@@ -270,9 +276,26 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(len(lab.controls["data-" + field]), 1)
             self.assertEqual(len(lab.controls["data-result"]), 1)
         visible = " ".join(surface.text)
-        comic = atlas.pitfall_diagram("comic")
-        self.assertIn(comic, html)
-        self.assertIn(comic, first[Path("index.html")].decode("utf-8-sig"))
+        self.assertIn(atlas.picture_story_html(), first[Path("index.html")].decode("utf-8-sig"))
+        self.assertIn(atlas.section_plate("pipeline-at-sea", "assets/pipeline-at-sea.webp"),
+                      first[Path("vision.html")].decode("utf-8-sig"))
+        for stem in (
+            "pipeline-at-sea",
+            "box-story-1-product-drive",
+            "box-story-2-six-by-six-crate",
+            "box-story-3-tall-and-wide-jam",
+            "box-story-4-balanced-fits",
+        ):
+            self.assertIn(f'id="webp-{stem}"', html)
+        for obsolete in (
+            "Fore! Two times nine gives me 18!",
+            "My delivery box is six by six.",
+            "Fast is too tall. Small is too wide!",
+            "Balanced fits! Six times six is 36.",
+            "svg-comic-",
+            "svg-pipeline",
+        ):
+            self.assertNotIn(obsolete, html)
         concepts = [title for level, _, title in source_titles if level == "3"][2:8]
         for title in ("Three Worlds", "Truth without trust", "Real-world deployment fitness",
                       "Cumulative, reusable science", "Honest attribution of progress", *concepts):
@@ -285,6 +308,15 @@ class PublicationTests(unittest.TestCase):
             "Follow one question into six kinds of progress.",
             "Judgment, search, and checking converge on one reproducible claim.",
             "Trace the claim from the instrument to the receiver.",
+            "Pipeline at sea · Trace the sensor bytes through the proof to the boat.",
+            "1 · Winning the product game",
+            "A narrow 2 × 9 pillar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
+            "2 · Measuring the delivery box",
+            "Down on the harbor quay, Cali checks the sailboat’s square brass-bound delivery crate across both axes: six units wide by six units tall.",
+            "3 · Too tall and too wide",
+            "Fast (2 × 9) juts high above the top rim while Small (9 × 2) bridges across the side walls. Both score 18, and neither fits.",
+            "4 · Balanced clears every limit",
+            "The square 6 × 6 block has product 36, twice the scalar score, yet settles cleanly inside the delivery crate ready to sail.",
             "Four shared goals anchor every measurement around one honest claim.",
             "Visit each workshop with a different measurement question.",
             "Asymptotic curves meet finite panels across ordered scales.",
@@ -297,7 +329,7 @@ class PublicationTests(unittest.TestCase):
         ):
             self.assertIn(caption, visible)
         for draw, keys in (
-            (atlas.vision_visuals, ["pipeline","compass"]),
+            (atlas.vision_visuals, ["compass"]),
             (atlas.concept_diagram, ["dag","midstate","prefix","corridor","pir","memory"]),
             (atlas.pitfall_diagram, ["meters","blind-spot","fan","cliff"]),
             (atlas.calculus_diagram, ["bridge","guards","ratio","yukon"]),
