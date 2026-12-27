@@ -1,0 +1,660 @@
+# SPDX-License-Identifier: MIT-0
+"""Immutable reading map and self-contained illustrations for How to Rate."""
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from html import escape
+from math import log2
+
+
+@dataclass(frozen=True)
+class PageSpec:
+    slug: str
+    title: str
+    filename: str
+    nav_label: str
+    part: int
+    h3s: tuple[int, ...]
+    pose: str
+    plate: str | None
+    tips: tuple[str, ...]
+
+PAGES: tuple[PageSpec, ...] = (
+    PageSpec("index", "How to Rate at a Glance", "index.html", "Atlas", 0, (), "prism",
+             "cali-prism-hero.webp", ("One question, six rays!", "Which limit bites first?")),
+    PageSpec("vision", "Part I: Shared Vision & Four Common Goals", "vision.html", "Vision",
+             1, (1, 2), "messenger", "vision-sea-stations.webp",
+             ("Proof mail for the lighthouse!", "Which bytes reached the boat?")),
+    PageSpec("concepts", "Part II: Six Core Concepts", "concepts.html", "Concepts",
+             2, (1, 2, 3, 4, 5, 6), "juggler", "six-concept-ateliers.webp",
+             ("Six ideas in the air!", "Can two branches share that node?")),
+    PageSpec("pitfalls", "Part III: Narrow Measurement Sticks & Micro-Golf Traps",
+             "pitfalls.html", "Pitfalls", 3, (1, 2, 3, 4), "cliff", "micro-golf-cliff.webp",
+             ("Mind the last compression!", "Zoom in before calling a tie.")),
+    PageSpec("calculus", "Part IV (1): The Rating & Attribution Calculus", "calculus.html",
+             "Calculus", 4, (1, 2, 3, 4, 5), "loupe", None,
+             ("Check the key before the score!", "Fifteen twice. What changed?")),
+    PageSpec("cases-and-proofs", "Part IV (2): Case Dossiers, Decompositions, Harness Guide & 28 Kernel Proofs",
+             "cases-and-proofs.html", "Cases & proofs", 4, (6, 7, 8, 9, 10), "judge",
+             "kernel-balance-scale.webp", ("Show me the premises!", "Which claim did the kernel check?")),
+)
+
+_EARLY = "2026-12-27T10:14:16Z"
+_LATE = "2026-12-27T11:52:46Z"
+_PINS = {
+    "Layr-Labs/shrincs.golf": ("79e069af35c6cc7b8ed2ebdb166ee297db099754", _EARLY),
+    "Layr-Labs/commit.golf": ("f86a4e12660e10b0256fd06587d6244048e03524", _EARLY),
+    "Layr-Labs/recursion.fast": ("58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13", _EARLY),
+    "Layr-Labs/hermite-svp": ("f07becf105b498dd398432d0f7c419c0ffa5da71", _EARLY),
+    "Layr-Labs/doubly-efficient-pir": ("f21931ad5a240929bf973f0102e9ad9b93a38e26", _EARLY),
+    "Layr-Labs/ecdsafail-challenge": ("a47300a2c2b9618daa705750b71ee862a2ee2961", _LATE),
+    "Layr-Labs/consensus-fast-public": ("4324f3d69b5fc155594e0782e3b9340a6e58491a", _LATE),
+    "SHRINCS/shrincs-bip": ("f1af5a76edaec3dc7330bad2a237c08b0f78fc1b", _LATE),
+    "Layr-Labs/openrsi-problems": ("33b19531888a7360dffb4d46db6af6df943075a7", _EARLY),
+}
+_ISSUES = {
+    "https://github.com/Layr-Labs/shrincs.golf/issues/929": _LATE,
+    "https://github.com/Layr-Labs/hermite-svp/issues/546": _LATE,
+    "https://github.com/Layr-Labs/hermite-svp/issues/148": _EARLY,
+    "https://github.com/Layr-Labs/hermite-svp/issues/3741": _EARLY,
+    "https://github.com/Layr-Labs/shrincs.golf/issues/630": _EARLY,
+    "https://github.com/Layr-Labs/shrincs.golf/issues/861": _EARLY,
+    "https://github.com/Layr-Labs/commit.golf/issues/72": _EARLY,
+    "https://github.com/Layr-Labs/recursion.fast/issues/362": _EARLY,
+}
+_PROOFS = {
+    "Dominance": "weak_refl weak_trans same_refl same_symm same_trans strict_irrefl strict_trans guard_refl guard_trans guard_mismatch append_iff box_mono corner_uneliminated panel_extension_splits",
+    "Quantization": "rat_refl rat_scale mono_pair collision_tie tradeoff false_strict reflect_lt chebyshev_fit_iff",
+    "Attribution": "delta_self delta_reverse delta_chain telescope_four shift_invariant off_target_zero",
+}
+_CONCEPTS = (
+    ("Structural and algebraic invention", "structural-and-algebraic-invention", "ΔA"),
+    ("Model fidelity and security-boundary integrity", "model-fidelity-and-security-boundary-integrity", "Contract and compare"),
+    ("Composable proof architecture", "composable-proof-architecture", "Guard and order lemmas"),
+    ("Multi-regime trade-off mastery", "multi-regime-trade-off-mastery", "Chebyshev boxes"),
+    ("Asymptotic-to-finite scaling coherence", "asymptotic-to-finite-scaling-coherence", "Ordered panels and Δθ₀"),
+    ("Systems and hardware realization craft", "systems-and-hardware-realization-craft", "ΔI"),
+)
+_GOALS = (
+    "Truth without trust",
+    "Real-world deployment fitness",
+    "Cumulative, reusable science",
+    "Honest attribution of progress",
+)
+_PLATES = {
+    "index": ("Cali holds a prism that splits sunlight into six rays beside brass calipers.",
+               "Follow one question into six kinds of progress."),
+    "vision": ("A glowing scroll travels between a lighthouse and a boat above Cali.",
+               "Trace the claim from the instrument to the receiver."),
+    "concepts": ("Six workshop rooms contain a loom, a vault, blocks, doors, a telescope and gears.",
+               "Visit each workshop with a different measurement question."),
+    "pitfalls": ("A golf ball rests near a cliff while Cali waves a red flag above a grid.",
+               "A tiny change can cross a hard limit."),
+    "cases-and-proofs": ("Cali inspects a crystal beside four tiers of brass balances.",
+               "Match each checked statement to its assumptions."),
+}
+
+
+def safe_comment(text: str) -> str:
+    clean = text.strip()
+    if not clean or "\0" in text or "--" in text or clean[0] in "->" or clean[-1] in "->":
+        raise ValueError("Invalid comment")
+    return "<!-- " + text + " -->"
+
+
+def _field(value: str) -> str:
+    if not value.strip() or len(value.splitlines()) != 1 or value.endswith(("\n", "\r")):
+        raise ValueError("Expected one line")
+    safe_comment(value)
+    return value
+
+
+def section_beacon(anchor: str, part: int, page_slug: str) -> str:
+    if page_slug != "standalone" and page_slug not in {page.slug for page in PAGES}:
+        raise ValueError(page_slug)
+    return safe_comment(f"[SCOUT:SECTION id={_field(anchor)} part={part} page={_field(page_slug)}]")
+
+
+def visual_beacon(kind: str, visual_id: str, title: str) -> str:
+    if kind not in ("svg", "webp", "interactive", "mascot"):
+        raise ValueError(kind)
+    return safe_comment(f"[SCOUT:VISUAL kind={_field(kind)} id={_field(visual_id)} title={_field(title)}]")
+
+
+def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[int, str, str], ...]]) -> str:
+    if page_slug != "standalone" and not any(p.slug == page_slug for p in PAGES):
+        raise ValueError(page_slug)
+    lines = [r"""=== AGENT SCOUT ATLAS ===
+          .======.
+        ./ ..  .. \.
+       /  .==..==.  \
+       \  .......   /
+        .=..====..=.
+        /./ /..\\ \\.\
+        ..=""",
+             "[SCOUT:THESIS] Check eligibility before ordering. Compare only under a shared key.",
+             f"[SCOUT:PAGE] {page_slug}", "[SCOUT:SITEMAP]"]
+    for page in PAGES:
+        if page.slug not in sitemap_anchors:
+            raise ValueError(page.slug)
+        lines.append(page.filename + " " + page.title)
+        for level, title, fragment in sitemap_anchors[page.slug]:
+            lines.append(f"H{level} {page.filename}#{_field(fragment)} {_field(title)}")
+    lines.append("[SCOUT:CONCEPTS]")
+    lines.extend(f"{name} → {instrument}" for name, _, instrument in _CONCEPTS)
+    lines.append("[SCOUT:CASES]")
+    for index, (repo, (revision, instant)) in enumerate(_PINS.items()):
+        if index == 7:
+            lines.append("Companion ledger")
+        summary = " · ".join(("", *_DOSSIERS[index])) if index < 7 else ""
+        lines.append(f"{repo} {revision} {instant}{summary}")
+    lines.extend(f"{url} {stamp}" for url, stamp in _ISSUES.items())
+    lines.extend(("[SCOUT:CODEBASE]", "how_to_rate.py",
+                  "Direction Relation Contract Axis Entry Attribution Finding Audit",
+                  "Concept ConceptGuide concepts Case exact compare frontier linear",
+                  "product chebyshev slack attribute audit_yukon_manifest cases self_check main",
+                  "CLI audit cases concepts self-check"))
+    lines.extend(f"HowToRate.{module} {names}" for module, names in _PROOFS.items())
+    return safe_comment("\n".join(lines))
+
+
+def hero_plate(page_slug: str, src: str) -> str:
+    if page_slug not in _PLATES:
+        raise ValueError(page_slug)
+    alt, caption = _PLATES[page_slug]
+    uid = "webp-" + page_slug
+    return (visual_beacon("webp", uid, caption) +
+            f'<figure class="plate" id="{uid}"><img width="780" height="520" src="{escape(src)}" '
+            f'alt="{escape(alt)}"><figcaption>{escape(caption)}</figcaption></figure>')
+
+
+def _svg(key: str, title: str, desc: str, art: str, width: int = 720, height: int = 220) -> str:
+    uid = "svg-" + key
+    return (visual_beacon("svg", uid, title) +
+            f'<svg id="{uid}" class="atlas-art" viewBox="0 0 {width} {height}" role="img" '
+            f'xmlns="http://www.w3.org/2000/svg"><title>{escape(title)}</title>'
+            f'<desc>{escape(desc)}</desc>{art}</svg>')
+
+
+def _label(x: int, y: int, words: str) -> str:
+    return f'<text x="{x}" y="{y}" text-anchor="middle">{escape(words)}</text>'
+
+
+def _line(d: str, color: str = "#0f5c6e", weight: int = 3) -> str:
+    return f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{weight}" stroke-linecap="round"/>'
+
+
+def _dot(x: int, y: int, r: int = 7, color: str = "#c85a32") -> str:
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{color}"/>'
+
+
+def _box(x: int, y: int, w: int, h: int, fill: str = "#ffedc7") -> str:
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" stroke="#0f5c6e" fill="{fill}"/>'
+
+
+def _figure(key: str, title: str, note: str, art: str, height: int = 220) -> str:
+    return ('<figure class="atlas-figure"><div class="art-scroll" tabindex="0">' +
+            _svg(key, title, note, art, 720, height) +
+            f'</div><figcaption><strong>{escape(title)}</strong> · {escape(note)}</figcaption></figure>')
+
+
+def _rays() -> str:
+    return "".join(_line(f"M283 92L396 {y}", hue, 5) for y, hue in
+                   zip(range(32, 153, 24), ("#ac3652", "#c85a32", "#d9822b", "#488444", "#0f5c6e", "#685488")))
+
+
+def cali_mascot(pose: str, tips: tuple[str, ...]) -> str:
+    if not tips or any(not tip.strip() for tip in tips):
+        raise ValueError("Missing tips")
+    if pose == "prism":
+        prop = (_rays() + _line("M205 92H260", "#bf8b2a", 7) +
+                '<path d="M244 122L274 54L309 122Z" fill="#b9ece3" stroke="#182633"/>')
+    elif pose == "messenger":
+        prop = (_box(224, 68, 109, 72) + _line("M225 70L278 110L332 70") + _dot(278, 109, 10)
+                + _line("M344 86h35m-35 16h21", "#b98124"))
+    elif pose == "juggler":
+        prop = _line("M192 116Q279 -66 374 116", "#c89337", 1)
+        for i, y in enumerate((98, 58, 34, 34, 58, 98)):
+            x = 206 + i * 32
+            prop += _dot(x, y, 15, "#9fe3d2" if i % 2 else "#ffc180") + _label(x, y + 6, str(i + 1))
+    elif pose == "cliff":
+        prop = (_line("M251 147L269 24", "#795816", 5) +
+                '<path fill="#c33830" d="M269 24Q303 8 351 42L261 76Z"/>'
+                '<path fill="#0f5c6e" d="M221 171H343L324 211H197Z"/>' + _dot(310, 161, 10))
+    elif pose == "loupe":
+        prop = (_line("M179 135L227 191", "#916019", 13) + _dot(155, 106, 44, "#bdeee9")
+                + _dot(155, 106, 39, "white") + _dot(169, 102, 24, "#182633") + _dot(161, 94, 8, "white")
+                + _line("M228 184H329m-85 -15v15m24 -25v25m24 -38v38"))
+    elif pose == "judge":
+        prop = (_line("M285 68V173M221 69H349M221 69l-24 57h48l-24 -57M349 69l-24 57h48l-24 -57",
+                      "#996819", 4) + '<path d="M333 104L349 86L365 104L349 125Z" fill="#0f8b91"/>'
+                + _dot(285, 68, 8))
+    else:
+        raise ValueError(pose)
+    body = """<g class="cali-float" stroke="#182633" stroke-width="3">
+    <path d="M85 65Q7 64 54 123Q33 157 93 141L171 138Q228 116 178 61Z" fill="#49b3ad"/>
+    <path d="M58 103Q58 8 125 15Q197 20 180 129Q183 153 212 144Q225 181 163 172
+    Q174 210 132 189Q108 218 96 173Q40 208 51 171Q24 181 23 146Q69 158 58 103Z" fill="#ff906c"/>
+    <path d="M75 143Q52 191 33 155M112 160Q97 201 81 186M144 153Q160 196 175 178" fill="none"/>
+    <path d="M162 150Q216 188 249 134" stroke="#c85a32" stroke-width="14" fill="none"/>
+    <path d="M112 134q13 14 26 -2" fill="none"/>
+    <path d="M69 62q12 -15 27 -10M143 52q16 -12 29 5" fill="none"/>"""
+    body += ('<g class="cali-eyes"><circle cx="97" cy="99" r="30" fill="white"/>'
+             '<circle cx="155" cy="99" r="29" fill="white"/>')
+    gaze = 7 if pose in ("judge", "juggler", "prism") else 0
+    for x in (106, 164):
+        body += _dot(x, 101 - gaze, 16, "#182633") + _dot(x - 5, 95 - gaze, 5, "white")
+    body += "</g></g>"
+    brass = (_line("M15 169H119M29 145V186L39 175M65 145V186L55 175", "#976013", 7)
+             + _box(54, 160, 28, 16) + "".join(_line(f"M{x} 166v6", "#69420e", 1) for x in range(58, 116, 5)))
+    uid = "mascot-" + pose
+    gestures = {
+        "prism": "splits a beam into six colors",
+        "messenger": "delivers a sealed letter",
+        "juggler": "juggles six numbered tokens",
+        "cliff": "waves a warning flag",
+        "loupe": "magnifies a scale",
+        "judge": "weighs a crystal",
+    }
+    title = "Cali " + gestures[pose]
+    drawing = body + brass + '<g class="cali-prop">' + prop + "</g>"
+    return (visual_beacon("mascot", uid, title) + f'<aside class="cali" id="{uid}">' +
+            _svg(uid, title, "A curious cuttlefish with brass Vernier calipers. " + tips[0], drawing, 410, 220) +
+            f'<div><button type="button" data-cali-tips="{escape(json.dumps(tips, ensure_ascii=False))}">'
+            f'Ask Cali</button><output aria-live="polite">{escape(tips[0])}</output></div></aside>')
+
+
+def _trail(words: tuple[str, ...]) -> str:
+    step = 700 // len(words)
+    art = _line("M60 110H660")
+    for i, word in enumerate(words):
+        x = 10 + i * step
+        art += _box(x, 79, step - 14, 62, "#cceee6" if i % 2 else "#ffedc7")
+        art += _label(x + step // 2 - 7, 116, word)
+        if i:
+            art += _line(f"M{x-10} 104l7 6l-7 6")
+    return art
+
+
+def home_atlas_html(links: Mapping[str, str]) -> str:
+    if any(not links.get(p.slug) for p in PAGES[1:]) or any(not links.get(k) for _, k, _ in _CONCEPTS):
+        raise ValueError("Incomplete atlas links")
+    art = _line("M205 48L360 152L515 48ZM360 48V152")
+    for x, name in zip((125, 360, 595), ("Human judgment", "Automated search", "Kernel checking")):
+        art += _box(x-100, 19, 200, 53) + _label(x, 52, name)
+    art += _dot(360, 152, 30, "#0f5c6e") + _label(360, 203, "One reproducible claim")
+    goals = "".join(f'<a href="{escape(links["vision"])}">{goal}</a>' for goal in _GOALS)
+    stars = "".join(f'<a href="{escape(links[key])}"><strong>✦ {name}</strong><br>{tool}</a>'
+                    for name, key, tool in _CONCEPTS)
+    return (_figure("three-worlds", "Three Worlds", "Choose the question, search for a witness and check its proof.", art)
+            + f'<div class="atlas-grid">{goals}</div><div class="atlas-grid">{stars}</div>')
+
+
+def vision_visuals(key: str) -> str:
+    if key == "pipeline":
+        art = (_trail(("Sensor", "Bytes", "Proof", "Receiver")) +
+               _line("M50 72V30m-20 10q20 -28 40 0M586 62h87l-18 17h-51ZM623 62V14l29 39h-29")
+               + _dot(50, 30) + _label(270, 54, "01001101") + _line("M422 46l12 12l23 -31", "#c85a32", 6)
+               + _line("M15 169" + "q17 -14 34 0t34 0" * 10))
+        return _figure(key, "Pipeline at sea", "Trace the sensor bytes through the proof to the boat.", art)
+    if key == "compass":
+        art = _line("M360 42V180M145 110H575") + _dot(360, 110, 53, "#ffd89a") + _label(360, 116, "Claim")
+        for (x, y), goal in zip(((360, 29), (151, 99), (558, 99), (360, 204)), _GOALS):
+            art += _label(x, y, goal)
+        return _figure(key, "Goal compass", "Ask who checks, deploys, builds on and earns credit for the claim.", art)
+    raise ValueError(key)
+
+
+def concept_diagram(key: str) -> str:
+    if key == "dag":
+        art = _line("M55 60H266M55 161H266M456 60L560 110L456 161M664 60L560 110L664 161")
+        for x in (55, 266, 456, 664):
+            art += _dot(x, 60) + _dot(x, 161)
+        for x, y in ((162, 60), (162, 161), (560, 110)):
+            art += _dot(x, y, 22, "#fcab82" if x == 162 else "#94dbc7") + _label(x, y+6, "A")
+        art += _label(162, 27, "Two evaluations") + _label(560, 27, "One evaluation")
+        return _figure(key, "Shared subgraph", "Two uses can share A when their inputs match.", art)
+    if key == "midstate":
+        art = (_box(35, 44, 160, 48) + _label(115, 74, "16 B · key") + _label(473, 74, "48 B · seed + two roots")
+               + _box(35, 128, 160, 45, "#99e0cf") + _box(195, 128, 480, 45)
+               + _label(115, 156, "16 B seed") + _label(435, 156, "48 B zeros")
+               + _line("M195 107V186", "#bb472a", 4) + _label(355, 205, "T_sl · first block"))
+        return _figure(key, "Midstate boundary", "Reuse the first block only under a matching seed and policy.", art)
+    if key == "prefix":
+        art = _line("M138 171L229 101L303 171M229 101V170")
+        for i in range(5):
+            art += _box(48+i*115, 77-i*8, 118, 34+16*i, "#bdebe5" if i%2 else "#f9cf81")
+        art += _label(360, 24, "Certificate scope") + _label(590, 102, "1..32")
+        art += "".join(_dot(370+10*i, 177, 4) for i in range(32))
+        return _figure(key, "Prefix telescope", "Check every dimension from 1 through 32 at cutoff 32.", art)
+    if key == "corridor":
+        art = "".join(_label(275 + 155*i, 38, name) for i, name in enumerate(("Broadcast", "Bridge", "Prover")))
+        for i, name in enumerate(("A", "B", "C")):
+            y = 81 + 53*i
+            art += _label(92, y, name)
+            for j in range(3):
+                x = 275 + 155*j
+                art += _box(x-68, y-28, 136, 41, "#a8e8d1" if i == j else "#fbf8f1")
+                art += _label(x, y, "✓ FIT" if i == j else "×")
+        return _figure(key, "Office corridor", "The broadcaster admits A, the bridge B and the prover C.", art)
+    if key == "pir":
+        art = _line("M52 20V180H685M52 180L652 30") + _label(679, 202, "n") + _label(45, 16, "Work")
+        curve = " ".join(f"L{52+n/2:.1f} {180-log2(n)**3/8:.2f}" for n in range(1, 1201, 8))
+        art += _line("M52 180" + curve, "#bc4622")
+        art += _label(335, 65, "log₂³ n") + _label(585, 25, "n") + _dot(543, 57) + _label(496, 131, "Crossover near 982")
+        return _figure(key, "Illustrative PIR work", "At n = 512 the cube is 729. At 1024 it is 1000.", art)
+    if key == "memory":
+        art = _line("M66 110L164 44L261 110L164 176Z")
+        for x, y, tag in ((66,110,"A"), (164,44,"B"), (164,176,"C"), (261,110,"D")):
+            art += _dot(x, y, 21, "#ffc580") + _label(x, y+6, tag)
+        art += _label(486, 38, "Last use determines release")
+        for i, tag in enumerate("ABCD"):
+            art += _label(342, 78+34*i, tag) + _box(374+i*55, 60+i*34, 155 if i in (0, 3) else 265-55*i, 22, "#9fe1d0")
+        return _figure(key, "Memory lanes", "Release A after C reads it. B and C stay live until D.", art)
+    raise ValueError(key)
+
+
+def _comic() -> str:
+    scenes = (
+        ("Fore! Two times nine gives me 18!", _dot(58, 46, 22, "#ffad80") +
+         _line("M58 68v48l-23 32m23 -32l25 32M22 44l36 46l44 -56l14 7") + _label(138, 82, "18!")),
+        ("My delivery box is six by six.", _box(36, 73, 100, 91) +
+         _line("M36 73L8 37H58L86 73L114 37H163L136 73") + _label(86, 126, "6 × 6")),
+        ("Fast is too tall. Small is too wide!", _box(24, 77, 90, 90) +
+         _line("M54 32V167H159", "#ba4229", 5) + _dot(54, 32) + _dot(159, 167)
+         + _label(113, 48, "(2,9)") + _label(133, 142, "(9,2)")),
+        ("Balanced fits! Six times six is 36.", _box(30, 55, 118, 118, "#9de1cf") +
+         _line("M55 110l22 21l44 -57", "#0f5c6e", 9) + _label(91, 158, "36") + _label(84, 37, "✦  ✦  ✦")),
+    )
+    panels = "".join("<figure>" + _svg(f"comic-{i}", f"Panel {i}", caption, art, 176, 190)
+                     + f"<figcaption>“{caption}”</figcaption></figure>"
+                     for i, (caption, art) in enumerate(scenes, 1))
+    return f'<div class="atlas-grid comic">{panels}</div>'
+
+
+def pitfall_diagram(key: str) -> str:
+    if key == "comic":
+        return _comic()
+    if key == "meters":
+        art = ""
+        for i, tag in enumerate(("Cycles", "Bytes", "Bits")):
+            y = 42 + i*68
+            art += _line(f"M230 {y}L501 109") + _box(22, y-26, 208, 52) + _label(78, y+6, tag)
+            art += "".join(_dot(131+j*16, y, 6, "#0f5c6e") for j in range(i+2))
+        return _figure(key, "Three meters", "Keep each counter so readers can change the tariff.",
+                       art + _dot(535, 109, 61, "#f7b371") + _label(535, 116, "Score"))
+    if key == "blind-spot":
+        art = _line("M44 28V183H328M397 28V183H688")
+        art += _line("M74 3L89 63L104 93L134 123L164 138L224 153L314 163")
+        art += _label(215, 30, "xy = 12") + _label(540, 30, "x + y = 10")
+        art += _line("M427 48L667 168", "#99621b")
+        art += _line("M397 93H577V183", "#bc4622", 2)
+        for x, y, name in ((104, 93, "(2,6)"), (134, 123, "(3,4)"),
+                           (427, 48, "(1,9)"), (577, 93, "(6,6)"), (667, 168, "(9,1)")):
+            art += _dot(x, y) + _label(min(x+25, 683), y-12, name)
+        return _figure(key, "Two blind spots", "Equal products mask a trade. A fixed sum can skip a feasible middle.", art)
+    if key == "cliff":
+        art = (_label(169, 33, "4121S − 5024N") + _line("M32 117H311", "#c85a32", 8)
+               + _line("M162 117H311", "#0f5c6e", 9) + _label(162, 157, "0") + _label(282, 157, "5024")
+               + _line("M162 96v41M282 96v41") + _label(173, 194, "One compression freed")
+               + '<path d="M398 118l104 -42l112 42v46l-104 44l-112 -44Z" fill="#abe1d8"/>'
+               + _line("M398 118l112 44l104 -44M510 162v46M432 132V39", "#164553")
+               + _dot(432, 39) + _label(552, 45, "Copy (1,1,30)") + _label(512, 127, "6 × 6 × 3"))
+        return _figure(key, "Ceiling cliff", "Zero slack passes. Copy exceeds the Gamma limit tenfold.", art)
+    if key == "fan":
+        art = (_line("M50 20V184H680M66 184L654 24") + _line("M66 104H654", "#bd4628")
+               + _line("M66 184Q286.5 184 507 4", "#946016") + _dot(360, 104)
+               + _label(370, 62, "(128,256)") + _label(611, 210, "Input size") + _label(63, 16, "Cost"))
+        art += _label(600, 94, "Constant") + _label(515, 46, "Quadratic") + _label(652, 22, "Linear")
+        return _figure(key, "Scaling fan", "All three models agree at 128. Sample both sides to distinguish their slopes.", art)
+    raise ValueError(key)
+
+
+def calculus_diagram(key: str) -> str:
+    if key == "bridge":
+        art = ""
+        for i, (name, _, tool) in enumerate(_CONCEPTS):
+            y = 27 + 33*i
+            art += _label(195, y, name) + _line(f"M390 {y-5}h70l-7 -6m7 6l-7 6") + _label(578, y, tool)
+        return _figure(key, "Measurement bridge", "Choose an instrument for the change you want to isolate.", art)
+    if key == "guards":
+        art = "".join(_box(60+45*i, 13+50*i, 600-90*i, 44, "#b8e4de" if i%2 else "#ffedc7")
+                      + _label(360, 41+50*i, name) for i, name in enumerate(
+                          ("Eligibility", "Matching key", "Directed cells", "Relation")))
+        return _figure(key, "Four guards", "Only eligible entries with matching keys reach cell comparison.", art)
+    if key == "ratio":
+        art = (_box(65, 26, 258, 163, "#caefe7") + _line("M65 189H280V120", "#bc4628", 5)
+               + _dot(280, 120) + _label(186, 178, "5/6") + _label(205, 56, "Target 6 × 7")
+               + _label(450, 122, "5/6 vs 3/7") + _label(535, 167, "Largest share = 5/6"))
+        return _figure(key, "Target ratio", "For (5,3) against (6,7), work uses the largest share.", art)
+    if key == "yukon":
+        art = _line("M90 110H183V39H248M183 110H248M183 110V182H248")
+        for i, pointer in enumerate(("/description", "/tracks/0/description", "/indexedTracks/trackTemplate")):
+            art += _box(248, 13+71*i, 440, 52) + _label(468, 45+71*i, f"v{i+1}   {pointer}")
+        return _figure(key, "Yukon pointers", "Follow the version to the description or indexed template.", art + _label(54, 115, "Root"))
+    raise ValueError(key)
+
+
+_DOSSIERS = (
+    ("Minimize signature bytes, then program bytes", "Stateless key and universal verifier limits", "A short mean can hide signing tails."),
+    ("Minimize prover cycles and opening-proof bytes", "Binding and hiding at 120 bits for 128 openings", "Changing a tariff can reverse the order."),
+    ("Minimize prover seconds and proof bytes", "Check recursive outputs under the track caps", "The final proof can hide a larger intermediate."),
+    ("Minimize cycles, bits and length multiplier", "Cover every dimension through the cutoff", "Summary rounding can hide a trade."),
+    ("Minimize U, online bit-work across both servers", "Meet all six bounds and privacy together", "Probes and bit-work count different operations."),
+    ("Minimize average Toffoli count × peak qubits", "Implement reversible point addition", "Equal products can demand different widths."),
+    ("Minimize synthetic agreement latency in ns", "Prove the fixed certificate and pass evaluation", "The scenario weights can differ in production."),
+)
+
+
+def case_dossier_card(case_name: str) -> str:
+    repo = "Layr-Labs/" + case_name
+    if repo not in tuple(_PINS)[:7]:
+        raise ValueError(case_name)
+    index = tuple(_PINS).index(repo)
+    revision, instant = _PINS[repo]
+    axes, guard, risk = _DOSSIERS[index]
+    illustrations = (
+        _box(22, 17, 122, 91) + _line("M32 89Q105 -5 72 69T134 57") + _dot(132, 89, 15),
+        _line("M84 23L45 62L20 100M45 62L64 100M84 23L123 62L102 100M123 62L146 100") + _dot(84, 23, 16),
+        "".join(_box(8+i*16, 5+i*13, 152-32*i, 116-26*i, "#9edaca" if i%2 else "#ffc37f") for i in range(5)),
+        "".join(_line(f"M{x} 112l33 -96M20 {x-16}h126", "#0f5c6e", 2) for x in range(24, 136, 22)) + _dot(74, 74),
+        _box(9, 14, 54, 51) + _box(102, 14, 54, 51) + _line("M36 65L82 104L129 65") + _dot(82, 104, 13),
+        _line("M16 28H152M16 62H152M16 96H152M83 28V96") + _dot(83, 28) + _dot(83, 62)
+        + _dot(83, 96, 14, "white") + _line("M83 84v24"),
+        _line("M84 13L145 44L131 101L40 101L18 44ZM84 13V101M18 44L131 101M145 44L40 101")
+        + "".join(_dot(x, y, 10) for x, y in ((84,13),(145,44),(131,101),(40,101),(18,44),(58,57),(110,57))),
+    )
+    title = f"{index+1:02} · {case_name}"
+    return (f'<article class="dossier"><strong>{title}</strong>' +
+            _svg(f"dossier-{index+1}", title, axes, illustrations[index], 168, 130) +
+            f'<p>{axes}.</p><p><strong>Entry</strong> · {guard}.</p><p><strong>Risk</strong> · {risk}</p>'
+            f'<a href="https://github.com/{repo}/tree/{revision}">{repo} · {revision}</a> '
+            f'<time datetime="{instant}">{instant}</time></article>')
+
+
+def cases_proofs_diagram(key: str) -> str:
+    if key == "prism":
+        art = _line("M15 111H204", "#996019", 6) + '<path d="M136 160L204 30L274 160Z" fill="#abe7df"/>'
+        for i, label in enumerate(("ΔM · scope", "ΔA · structure", "Δθ₀ · tuning", "ΔI · realization")):
+            y = 31+i*43
+            art += _line(f"M241 110L457 {y}", "#c85a32" if i%2 else "#0f5c6e") + _label(565, y+5, label)
+        return _figure(key, "Savings prism", "Keep proof reuse separate from the four measured changes.",
+                       art + _label(315, 202, "✦ Proof credit"))
+    if key == "harness":
+        art = _line("M185 59H535V160H185Z")
+        for i, name in enumerate(("Contract · premises", "Panel · inputs", "Cost · counters", "Consumer · limits")):
+            x, y = 185+350*(i%2), 59+101*(i//2)
+            art += _box(x-119, y-31, 238, 62, "#c2eee1") + _label(x, y+5, name) + _dot(x-104, y-18, 5)
+        return _figure(key, "Harness blueprint", "Freeze the contract and workload before charging the consumer.", art)
+    if key == "kernel":
+        art = _label(360, 28, "Lean 4.33.1 · Init only · 28 results")
+        for i, (module, names) in enumerate(_PROOFS.items()):
+            x = 119 + 240*i
+            art += _box(x-113, 44, 226, 379, "#d5eee9" if i%2 else "#ffedc7") + _label(x, 71, module)
+            art += "".join(_label(x, 101+24*j, name) for j, name in enumerate(names.split()))
+        art += _label(360, 456, "Allowed · propext, Classical.choice, Quot.sound")
+        return _figure(key, "Kernel shelves", "Read each axiom report for actual dependencies. The allowed set is an upper bound.", art, 482)
+    if key == "receipt":
+        art = _trail(("Identity", "Meaning", "Observation", "Decision", "Explanation", "Replay"))
+        art += _line("M651 147V181H63V149l-7 9m7 -9l7 9", "#c85a32") + _label(360, 208, "Recheck the original inputs")
+        return _figure(key, "Replay receipt", "Carry the observation and its meaning into the final decision.", art)
+    raise ValueError(key)
+
+
+def _buttons(field: str, items: tuple[str, ...], labels: tuple[str, ...]) -> str:
+    return "".join(f'<button type="button" data-{field}="{item}" aria-pressed="{str(i == 0).lower()}">'
+                   f'{label}</button>' for i, (item, label) in enumerate(zip(items, labels)))
+
+
+def _budget() -> tuple[str, str, str]:
+    controls = _buttons("preset", ("quality", "balanced", "width"), ("Quality", "Balanced", "Width"))
+    for axis, name, maximum, value in (("w", "Work", 12, 6), ("s", "Space", 12, 6), ("gamma", "Gamma", 30, 3)):
+        flag = " data-gamma-row" if axis == "gamma" else ""
+        controls += (f'<div class="axis-row"{flag}><label>{name} <input type="range" min="1" max="{maximum}" step="1" '
+                     f'data-axis="{axis}" value="{value}"></label><output data-value="{axis}">{value}</output></div>')
+    art = (_line("M40 20V280H310") + _label(42, 17, "S") + _label(315, 285, "W")
+           + '<rect data-box="" x="40" y="160" width="120" height="120" fill="#bceadf" stroke="#0f5c6e"/>')
+    for tick in range(1, 13):
+        art += _label(40+20*tick, 301, str(tick)) + _label(22, 286-20*tick, str(tick))
+    table = ('<table><thead><tr><th>Name</th><th>Vector</th><th>Ratio</th><th>Status</th></tr></thead><tbody>')
+    for i, (name, vector, ratio, status) in enumerate((
+        ("Copy", "1,1,30", 10, "REJECT gamma"), ("Service", "6,5,3", 1, "FIT"), ("Spare", "5,6,2", 1, "FIT")
+    )):
+        w, s, gamma = vector.split(",")
+        hidden = ' hidden=""' if i == 0 else ""
+        art += (f'<g data-point="{i}" transform="translate({40+20*int(w)} {280-20*int(s)})"{hidden}>'
+                f'<circle r="6" fill="#0f5c6e"/><text x="10" y="{16 if i == 1 else -6}">{name} γ={gamma}</text></g>')
+        table += (f'<tr data-row="{i}"><th data-name>{name}</th><td data-vector>({vector})</td>'
+                  f'<td data-ratio>{ratio}</td><td data-status>{status}</td></tr>')
+    return (controls + _svg("budget", "Budget box", "Work across and space up. Gamma filters points.", art, 350, 318),
+            table + "</tbody></table>", "Service INCOMPARABLE Spare. Bounded frontier · Service, Spare.")
+
+
+def _loupe() -> tuple[str, str, str]:
+    controls = (_buttons("issue", ("148", "3741"), ("#148", "#3741")) +
+                _buttons("view", ("summary", "exact"), ("Binary64 Summary View", "Exact Decimal/Rational View")))
+    art = _label(180, 23, "Rescaled residual · min to max")
+    for slot, y in (("a", 61), ("b", 113)):
+        art += (_line(f"M60 {y}H300") + _label(27, y+6, slot.upper()) +
+                f'<line data-tick="{slot}" x1="60" x2="60" y1="{y-13}" y2="{y+13}" stroke="#c85a32" stroke-width="6"/>'
+                f'<text x="330" y="{y+6}" data-reading="{slot}">262144.00000000006</text>')
+    note = ("<p>#148 · W = 16, S = 2880 and 2888. The reported summaries tie. Exact gamma values "
+            "262144 + 2/10¹⁸ and 262144 + 1/10¹⁸ are INCOMPARABLE with space. Direct binary64 rounding "
+            "gives 262144 twice at spacing 2⁻³⁴.</p>"
+            "<p>#3741 · cyclesExact 56392931679990097728 and scores[0] 56392931679990100000 differ by 2272. "
+            "Nearest multiples of 8192 are adjacent, 56392931679990095872 and 56392931679990104064. The rounded gap is 8192.</p>")
+    return (controls + _svg("loupe", "Residual loupe", "A and B coincide at the left endpoint.", art, 720, 152),
+            note, "Reported gamma difference 0. A DOMINATES B in the summary.")
+
+
+def _waterfall() -> tuple[str, str, str]:
+    stages = ("Baseline", "Model", "Structure", "Target tuning", "Realization")
+    controls = (_buttons("step", ("0", "1", "2", "3", "4"), stages) +
+                '<label>Stage <input type="range" data-stage min="0" max="4" step="1" value="0"></label>')
+    art = (_line("M25 14V230H695") + _label(388, 24, "Target · teal     Companion · coral") +
+           '<line data-control="" x1="404" x2="508" y1="80" y2="80" stroke="#916019" stroke-width="4"/>')
+    prev_t = prev_c = 0
+    for i, (target, companion) in enumerate(((10, 20), (9, 19), (7, 15), (6, 15), (5, 13))):
+        x = 54 + 136*i
+        art += _label(x+39, 258, stages[i])
+        for lane, value, prior, left, color in (("target", target, prev_t, x, "#0f5c6e"),
+                                                ("companion", companion, prev_c, x+46, "#c85a32")):
+            y = 230-10*max(value, prior)
+            token = f"{i}-{lane}"
+            art += (f'<rect data-bar="{token}" x="{left}" y="{y}" width="32" height="{10*abs(value-prior)}" '
+                    f'fill="{color}"/><text data-label="{token}" x="{left+16}" y="{y-6}" text-anchor="middle">{value}</text>')
+            if prior == value:
+                art += _line(f"M{left} {y}h32", color, 4)
+        prev_t, prev_c = target, companion
+    ledger = ('<p>At target tuning, 15 == 15 · off_target_zero</p><button type="button" data-order>Toggle Order</button>'
+              '<p data-ledger>Count first · 10×2 → 5×2 → 5×1. Count saves 10 and price saves 5. Total 15.</p>')
+    return (controls + _svg("waterfall", "Two savings lanes", "Read target first and companion second.", art, 720, 278),
+            ledger, "Baseline (10,20). Step savings (0,0). Cumulative savings (0,0).")
+
+
+def playground_html(kind: str) -> str:
+    if kind == "budget":
+        title, payload = "Budget", _budget()
+    elif kind == "loupe":
+        title, payload = "Precision loupe", _loupe()
+    elif kind == "waterfall":
+        title, payload = "Savings waterfall", _waterfall()
+    else:
+        raise ValueError(kind)
+    controls, detail, result = payload
+    uid = "play-" + kind
+    return (visual_beacon("interactive", uid, title) +
+            f'<section data-playground="{kind}" id="{uid}"><strong>{title}</strong>{controls}'
+            f'{detail}<output data-result aria-live="polite">{result}</output></section>')
+
+
+VISUAL_STYLE: str = """
+.plate,.atlas-figure,.dossier,.cali,[data-playground],.comic figure {
+  box-sizing:border-box; margin:1.3rem auto; padding:clamp(.65rem,2vw,1.3rem);
+  background:#fbf8f1; color:#182633; border:1px solid #c79d58; border-radius:1rem;
+  font-family:system-ui,sans-serif; overflow-wrap:anywhere; min-width:0;
+}
+.plate {max-width:52rem}
+.plate img,.atlas-art {display:block;width:100%;height:auto;margin:auto}
+.plate img {border-radius:.7rem}
+.atlas-art {fill:#182633;font:16px system-ui,sans-serif}
+.atlas-art text {font:16px system-ui,sans-serif;fill:#182633}
+.art-scroll,[data-playground] {overflow-x:auto}
+.art-scroll svg {min-width:43rem}
+[data-playground] svg {min-width:32rem;max-width:48rem}
+#play-budget svg {min-width:21rem;max-width:26rem}
+[hidden].atlas-art,[data-playground] [hidden] {display:none!important}
+.atlas-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem;margin-block:1rem}
+.atlas-grid a,.dossier {display:block;padding:1rem;border-radius:.75rem;border:1px solid #0f5c6e;
+  color:#0f5c6e;background:#fbf8f1;border-top:5px solid #d9822b}
+.atlas-grid a:hover {background:#d3f0e9}
+.comic figure {margin:0}
+.dossier svg {max-width:11rem}
+.dossier a {overflow-wrap:anywhere}
+.atlas-figure figcaption,.plate figcaption,.comic figcaption {padding-top:.75rem;line-height:1.55}
+.cali {display:flex;align-items:center;flex-wrap:wrap;gap:1rem}
+.cali svg {flex:0 1 22rem;max-width:26rem}
+.cali div {flex:1 1 12rem}
+.cali output,[data-result] {display:block;padding:.8rem;border-left:4px solid #c85a32;background:#fff0d6}
+.cali button,[data-playground] button {background:#0f5c6e;color:white;font:inherit;border:2px solid #0f5c6e;
+  border-radius:2rem;padding:.5rem .85rem;margin:.25rem;cursor:pointer}
+[data-playground] button[aria-pressed=false] {background:#fbf8f1;color:#0f5c6e}
+[data-playground] button[aria-pressed=true] {box-shadow:0 0 0 2px #d9822b}
+.axis-row {display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;margin:.65rem}
+[data-playground] label {display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;margin:0}
+[data-playground] input {accent-color:#0f5c6e;max-width:100%}
+[data-playground] table {width:100%;font-variant-numeric:tabular-nums}
+[data-playground] :is(th,td) {padding:.4rem;border-bottom:1px solid #947441;text-align:left}
+[data-bar] {transition:y .25s,height .25s,opacity .2s}
+[data-point] {transition:transform .25s}
+:is(.cali,.atlas-grid,.dossier,[data-playground],.atlas-figure) :focus-visible {
+  outline:3px solid #913817;outline-offset:3px}
+@keyframes cali-bob {50%{transform:translateY(4px)}}
+@keyframes cali-blink {48%,56%{transform:scaleY(1)}52%{transform:scaleY(.08)}}
+@keyframes cali-lift {50%{transform:rotate(-4deg)}}
+.cali-float {animation:cali-bob 1.8s 2}
+.cali-eyes,.cali-prop {transform-box:fill-box;transform-origin:center}
+.cali-eyes {animation:cali-blink 2s 2}
+.cali-prop {animation:cali-lift 1.4s 3}
+@media (prefers-reduced-motion: reduce) {
+  html,body,*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+"""
+
+VISUAL_SCRIPT: str = """
+(() => {
+  const positions = new WeakMap();
+  document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button");
+    if (!button || !button.hasAttribute("data-cali-tips")) return;
+    const speech = button.nextElementSibling;
+    if (!(speech instanceof HTMLOutputElement)) return;
+    const tips = JSON.parse(button.dataset.caliTips);
+    const next = ((positions.get(button) || 0) + 1) % tips.length;
+    positions.set(button, next);
+    speech.textContent = tips[next];
+  });
+})();
+"""

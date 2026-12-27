@@ -63,7 +63,6 @@ Dominance compares constant pairs of twos, compares ones against twos strictly a
 
 Attribution checks that moving from 5 to 7 saves −2. For the five states (10, 20), (9, 19), (7, 15), (6, 15) and (5, 13), the four savings are (1, 1), (2, 4), (1, 0) and (1, 2). The first row is the tuning target. The totals are 5 and 7 respectively.
 
-
 For `box_mono`, constant vectors on the two Boolean inputs give 1 ≤ 2 ≤ 3, so improving from 2 to 1 preserves the bound 3. For `corner_uneliminated`, try x = 2, c = 1 and b = 0 on both inputs. At false, 2 exceeds 1. At true, 1 exceeds 0. The proposed competitor fails to dominate the corner and the corner misses the bound.
 
 For `panel_extension_splits`, both vectors give 2 at every old input (`some`). At the added input (`none`), the first gives 2 and the second gives 1, breaking the comparison. For `chebyshev_fit_iff`, take (x,t,z) = (5,5,2). Both distances are 3, so equality fits. Follow the [five states](../docs/how-to-rate.md#attribution-across-a-panel) to replay the savings calculation above.
