@@ -547,7 +547,7 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         return resolve
 
     for number in dossiers:
-        before[number] = visual_atlas.case_dossier_card(titles[number][1], resolver(cases.slug), plate_src) + before[number]
+        after[number] = visual_atlas.case_dossier_card(titles[number][1], resolver(cases.slug), plate_src) + after.get(number, "")
 
     def card(index: int, route: Route, label: str) -> str:
         chapter = specs[index]

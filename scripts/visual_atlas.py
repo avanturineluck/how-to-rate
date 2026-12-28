@@ -783,7 +783,7 @@ _DOSSIERS = (
 _CASE_PLATES: tuple[tuple[str, str, str], ...] = (
     (
         "case-1-shrincs-golf",
-        "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, and fifteen grounded brass leaves and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
+        "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, fifteen grounded brass leaves, and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
         "Stateless binary Merkle authentication · One highlighted path climbs four tiers from leaf to root.",
     ),
     (
@@ -799,7 +799,7 @@ _CASE_PLATES: tuple[tuple[str, str, str], ...] = (
     (
         "case-4-hermite-svp",
         "On a carved limestone plinth on a sunlit coastal stone terrace overlooking a calm sea horizon, a brass and seafoam-patina wireframe lattice cube, three cells and four nodes along each edge, carries five cobalt-blue glass beads while a straight royal-blue glass rod runs corner to corner across the front-right face through four aligned nodes, three of them beaded.",
-        "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned brass grid nodes.",
+        "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned grid nodes.",
     ),
     (
         "case-5-doubly-efficient-pir",

@@ -346,9 +346,10 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(len(lab.controls["data-result"]), 1)
         visible = " ".join(surface.text)
         self.assertIn(".dossier a:not(.pill)", pages.SITE_STYLE)
+        self.assertIn(".dossier a:not(.pill):is(:hover,:focus-visible)", pages.SITE_STYLE)
         for stem, alt, caption in (
             ("case-1-shrincs-golf",
-             "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, and fifteen grounded brass leaves and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
+             "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, fifteen grounded brass leaves, and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
              "Stateless binary Merkle authentication · One highlighted path climbs four tiers from leaf to root."),
             ("case-2-commit-golf",
              "In a sunlit coastal observatory library overlooking the sea, a symmetrical triangular brass and seafoam-patina A-frame commitment pyramid stands on an oak workbench, crowned by a faceted royal-blue glass orb with hanging vertical sapphire plumb-bead threads and ten glowing cobalt-blue glass orbs along its base beam.",
@@ -358,7 +359,7 @@ class PublicationTests(unittest.TestCase):
              "Recursive proof pipeline · Three shrinking tile stages and feedback loops concentrate into one target proof."),
             ("case-4-hermite-svp",
              "On a carved limestone plinth on a sunlit coastal stone terrace overlooking a calm sea horizon, a brass and seafoam-patina wireframe lattice cube, three cells and four nodes along each edge, carries five cobalt-blue glass beads while a straight royal-blue glass rod runs corner to corner across the front-right face through four aligned nodes, three of them beaded.",
-             "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned brass grid nodes."),
+             "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned grid nodes."),
             ("case-5-doubly-efficient-pir",
              "In a sunlit seaside observatory rotunda, two mirrored vertical oak-and-brass server racks filled with horizontal rows of pale seafoam glass tiles are cradled by sweeping outer curved brass arch ribs while mirrored stepped seafoam-teal glass tubes pass from cobalt-blue anchor beads through midpoint royal-blue beads into a single double-ringed concentric brass-and-cyan glass client basin.",
              "Two-server chalice circuit · Mirrored tile racks feed stepped glass channels into one client basin."),
@@ -510,9 +511,18 @@ class PublicationTests(unittest.TestCase):
             for key in keys:
                 self.assertIn(draw(key), html, key)
         cases = first[Path("cases-and-proofs.html")].decode("utf-8-sig")
-        for _, name, _ in pages.headings(markdown):
-            if name in [title for level, _, title in source_titles if level == "4"]:
-                self.assertIn(atlas.case_dossier_card(name, route=lambda href: "concepts.html" + href), cases)
+        self.assertEqual(cases.count("<h4 "), 7)
+        case_titles = [(name, key) for level, name, key in pages.headings(markdown) if level == 4]
+        for number, (name, key) in enumerate(case_titles, 1):
+            card = atlas.case_dossier_card(name, route=lambda href: "concepts.html" + href)
+            heading = cases.index(f'<h4 id="{key}"')
+            dossier = cases.index(card)
+            stem = name.replace(".", "-")
+            plate = cases.index(f'<figure class="dossier-plate" id="webp-case-{number}-{stem}">')
+            self.assertLess(heading, dossier)
+            self.assertLess(dossier, plate)
+            self.assertNotIn("<h4", cases[heading + 1:plate])
+            self.assertEqual(cases[cases.index("</h4>", heading) + len("</h4>"):dossier].strip(), "")
         generic = pages.render(markdown)
         article = html.split("<main>", 1)[1].split("</main>", 1)[0]
         generic_main = generic.split("<main>", 1)[1].split("</main>", 1)[0]
