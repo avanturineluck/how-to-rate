@@ -97,8 +97,7 @@ _GOALS = (
 )
 _PLATES = {
     "pipeline-at-sea": (
-        "Along a stone-and-timber harbor pier, a coastal weather sensor feeds a brass peg-token bench "
-        "and a crystal verification seal press inspected by Cali before a sealed brass cylinder reaches a moored sailboat.",
+        "Cali holds a mahogany-and-brass wax-seal hand stamp with a four-point star and inspects the crystal verification seal press as a sealed brass cylinder travels from the harbor sensor to the moored sailboat.",
         "Pipeline at sea · Trace the sensor bytes through the proof to the boat.",
     ),
     "index": (
@@ -106,47 +105,47 @@ _PLATES = {
         "Follow one question into six kinds of progress.",
     ),
     "three-worlds-observatory": (
-        "Three observatory instruments converge around one crystal specimen beside Cali.",
+        "Cali holds an open round brass navigator's pocket compass over a geometric sketchbook as three observatory instruments converge on one crystal specimen.",
         "Judgment, search, and checking converge on one reproducible claim.",
     ),
     "vision": (
-        "A lighthouse sends a straight light beam to a boat while a brass dispatch cylinder hangs on a taut line above Cali.",
+        "A lighthouse beams toward a boat as Cali swims beneath the taut dispatch line holding a three-draw brass maritime spyglass.",
         "Trace the claim from the instrument to the receiver.",
     ),
     "four-goals-harbor": (
-        "A stone harbor quay with a brass compass rose chest, wax-seal press, cargo balance, interlocking crystal arch, and four sand flasks beside Cali.",
+        "Cali holds an open round brass navigator's pocket compass in the harbor slip beside a compass rose chest, wax-seal press, cargo balance, crystal arch and four sand flasks.",
         "Four shared goals anchor every measurement around one honest claim.",
     ),
     "concepts": (
-        "A dry clifftop guildhouse houses six workshops including a loom, vault, crystal desk, crates, sea-facing telescope, and meshing gears.",
+        "Cali holds an open-jaw polished brass workshop spanner by the stairs of a dry clifftop guildhouse with six workshops: a loom, vault, crystal desk, crates, sea-facing telescope and meshing gears.",
         "Visit each workshop with a different measurement question.",
     ),
     "nautilus-scaling-jetty": (
-        "Five ascending brass tide-gauge posts line a stone jetty while Cali measures a golden cutaway nautilus shell.",
+        "Cali spans a golden cutaway nautilus shell with hinged brass proportional dividers beside five ascending brass tide-gauge posts.",
         "Asymptotic curves meet finite panels across ordered scales.",
     ),
     "pitfalls": (
-        "A golf ball rests on a cliff edge beside Cali and a table holding a brass wireframe cube with a teal block and tall terracotta rod.",
+        "Cali waves a red warning pennant and holds a brass-headed wooden-shaft golf putter beside a cliff-edge golf ball and a table holding a brass wireframe cube with a teal block and tall terracotta rod.",
         "A tiny change can cross a hard limit.",
     ),
     "loupe-rounding-bench": (
-        "A brass magnifying loupe enlarges fine ruler ticks to separate ruby and sapphire pins above coarse wooden slots.",
+        "Cali holds precision brass watchmaker's tweezers gripping a tiny sapphire pin beside an articulated brass magnifying loupe enlarging fine ruler ticks separating ruby and sapphire pins above coarse wooden slots.",
         "Zoom past the coarse grid before declaring a tie.",
     ),
     "calculus": (
-        "A golden nautilus shell, glass crystal cube, and four descending glass water tanks rest on an observatory table beside Cali.",
+        "A golden nautilus shell, glass crystal cube, and four descending glass water tanks rest on an observatory table beside Cali holding straight brass Vernier calipers.",
         "Read structure, bounds, and four strictly descending stages in order.",
     ),
     "attribution-sluice-locks": (
-        "Two parallel glass water lock channels compare an adjusted foreground basin beside a locked flat rear channel.",
+        "Cali holds a brass T-handle sluice-gate crank wrench above the rear locked glass water channel parallel to the adjusted foreground basin.",
         "Hold companion channels flat while measuring the target change.",
     ),
     "cases-and-proofs": (
-        "A single brass two-pan balance holds a quartz crystal level against three calibrated brass weights beside Cali and a crystal cluster.",
+        "Cali holds a brass-banded walnut judge's gavel and a small round brass magnifying glass beside a level two-pan brass balance weighing a quartz crystal against three calibrated brass weights.",
         "Match each checked statement to its assumptions.",
     ),
     "crystal-archive-vault": (
-        "Three sunlit oak mineral cabinets store rows of faceted quartz crystals beside a lectern and vertical plumb-bob.",
+        "Cali holds a brass-ferrule observatory feather quill pen beside a lectern, a vertical plumb-bob and three oak crystal cabinets.",
         "Every checked theorem rests inside its explicit axiom cabinet.",
     ),
 }
@@ -176,6 +175,28 @@ def visual_beacon(kind: str, visual_id: str, title: str) -> str:
     if kind not in ("svg", "webp", "interactive", "mascot"):
         raise ValueError(kind)
     return safe_comment(f"[SCOUT:VISUAL kind={_field(kind)} id={_field(visual_id)} title={_field(title)}]")
+
+
+MODEL_SHEETS: tuple[str, ...] = (
+    "cali.webp",
+    "prop-calipers.webp",
+    "prop-compass.webp",
+    "prop-dividers.webp",
+    "prop-gate-key.webp",
+    "prop-gavel.webp",
+    "prop-loupe.webp",
+    "prop-mallet.webp",
+    "prop-prism.webp",
+    "prop-putter.webp",
+    "prop-quill.webp",
+    "prop-sluice-key.webp",
+    "prop-spanner.webp",
+    "prop-spirit-level.webp",
+    "prop-spyglass.webp",
+    "prop-try-square.webp",
+    "prop-tweezers.webp",
+    "prop-wax-stamp.webp",
+)
 
 
 def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[int, str, str], ...]],
@@ -219,6 +240,8 @@ def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[
     for i, theme in enumerate(_RAYS):
         title, key, instrument = _CONCEPTS[i]
         lines.append(f"Ray {i+1} {theme} concepts.html#{key} {title} → {instrument}")
+    lines.append("[SCOUT:MODELS]")
+    lines.extend("models/" + name for name in MODEL_SHEETS)
     lines.append("[SCOUT:INSTRUMENTS]")
     if instrument_ids:
         for page, uid in zip(PAGES, instrument_ids, strict=True):
@@ -585,7 +608,7 @@ _STORY_PANELS: tuple[tuple[str, str, str, str], ...] = (
     (
         "box-story-1-product-drive",
         "1 · Winning the product game",
-        "On a coastal clifftop putting green, a tall slender terracotta pillar and a flat wide ochre beam stand on a stone prize plinth with a brass star medallion beside a golf ball, pin flag, and Cali holding brass calipers.",
+        "On the clifftop putting green, a tall terracotta pillar and a wide ochre beam share a prize plinth beside a golf ball, pin flag and Cali holding a brass-headed wooden-shaft golf putter.",
         "A narrow 2 × 9 pillar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
     ),
     (
@@ -597,13 +620,13 @@ _STORY_PANELS: tuple[tuple[str, str, str, str], ...] = (
     (
         "box-story-3-tall-and-wide-jam",
         "3 · Too tall and too wide",
-        "Two open-top square brass-bound oak delivery crates sit side by side on the harbor dock table: the tall terracotta pillar juts high out the top of the left crate while the wide ochre beam bridges across the top rims of the right crate beside Cali.",
+        "Cali holds a 90-degree brass-and-teak carpenter's L-square to check corner clearance beside two crates. A pillar sticks up out of one and a beam spans the rim of the other.",
         "Fast (2 × 9) juts high above the top rim while Small (9 × 2) bridges across the side walls. Both score 18, and neither fits.",
     ),
     (
         "box-story-4-balanced-fits",
         "4 · Balanced clears every limit",
-        "A square seafoam-teal block sits flush inside the open-top square brass-bound oak delivery crate on the harbor quay beside Cali and the moored sailboat.",
+        "Cali holds a brass-banded wooden shipwright's crate mallet beside a square seafoam-teal block sitting flush inside the oak crate.",
         "The square 6 × 6 block has product 36, twice the scalar score, yet settles cleanly inside the delivery crate ready to sail.",
     ),
 )
@@ -1008,6 +1031,82 @@ def theme_crest(slug: str) -> str:
             f'<br><strong>{escape(motto)}</strong></div></div>')
 
 
+def sidebar_nav_html(slug: str, sitemap_anchors: Mapping[str, tuple[tuple[int, str, str], ...]],
+                     route: Callable[[str], str], bundle: bool = False) -> str:
+    spec = next(page for page in PAGES if page.slug == slug)
+    rows = sitemap_anchors[slug]
+
+    def link(key: str, label: str, icon: str, *, lab: bool = False, size: int = 16) -> str:
+        theme = f' data-theme="{icon}"' if icon in _RAYS else ""
+        badge = theme_icon_svg(icon, size) if theme else chapter_icon_svg(icon, size)
+        tag = '<small class="nav-tag">Lab</small>' if lab else ""
+        return (f'<a href="{escape(route("#" + key))}"{theme}>{badge}'
+                f'<span>{escape(label)}</span>{tag}</a>')
+
+    def case_list() -> str:
+        import how_to_rate
+
+        themes = {guide.concept: theme for guide, theme in zip(how_to_rate.concepts(), _RAYS, strict=True)}
+        leads = {case.name: themes[case.concepts[0]] for case in how_to_rate.cases()}
+        items = []
+        headings = [(title, anchor) for level, title, anchor in rows if level == 4]
+        for number, (name, key) in enumerate(headings, 1):
+            item = link(key, f"{number:02} · {name}", leads[name], size=14)
+            items.append(f"<li>{item}</li>")
+        return '<ul class="nav-subsections" role="list">' + "".join(items) + "</ul>"
+
+    sections: list[str] = []
+    if slug == "index":
+        sections.extend((link(next(key for level, _, key in rows if level == 1), "Overview", slug),
+                         link("webp-three-worlds-observatory", "Three Worlds Observatory", "network"),
+                         link("play-budget", "Delivery-Box Lab", "cube", lab=True),
+                         link("box-story", "Four-Part Harbor Story", "calculus")))
+    else:
+        icons = {
+            "vision": ("vision", "shield"),
+            "concepts": _RAYS,
+            "pitfalls": ("shield", "pitfalls", "nautilus", "cube"),
+            "calculus": ("index", "shield", "cube", "nautilus", "crystals"),
+            "cases-and-proofs": ("cases-and-proofs", "cube", "gear", "crystals", "shield"),
+        }
+        labs = {
+            "vision": ("play-claim", "Claim Delivery Lab", "shield"),
+            "concepts": ("play-scaling", "Scaling Crossover Lab", "nautilus"),
+            "pitfalls": ("play-loupe", "Quantization Loupe Lab", "calculus"),
+            "calculus": ("play-waterfall", "Attribution Waterfall Lab", "gear"),
+            "cases-and-proofs": ("play-auditor", "Manifest Auditor Lab", "cases-and-proofs"),
+        }
+        if slug == "calculus":
+            sections.append(link("calculus-pipeline", "Four-Stage Pipeline", slug))
+        headings = [(name, key) for level, name, key in rows if level == 3]
+        for (name, key), icon in zip(headings, icons[slug], strict=True):
+            item = link(key, name, icon)
+            if key == "seven-case-studies":
+                item += case_list()
+            sections.append(item)
+            if key == "attribution-across-a-panel":
+                sections.append(link(*labs[slug], lab=True))
+        if slug != "calculus":
+            sections.append(link(*labs[slug], lab=True))
+
+    parts = [f'<div class="nav-head">{chapter_icon_svg(slug, 22)}<div><small>Atlas Guide</small>'
+             f'<strong>{escape(spec.nav_label)}</strong></div></div>', '<ul class="nav-chapters" role="list">']
+    for page in PAGES:
+        active = page.slug == slug
+        current = ' aria-current="page"' if active and not bundle else ""
+        theme = PAGE_THEMES[page.slug]
+        parts.append(f'<li class="nav-chapter" data-theme="{theme}">'
+                     f'<a class="nav-chapter-link" data-nav="{page.slug}" href="{escape(route(page.slug))}"'
+                     f'{current} data-theme="{theme}">{chapter_icon_svg(page.slug, 18)}'
+                     f'<span>{escape(page.nav_label)}</span></a>')
+        if active:
+            parts.append(f'<ul class="nav-sections" role="list" aria-label="{escape(page.nav_label)} sections">')
+            parts.extend(f"<li>{section}</li>" for section in sections)
+            parts.append("</ul>")
+        parts.append("</li>")
+    return "".join(parts) + "</ul>"
+
+
 def prism_rays_html(links: Mapping[str, str]) -> str:
     labels = {p.slug: escape(p.nav_label) for p in PAGES}
     rays = []
@@ -1037,8 +1136,8 @@ _CALCULUS_STAGES = (
     (
         "calculus-stage-1-eligibility", "1 · Eligibility", "#eligibility-and-exact-frontiers",
         "Check the contract · Contract & compare",
-        "In a sunlit stone observatory gatehouse overlooking a calm level sea, Cali measures with straight brass "
-        "Vernier calipers beside a mounted brass triangular-keyhole gauge. Two brass-bound oak chests with seafoam-teal "
+        "In a sunlit stone observatory gatehouse overlooking a calm level sea, Cali holds an ornate brass gatehouse "
+        "key with a seafoam crystal bow and triangular bit beside a mounted keyhole gauge. Two brass-bound oak chests with seafoam-teal "
         "triangular crystal key-pegs align on the runner through the arch while one mismatched chest with a square "
         "terracotta peg sits aside on a side bench.",
         "Check the executable, witness, and contract card before any ranking begins; mismatched cards stay outside the gate.",
@@ -1046,8 +1145,8 @@ _CALCULUS_STAGES = (
     (
         "calculus-stage-2-exact-frontier", "2 · Exact Frontier", "#eligibility-and-exact-frontiers",
         "Prune dominated rows · frontier(entries)",
-        "In a sunlit coastal stone observatory loggia overlooking a calm level sea with sailboats, Cali measures with "
-        "straight brass Vernier calipers beside a stone pedestal. Four gleaming seafoam-teal quartz crystals sit along "
+        "In a sunlit coastal stone observatory loggia overlooking a calm level sea with sailboats, Cali holds "
+        "a round brass jeweler's magnifying glass beside a stone pedestal. Four gleaming seafoam-teal quartz crystals sit along "
         "the sunny front pedestal ledge in front of a solid three-tier teak-and-limestone stepped platform, including "
         "twin crystals standing side-by-side in the center, while two dull grey stone blocks sit higher up on the top "
         "rear tier.",
@@ -1057,9 +1156,10 @@ _CALCULUS_STAGES = (
     (
         "calculus-stage-3-chebyshev-box", "3 · Chebyshev Box", "#consumer-budgets",
         "Set consumer limits · chebyshev(x, t, z) ≤ 1",
-        "In a sunlit observatory drafting gallery beside arched sea windows with a level horizon, Cali touches the back "
-        "corner post of an open-top rectangular four-sided brass boundary frame anchored at its lower-left corner by a "
-        "golden four-point star pin on a teak trade-off board, holding straight brass Vernier calipers. One seafoam-teal "
+        "In a sunlit observatory drafting gallery beside arched sea windows with a level horizon, Cali holds a "
+        "90-degree brass-and-teak drafting L-square resting along the back corner rails of an open-top rectangular "
+        "brass boundary frame anchored at its lower-left corner by a golden four-point star pin on a teak trade-off "
+        "board. One seafoam-teal "
         "crystal sits inside all four brass rails while an amber-ochre crystal sits cleanly outside the right rail.",
         "Anchor an ideal origin below the data and bound every axis at once; only candidates with largest normalized "
         "ratio at most one fit inside the frame.",
@@ -1067,8 +1167,8 @@ _CALCULUS_STAGES = (
     (
         "calculus-stage-4-attribution", "4 · Four-Stage Attribution", "#attribution-across-a-panel",
         "Allocate savings · ΔM + ΔA + Δθ₀ + ΔI",
-        "In a sunlit Chambered Nautilus gallery with a golden cutaway shell and level sea windows, Cali holds straight "
-        "brass Vernier calipers beside five clear glass water columns stepping strictly downward across four U-shaped "
+        "In a sunlit Chambered Nautilus gallery with a golden cutaway shell and level sea windows, Cali holds a "
+        "mahogany-and-brass observatory spirit level beside five clear glass water columns stepping downward across four U-shaped "
         "brass overflow pipes. A parallel rear glass water channel stays level behind the third-to-fourth step, while "
         "a brass keyhole shield, a three-crystal cluster, a straight brass slide gauge, and a twelve-tooth brass gear "
         "rest in order along the front ledge.",
@@ -1267,6 +1367,31 @@ VISUAL_STYLE: str = _theme_style() + """
 
 VISUAL_SCRIPT: str = """
 (() => {
+  function markSection() {
+    const panel = document.querySelector(".page-panel:not([hidden])");
+    if (!panel) return;
+    const links = panel.querySelectorAll('.nav-sections a[href^="#"]');
+    const line = document.querySelector(".atlas > nav").getBoundingClientRect().bottom + 32;
+    let active = links[0], nearest = -Infinity;
+    for (const link of links) {
+      const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      if (!target || !panel.contains(target)) continue;
+      const top = target.getBoundingClientRect().top;
+      const threshold = Math.max(line, (parseFloat(getComputedStyle(target).scrollMarginTop) || 0) + 2);
+      if (top <= threshold && top > nearest) {
+        nearest = top;
+        active = link;
+      }
+    }
+    const previous = panel.querySelector('a[data-active="true"]');
+    if (previous === active) return;
+    if (previous) previous.removeAttribute("data-active");
+    if (active) active.dataset.active = "true";
+  }
+  window.addEventListener("scroll", markSection, {passive: true});
+  window.addEventListener("hashchange", markSection);
+  window.addEventListener("load", markSection);
+  markSection();
   document.body.classList.add("cali-floating");
   const positions = new WeakMap();
   const mascots = document.querySelectorAll(".cali svg");

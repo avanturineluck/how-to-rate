@@ -523,6 +523,8 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         "play-claim": "vision",
         "play-scaling": "concepts",
         "play-loupe": "pitfalls",
+        "calculus-pipeline": "calculus",
+        "play-waterfall": "calculus",
         "play-auditor": "cases-and-proofs",
     }
     overlap = set(owners) & set(landmarks)
@@ -561,8 +563,7 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         slug = chapter.slug
         route = resolver(slug)
         rows = sitemap_anchors[slug]
-        rail = "".join(f'<a class="level-{level}" href="{route("#" + key)}">{escape(name)}</a>'
-                       for level, name, key in rows if level <= 3 or chapter == cases)
+        rail = visual_atlas.sidebar_nav_html(slug, sitemap_anchors, route, bundle)
         theme = visual_atlas.PAGE_THEMES[slug]
         hero = visual_atlas.theme_crest(slug) + visual_atlas.cali_mascot(chapter.pose, chapter.tips)
         hero += f'<div class="hero">{visual_atlas.hero_plate(slug, plate_src(chapter.plate))}</div>'
@@ -663,11 +664,23 @@ html:has(body.cali-floating){scroll-padding-bottom:12rem}
 .chapter>:is(p,ul,ol:not(.strip),blockquote){max-width:68ch}
 .atlas h1{letter-spacing:-.04em;line-height:1.08;text-wrap:balance}
 .atlas .chapter :is(h2,h3){color:var(--theme-ink);border-bottom:2px solid var(--theme-accent)}
-.atlas .page-panel>nav,.atlas .chapter blockquote{border-color:var(--theme-accent)}
+.atlas .chapter blockquote{border-color:var(--theme-accent)}
 .atlas .chapter blockquote{background:var(--theme-wash);color:var(--theme-ink)}
 .atlas .page-panel a,.atlas .subtitle{color:var(--theme-ink)}
-.page-panel>nav{position:static;box-sizing:border-box;font-size:.9rem;margin:1rem auto;border-left:3px solid #c85a32;padding-left:.8rem;padding-right:.8rem}
-.level-3,.level-4{margin-left:1rem}.level-4{font-size:.85em}
+.page-panel>nav{position:static;box-sizing:border-box;font: .9rem/1.35 system-ui,sans-serif;margin:1rem auto;
+  background:#fffdf9;border:1px solid #dbcdb8;border-left:4px solid var(--theme-accent);border-radius:1rem;
+  padding:.85rem;box-shadow:0 4px 0 #18263310}
+.nav-head,.atlas .page-panel>nav a{display:flex;align-items:center;gap:.45rem}
+.nav-head{padding:.2rem .55rem .65rem;border-bottom:1px solid #dbcdb8}
+.nav-head small,.nav-head strong{display:block}.nav-head small{letter-spacing:.08em;text-transform:uppercase}
+.nav-chapters,.nav-sections,.nav-subsections{list-style:none;padding:0;margin:.35rem 0}
+.nav-chapters li{margin:.12rem 0}.nav-chapter-link{font-weight:700}
+.nav-sections,.nav-subsections{margin-left:.5rem;padding-left:.3rem;border-left:1px solid var(--theme-accent);font-size:.84rem}
+.nav-subsections{font-size:.78rem}
+.nav-tag{margin-left:auto;border-radius:2rem;padding:.1rem .4rem;background:var(--theme-glow);color:var(--theme-ink);font-weight:700}
+.atlas .page-panel>nav a[data-active="true"]{background:var(--theme-wash);box-shadow:inset 3px 0 0 var(--theme-accent)}
+.atlas .page-panel>nav .nav-chapter-link[aria-current=page],.atlas .page-panel>nav .nav-chapter-link:is(:hover,:focus-visible){
+  background:var(--theme-glow);color:var(--theme-ink);box-shadow:inset 0 0 0 2px var(--theme-accent)}
 .cards,.strip{display:grid;gap:1rem;align-items:center;margin:2rem 0}
 .hero{display:block;margin:1.6rem 0}
 .atlas figure{margin:1rem 0;overflow:auto}.atlas .comic figure{margin:0}
@@ -688,9 +701,9 @@ border-radius:1rem;box-shadow:0 4px 0 #18263310;font:1rem/1.5 system-ui,sans-ser
 .strip span{font-size:.92rem;line-height:1.45;color:#fffdf9eb}
 [hidden],.hidden{display:none!important}
 .atlas button{cursor:pointer}
-@media(min-width:64rem){.page-panel{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:2.5rem}
+@media(min-width:64rem){.page-panel{display:grid;grid-template-columns:17.5rem minmax(0,1fr);gap:2.5rem}
 .page-panel>nav{position:sticky;top:6rem;max-height:calc(100vh - 7rem);overflow:auto;align-self:start;}
-.cali-floating .page-panel>nav{max-height:calc(100vh - 16rem)}}
+.cali-floating .page-panel>nav{max-height:calc(100vh - 17.5rem)}}
 @media(max-width:42rem){.strip{grid-template-columns:1fr}.atlas>nav{font-size:.8rem}}
 .atlas .chapter :where(p,li,td,blockquote,figcaption) a:not(.stage-jump,.strip a,.calculus-rail a,.pill),.dossier a:not(.pill){
   background-image:linear-gradient(var(--theme-glow,#ffe3b3),var(--theme-glow,#ffe3b3));background-repeat:no-repeat;

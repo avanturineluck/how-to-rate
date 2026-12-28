@@ -271,6 +271,26 @@ PLATES: dict[str, tuple[str, ...]] = {
     ),
 }
 PLATE_NAMES = tuple(name for plates in PLATES.values() for name in plates)
+MODEL_NAMES: tuple[str, ...] = (
+    "cali.webp",
+    "prop-calipers.webp",
+    "prop-compass.webp",
+    "prop-dividers.webp",
+    "prop-gate-key.webp",
+    "prop-gavel.webp",
+    "prop-loupe.webp",
+    "prop-mallet.webp",
+    "prop-prism.webp",
+    "prop-putter.webp",
+    "prop-quill.webp",
+    "prop-sluice-key.webp",
+    "prop-spanner.webp",
+    "prop-spirit-level.webp",
+    "prop-spyglass.webp",
+    "prop-try-square.webp",
+    "prop-tweezers.webp",
+    "prop-wax-stamp.webp",
+)
 
 
 def asset_bytes() -> dict[str, bytes]:
@@ -434,8 +454,11 @@ class PagePolicy(HTMLParser):
             check("math" in self.tags, "missing equations")
         check(bool(self.comments), "missing Scout")
         scout = self.comments[0]
-        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES INSTRUMENTS".split():
+        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES MODELS INSTRUMENTS".split():
             check(scout.count(f"[SCOUT:{field}]") == 1, f"missing or repeated Scout {field}")
+        models = scout.split("[SCOUT:MODELS]", 1)[1].split("[SCOUT:", 1)[0].splitlines()
+        check([line for line in models if line.strip()] == ["models/" + name for name in MODEL_NAMES],
+              "wrong model sheet inventory")
         identity = "standalone" if bundle else expected[0]
         check(identity in scout.split("[SCOUT:PAGE]", 1)[1].split("[SCOUT:", 1)[0], "Scout identity")
         for name in PLATES:
@@ -536,7 +559,29 @@ def pages(tmp: Path) -> None:
     verify_tree(single, True)
 
 
+def verify_webp_header(path: Path) -> None:
+    check(path.is_file() and not path.is_symlink(), f"invalid sheet {path.name}")
+    with path.open("rb") as stream:
+        header = stream.read(30)
+    check(len(header) == 30 and header[:4] == b"RIFF" and header[8:16] == b"WEBPVP8 ", f"invalid WebP {path.name}")
+    size = int.from_bytes(header[4:8], "little")
+    chunk = int.from_bytes(header[16:20], "little")
+    check(size + 8 == path.stat().st_size and chunk >= 10 and chunk + (chunk & 1) + 12 == size,
+          f"expected one VP8 chunk in {path.name}")
+    check(header[20] & 1 == 0 and header[23:26] == bytes.fromhex("9d 01 2a"), f"invalid key frame {path.name}")
+    width = int.from_bytes(header[26:28], "little") & 0x3FFF
+    height = int.from_bytes(header[28:30], "little") & 0x3FFF
+    check((width, height) == (1248, 832), f"wrong dimensions for {path.name}")
+
+
 def preflight() -> None:
+    models = ROOT / "models"
+    check(not models.is_symlink() and models.is_dir(), "invalid model directory")
+    catalog = models / "README.md"
+    check(catalog.is_file() and not catalog.is_symlink(), "invalid model catalog")
+    check({p.name for p in models.glob("*.webp")} == set(MODEL_NAMES), "unexpected model inventory")
+    for name in MODEL_NAMES:
+        verify_webp_header(models / name)
     files = ["pyproject.toml", "how_to_rate.py", "scripts/gate.py", "scripts/build_pages.py",
              "scripts/interactive_labs.py", "tests/test_interactive_labs.py",
              "tests/test_how_to_rate.py", "tests/test_layr_cases.py", "tests/test_pages_build.py",

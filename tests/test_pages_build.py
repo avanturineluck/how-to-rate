@@ -129,7 +129,11 @@ class PublicationTests(unittest.TestCase):
     def test_plate_dimensions(self) -> None:
         plates = sorted((ROOT / "docs/assets").glob("*.webp"))
         self.assertEqual(len(plates), 28)
-        for plate in plates:
+        gate = importlib.import_module("scripts.gate")
+        sheets = sorted((ROOT / "models").glob("*.webp"))
+        self.assertEqual(len(sheets), 18)
+        self.assertEqual([sheet.name for sheet in sheets], sorted(gate.MODEL_NAMES))
+        for plate in plates + sheets:
             with self.subTest(plate=plate.name):
                 data = plate.read_bytes()
                 header = data[:30]
@@ -166,6 +170,39 @@ class PublicationTests(unittest.TestCase):
             html = path.read_bytes().decode("utf-8-sig")
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
         self.assertIn('width="1248" height="832"', html)
+        self.assertEqual(atlas.MODEL_SHEETS, gate.MODEL_NAMES)
+        for edition in [*chapters, html]:
+            self.assertEqual(edition.count("[SCOUT:MODELS]"), 1)
+            for sheet in gate.MODEL_NAMES:
+                self.assertIn(f"models/{sheet}", edition)
+        descriptions = {key: unescape(value) for key, value in
+                        re.findall(r'<figure [^>]*id="webp-([^"]+)"><img [^>]*alt="([^"]+)"', html)}
+        self.assertEqual(len(descriptions), 28)
+        self.assertEqual({key for key, value in descriptions.items() if "calipers" in value.lower()},
+                         {"index", "box-story-2-six-by-six-crate", "calculus"})
+        instruments = {
+            "three-worlds-observatory": "compass",
+            "box-story-1-product-drive": "putter",
+            "box-story-3-tall-and-wide-jam": "square",
+            "box-story-4-balanced-fits": "mallet",
+            "vision": "spyglass",
+            "pipeline-at-sea": "stamp",
+            "four-goals-harbor": "pocket compass",
+            "concepts": "spanner",
+            "nautilus-scaling-jetty": "dividers",
+            "pitfalls": "putter",
+            "loupe-rounding-bench": "tweezers",
+            "calculus-stage-1-eligibility": "gatehouse key",
+            "calculus-stage-2-exact-frontier": "magnifying glass",
+            "calculus-stage-3-chebyshev-box": "square",
+            "calculus-stage-4-attribution": "spirit level",
+            "attribution-sluice-locks": "wrench",
+            "cases-and-proofs": "gavel",
+            "crystal-archive-vault": "quill",
+        }
+        for stem, tool in instruments.items():
+            self.assertIn(tool, descriptions[stem], stem)
+        self.assertIn("magnifying glass", descriptions["cases-and-proofs"])
         self.assertEqual(html.count('<figure class="plate"'), 13)
         self.assertEqual(html.count('<figure class="comic-panel"'), 8)
         self.assertEqual(html.count('<figure class="dossier-plate"'), 7)
@@ -213,6 +250,32 @@ class PublicationTests(unittest.TestCase):
             "pitfalls": "cliff", "calculus": "calipers", "cases-and-proofs": "balance",
         }
         self.assertEqual(set(surface.controls["data-chapter-icon"]), set(expected_icons.values()))
+        for spec, chapter in zip(atlas.PAGES, chapters, strict=True):
+            bundled = html.split(f'id="page-{spec.slug}"', 1)[1]
+            for edition, standalone in ((chapter, False), (bundled, True)):
+                contents = edition.split('<nav aria-label="Contents">', 1)[1].split("</nav>", 1)[0]
+                self.assertIn('<div class="nav-head">' + atlas.chapter_icon_svg(spec.slug, 22), contents)
+                self.assertEqual(contents.count('class="nav-chapter-link"'), 6)
+                for page in atlas.PAGES:
+                    entry = contents.split(f'data-nav="{page.slug}"', 1)[1].split("</a>", 1)[0]
+                    self.assertIn(f'data-chapter-icon="{expected_icons[page.slug]}"', entry)
+                    destination = "#page-" + page.slug if standalone else page.filename
+                    self.assertIn(f'href="{destination}"', entry)
+                sections = contents.split('<ul class="nav-sections"', 1)[1]
+                self.assertEqual(sections.count('<small class="nav-tag">Lab</small>'), 1)
+                self.assertIn('href="#play-', sections)
+                for item in sections.split('<a href="')[1:]:
+                    self.assertIn('class="prism-icon', item.split("</a>", 1)[0])
+                if spec.slug == "concepts":
+                    for theme in atlas.PAGE_THEMES.values():
+                        self.assertIn(atlas.theme_icon_svg(theme, 16), sections)
+                if spec.slug == "cases-and-proofs":
+                    nested = sections.split('<ul class="nav-subsections"', 1)[1].split("</ul>", 1)[0]
+                    self.assertEqual(nested.count("<li>"), 7)
+                    self.assertEqual(nested.count('width="14"'), 7)
+        self.assertIn('dataset.active = "true"', html)
+        self.assertIn('addEventListener("scroll"', html)
+        self.assertIn("getComputedStyle(target).scrollMarginTop", html)
         for document in [*chapters, html]:
             nav = document.split('<nav aria-label="Atlas">', 1)[1].split("</nav>", 1)[0]
             self.assertNotIn('<svg class="prism-icon" data-theme=', nav)
@@ -592,7 +655,7 @@ class PublicationTests(unittest.TestCase):
     def test_repository_links(self) -> None:
         readme = ROOT / "README.md"
         sources = {path: path.read_text(encoding="utf-8") for path in
-                   (readme, ROOT / "CONTRIBUTING.md", ROOT / "lean/README.md", BOOK)}
+                   (readme, ROOT / "CONTRIBUTING.md", ROOT / "lean/README.md", ROOT / "models/README.md", BOOK)}
         targets = {path: github_ids(source) for path, source in sources.items()}
 
         def check_link(origin: Path, href: str) -> None:

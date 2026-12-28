@@ -44,4 +44,6 @@ Run `python scripts/build_pages.py --output-dir _site` and open `_site/index.htm
 
 Explore six chapters illustrated with 28 watercolor plates (1248x832 pixels each). Cali holds a different tool in each chapter and guides you through six interactive laboratories. Adjust a budget to see who fits, magnify the difference between exact and reported values, then move through the waterfall to see who earns credit. Read the Agent Scout Atlas in the inline HTML comments for the heading map, cases, evidence and theorem inventory.
 
+Use the illustrated [model sheets](models/README.md) to identify Cali’s tools in each scene. The 18 canonical character and prop sheets measure 1248 × 832 pixels each. The sidebar repeats the chapter and concept icons and highlights the section you’re reading.
+
 To read a separate Markdown file, run `python scripts/build_pages.py --input-md notes.md --output-dir reading`. Open `reading/index.html` for local contents and equations. This mode needs only the compiler and your input.
