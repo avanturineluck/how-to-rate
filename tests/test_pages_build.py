@@ -129,16 +129,20 @@ class PublicationTests(unittest.TestCase):
 
     def test_plate_dimensions(self) -> None:
         gate = importlib.import_module("scripts.gate")
-        for folder in ("docs/assets", "models", "props", "scenes", "clutter"):
+        for folder in ("docs/assets", "models", "instruments", "drawings", "props", "scenes", "clutter"):
             self.assertEqual(list((ROOT / folder).rglob("*.webp")), [])
+        total = 0
         for folder, expected, count in (("docs/assets", gate.PLATE_JPG_NAMES, 28),
-                                        ("models", gate.MODEL_NAMES, 19), ("props", gate.PROP_NAMES, 14)):
+                                        ("models", gate.MODEL_NAMES, 1), ("instruments", gate.INSTRUMENT_NAMES, 18),
+                                        ("drawings", gate.DRAWING_NAMES, 8), ("props", gate.PROP_NAMES, 18)):
             masters = sorted((ROOT / folder).rglob("*.jpg"))
+            total += len(masters)
             self.assertEqual(len(masters), count)
             self.assertEqual([path.name for path in masters], sorted(expected))
             for master in masters:
                 with self.subTest(master=master.name):
                     gate.verify_jpeg_header(master)
+        self.assertEqual(total, 73)
 
     def test_picture_ledger(self) -> None:
         atlas = importlib.import_module("scripts.visual_atlas")
@@ -150,6 +154,9 @@ class PublicationTests(unittest.TestCase):
                 filename = cells[1].split("../docs/assets/")[1].split(")")[0]
                 rows.append((Path(filename).with_suffix(".webp").name, cells[2].strip()))
         self.assertEqual(len(rows), 28)
+        self.assertEqual(rows[22][1], "54 → 36 → 27 → 1")
+        self.assertEqual(rows[23][1], "3 × 3 × 3 = 27 nodes · 54 segments")
+        self.assertEqual(rows[-1][1], "14 + 8 + 6 = 28")
         self.assertEqual(rows, [(name, entry[0]) for name, entry in atlas.PICTURE_LEDGER.items()])
 
     def test_invalid_masters(self) -> None:
@@ -167,7 +174,8 @@ class PublicationTests(unittest.TestCase):
                 path.write_bytes(bad)
                 with self.assertRaises(ValueError):
                     gate.verify_jpeg_header(path)
-            for name, inventory in (("models", gate.MODEL_NAMES), ("props", gate.PROP_NAMES),
+            for name, inventory in (("models", gate.MODEL_NAMES), ("instruments", gate.INSTRUMENT_NAMES),
+                                    ("drawings", gate.DRAWING_NAMES), ("props", gate.PROP_NAMES),
                                     ("scenes", ()), ("clutter", ()), ("docs/assets", gate.PLATE_JPG_NAMES)):
                 directory = root / name
                 directory.mkdir(parents=True)
@@ -190,7 +198,7 @@ class PublicationTests(unittest.TestCase):
         extra = b"RIFF" + struct.pack("<I", 30) + data[8:] + b"EXIF" + bytes(4)
         for verify in (pages.verify_webp_header, gate.verify_webp_bytes):
             verify(data, "fixture")
-            for bad in (data[:19], b"FAIL" + data[4:], data.replace(b"WEBP", b"FAIL"),
+            for bad in (b"\xff\xd8\xff\xd9", data[:19], b"FAIL" + data[4:], data.replace(b"WEBP", b"FAIL"),
                         data.replace(b"VP8 ", b"VP8X"), extra, data[:20] + b"\x11" + data[21:],
                         data[:26] + bytes(4), data[:23] + bytes(3) + data[26:]):
                 with self.assertRaises((RuntimeError, ValueError)):
@@ -247,12 +255,15 @@ class PublicationTests(unittest.TestCase):
             gate.verify_tree(single, True)
             html = path.read_bytes().decode("utf-8-sig")
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
+        labs = importlib.import_module("scripts.interactive_labs")
         self.assertIn('width="1248" height="832"', html)
         self.assertEqual(atlas.MODEL_SHEETS, gate.MODEL_NAMES)
+        self.assertEqual(atlas.INSTRUMENT_SHEETS, gate.INSTRUMENT_NAMES)
+        self.assertEqual(atlas.DRAWING_SHEETS, gate.DRAWING_NAMES)
         self.assertEqual(atlas.PROP_SHEETS, gate.PROP_NAMES)
         self.assertEqual(tuple(atlas.PICTURE_LEDGER), gate.PLATE_NAMES)
         for edition, count in zip([*chapters, html], (6, 3, 2, 2, 6, 9, 28), strict=True):
-            for field in ("MODELS", "PROPS", "SCENES", "CLUTTER", "PICTURES"):
+            for field in ("MODELS", "TOOLKIT", "DRAWINGS", "PROPS", "SCENES", "CLUTTER", "PICTURES", "INSTRUMENTS"):
                 self.assertEqual(edition.count(f"[SCOUT:{field}]"), 1)
             self.assertEqual(edition.count('<div class="math-ledger">'), count)
             panels = re.findall(r'<figure [^>]*id="webp-[^"]+">(.*?)</figure>', edition, re.S)
@@ -261,6 +272,14 @@ class PublicationTests(unittest.TestCase):
                 self.assertTrue(panel.startswith("<img "))
                 self.assertLess(panel.index('<div class="math-ledger">'), panel.index("<figcaption>"))
                 self.assertTrue(panel.endswith("</figcaption>"))
+            for field, folder, names in (("TOOLKIT", "instruments", gate.INSTRUMENT_NAMES),
+                                         ("DRAWINGS", "drawings", gate.DRAWING_NAMES)):
+                block = edition.split(f"[SCOUT:{field}]", 1)[1].split("[SCOUT:", 1)[0]
+                self.assertEqual(block.strip().splitlines(), [f"{folder}/{name}" for name in names])
+            scout_ids = edition.split("[SCOUT:INSTRUMENTS]", 1)[1].split("-->", 1)[0].strip().splitlines()
+            expected_ids = [f"play-{kind} {spec.filename}"
+                            for kind, spec in zip(labs.PLAYGROUND_KINDS, atlas.PAGES, strict=True)]
+            self.assertEqual(scout_ids, expected_ids)
             for prop in gate.PROP_NAMES:
                 self.assertIn(f"props/{prop}", edition)
             for sheet in gate.MODEL_NAMES:
@@ -293,7 +312,8 @@ class PublicationTests(unittest.TestCase):
         for stem, tool in instruments.items():
             self.assertIn(tool, descriptions[stem], stem)
         self.assertIn("pennant", descriptions["pitfalls"])
-        self.assertIn("magnifying glass", descriptions["cases-and-proofs"])
+        self.assertNotIn("magnifying glass", descriptions["cases-and-proofs"])
+        self.assertIn("sounding block", descriptions["cases-and-proofs"])
         self.assertEqual(html.count('<figure class="plate"'), 13)
         self.assertEqual(html.count('<figure class="comic-panel"'), 8)
         self.assertEqual(html.count('<figure class="dossier-plate"'), 7)
@@ -503,17 +523,17 @@ class PublicationTests(unittest.TestCase):
         self.assertIn(".dossier a:not(.pill):is(:hover,:focus-visible)", pages.SITE_STYLE)
         for stem, alt, caption in (
             ("case-1-shrincs-golf",
-             "A binary Merkle tree has four branching tiers above the leaves. Fifteen brass leaves and one glowing leaf make sixteen. Four edges trace the authentication path to the root.",
-             "Binary Merkle authentication · Follow four edges from the glowing leaf to the root."),
+             "A self-supporting brass Merkle tree rests on its leaves atop a limestone loggia pedestal. It has 31 orbs, 15 Y-junctions and no vertical support poles. The eleventh leaf glows cobalt between ten brass leaves on the left and five on the right. Four illuminated edges lead from index 10 (1010₂) to the apex root.",
+             "Binary Merkle authentication · Trace four edges from leaf eleven to the root."),
             ("case-2-commit-golf",
              "Two cobalt and six seafoam orbs form eight leaves. Four first-level joints feed two second-level joints and one royal-blue root orb. The glowing cobalt path merges without dangling strings.",
              "Vector commitment · Two cobalt leaves share a path to one root."),
             ("case-3-recursion-fast",
-             "Three tile stages shrink in sequence. Curved feedback tubes connect them. One concentric proof jewel marks the target.",
-             "Recursive proof compression · Three shrinking stages feed one proof jewel."),
+             "On the rotunda oak bench a brass rail carries 6 × 9 = 54 tiles in nine rows of six, then 6 × 6 = 36 tiles, then 3 × 3 × 3 = 27 cubes and one faceted cobalt jewel in concentric brass rings. Only the open cap schedule lies beside the rail.",
+             "Recursive proof compression · Follow 54 → 36 → 27 → 1 along the rail."),
             ("case-4-hermite-svp",
-             "A sheared stack of 3 × 3 × 3 cells has 64 lattice nodes. One short royal-blue vector rod joins two cobalt endpoints. There are no stray beads.",
-             "Shortest vector · Three cells along each axis give four node positions per axis."),
+             "A sheared lattice of 2 × 2 × 2 cells on a terrace plinth has 27 nodes and 54 segments. Twelve straight unbroken brass edges frame collinear seafoam interior rods. All 25 brass and two glowing cobalt spheres sit on grid vertices. The royal-blue rod joining the cobalt endpoints represents the primitive diagonal lattice vector (1, 0, 1). The roughly 95° shear makes it longer than a basis edge. A shortest sum of these two basis vectors would require at least 120° between them.",
+             "Primitive diagonal · Trace (1, 0, 1) across the 27 nodes and 54 segments."),
             ("case-5-doubly-efficient-pir",
              "Two separate server racks have six shelves each. The left probe selects shelf 2 and the right selects shelf 5. Two beaded channels feed one client basin.",
              "Private retrieval · Probes at different shelf heights feed the same client."),
@@ -635,9 +655,9 @@ class PublicationTests(unittest.TestCase):
             "Follow one question into six kinds of progress.",
             "Judgment, search, and checking converge on one reproducible claim.",
             "Trace the claim from the instrument to the receiver.",
-            "Pipeline at sea · Trace the sensor bytes through the proof to the boat.",
+            "Pipeline at sea · Follow the two beads and the ring to read three timestamps.",
             "1 · Winning the product game",
-            "A narrow 2 × 9 pillar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
+            "A 2 × 9 solid bar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
             "2 · Measuring the delivery box",
             "Down on the harbor quay, Cali checks the sailboat’s square brass-bound delivery crate across both axes: six units wide by six units tall.",
             "3 · Too tall and too wide",
@@ -747,6 +767,7 @@ class PublicationTests(unittest.TestCase):
         readme = ROOT / "README.md"
         sources = {path: path.read_text(encoding="utf-8") for path in
                    (readme, ROOT / "CONTRIBUTING.md", ROOT / "lean/README.md", ROOT / "models/README.md",
+                    ROOT / "instruments/README.md", ROOT / "drawings/README.md",
                     ROOT / "props/README.md", ROOT / "scenes/README.md", ROOT / "clutter/README.md",
                     ROOT / "docs/visual-story-ledger.md", BOOK)}
         targets = {path: github_ids(source) for path, source in sources.items()}

@@ -35,7 +35,7 @@ These backdrop specifications describe empty architectural settings without char
 | [case-1-shrincs-golf.jpg](../docs/assets/case-1-shrincs-golf.jpg) | Trace authentication | Tree pedestal |
 | [case-2-commit-golf.jpg](../docs/assets/case-2-commit-golf.jpg) | Merge the paths | Commitment bench |
 | [case-3-recursion-fast.jpg](../docs/assets/case-3-recursion-fast.jpg) | Compress the proof | Proof rail |
-| [case-4-hermite-svp.jpg](../docs/assets/case-4-hermite-svp.jpg) | Count boundary nodes | Lattice terrace |
+| [case-4-hermite-svp.jpg](../docs/assets/case-4-hermite-svp.jpg) | Count lattice nodes | Lattice terrace |
 | [case-5-doubly-efficient-pir.jpg](../docs/assets/case-5-doubly-efficient-pir.jpg) | Separate the probes | Server rotunda |
 | [case-6-ecdsafail-challenge.jpg](../docs/assets/case-6-ecdsafail-challenge.jpg) | Check the wiring | Drafting table |
 | [case-7-consensus-fast-public.jpg](../docs/assets/case-7-consensus-fast-public.jpg) | Connect every pair | Cord table |

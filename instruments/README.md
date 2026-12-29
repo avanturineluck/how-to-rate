@@ -1,0 +1,26 @@
+# Cali’s instruments
+
+SPDX-License-Identifier: MIT-0
+
+Each of the 18 four-panel blueprints measures 1248 × 832 pixels. Inspect the contact points to see which quantities Cali compares. Follow the [picture ledger](../docs/visual-story-ledger.md) from each plate to its formula.
+
+| Sheet | Plate | Reading the geometry |
+| --- | --- | --- |
+| [calipers.jpg](calipers.jpg) | [cali-prism-hero](../docs/assets/cali-prism-hero.jpg), [box-story-2-six-by-six-crate](../docs/assets/box-story-2-six-by-six-crate.jpg), [calculus-nautilus-chambers](../docs/assets/calculus-nautilus-chambers.jpg) | Cali sets the jaws beside the prism and measures the crate between its inner faces. Beside Column 1 Cali holds the Vernier calipers vertically from the top rim to just below the L₀ meniscus. This gesture introduces the first drop toward L₁. |
+| [compass.jpg](compass.jpg) | [three-worlds-observatory](../docs/assets/three-worlds-observatory.jpg), [four-goals-harbor](../docs/assets/four-goals-harbor.jpg) | Cali opens the pocket compass to align three readings on one reference and compare four goals under a common orientation. |
+| [dividers.jpg](dividers.jpg) | [nautilus-scaling-jetty](../docs/assets/nautilus-scaling-jetty.jpg) | Cali turns the X-pivot dividers sideways to span the inner-to-outer chamber chord and compare finite lengths across scales. |
+| [gate-key.jpg](gate-key.jpg) | [calculus-stage-1-eligibility](../docs/assets/calculus-stage-1-eligibility.jpg) | Cali inserts the triangular bit point up. Matching the contract admits two of three chests before ranking. |
+| [gavel.jpg](gavel.jpg) | [kernel-balance-scale](../docs/assets/kernel-balance-scale.jpg) | Cali suspends the gavel above the sounding block while checking the three premises for one claim. |
+| [loupe.jpg](loupe.jpg) | [calculus-stage-2-exact-frontier](../docs/assets/calculus-stage-2-exact-frontier.jpg) | Cali checks a tie by aligning the hairline across the two central shoulders. On the instrument sheet the twin crystals differ slightly in height and the hairline passes below both shoulders. |
+| [mallet.jpg](mallet.jpg) | [box-story-4-balanced-fits](../docs/assets/box-story-4-balanced-fits.jpg) | Cali holds the mallet above the 6 × 6 array of seafoam-teal tiles with the lid set aside. The instrument sheet shows the mallet striking a brass bar over a block eight tiles wide. |
+| [pennant.jpg](pennant.jpg) | [micro-golf-cliff](../docs/assets/micro-golf-cliff.jpg) | Cali holds the pennant upright to mark the zero-slack boundary. The finial is gold in both images. The golf ball is white on the sheet and gold at the cliff. |
+| [prism.jpg](prism.jpg) | [cali-prism-hero](../docs/assets/cali-prism-hero.jpg) | Cali splits one incident beam into six rays to separate six dimensions of progress. |
+| [putter.jpg](putter.jpg) | [box-story-1-product-drive](../docs/assets/box-story-1-product-drive.jpg), [micro-golf-cliff](../docs/assets/micro-golf-cliff.jpg) | Cali awards equal products to the two orientations and lays the putter across the cube to compare their maximum spans with the limit. |
+| [quill.jpg](quill.jpg) | [crystal-archive-vault](../docs/assets/crystal-archive-vault.jpg) | Cali touches the gold nib to the open summary page. Its 9 + 4 + 3 = 16 compact dots stand for the 28 archive theorems. The lower-left circle mark is simplified at lectern scale. |
+| [sluice-key.jpg](sluice-key.jpg) | [attribution-sluice-locks](../docs/assets/attribution-sluice-locks.jpg) | Cali seats the wrench on rear spindle 3 to fix the companion while measuring four changes. |
+| [spanner.jpg](spanner.jpg) | [six-concept-ateliers](../docs/assets/six-concept-ateliers.jpg) | Cali holds the spanner beside two rows of three workshops to match each ray to one concept. |
+| [spirit-level.jpg](spirit-level.jpg) | [calculus-stage-4-attribution](../docs/assets/calculus-stage-4-attribution.jpg) | Cali bridges the rear rims to check a companion difference of zero. The level is mahogany and brass on the instrument sheet and plain brass in stage 4. |
+| [spyglass.jpg](spyglass.jpg) | [vision-sea-stations](../docs/assets/vision-sea-stations.jpg) | Cali sights along the dispatch line to match a single sealed claim with its receiver. |
+| [try-square.jpg](try-square.jpg) | [box-story-3-tall-and-wide-jam](../docs/assets/box-story-3-tall-and-wide-jam.jpg), [calculus-stage-3-chebyshev-box](../docs/assets/calculus-stage-3-chebyshev-box.jpg) | Cali checks the overhangs and seats the square at t to test the maximum normalized coordinate. The sheet shows one teak stock and a brass blade. Stage 3 shows two teak legs with brass end caps and six rivets. |
+| [tweezers.jpg](tweezers.jpg) | [loupe-rounding-bench](../docs/assets/loupe-rounding-bench.jpg) | Cali guides the tweezers at a shallow downward slope under the lens rim to touch the sapphire shaft. The ruby and sapphire exchange positions between the instrument sheet and the rounding bench. |
+| [wax-stamp.jpg](wax-stamp.jpg) | [pipeline-at-sea](../docs/assets/pipeline-at-sea.jpg) | Cali holds the stamp just above the finished red seal. The dispatch cylinder rests on the press brackets beneath the raised screw. Calm blue water in the glass tide gauge stands above the harbor surface. |

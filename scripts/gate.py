@@ -273,37 +273,51 @@ PLATES: dict[str, tuple[str, ...]] = {
 }
 PLATE_NAMES = tuple(name for plates in PLATES.values() for name in plates)
 PLATE_JPG_NAMES = tuple(Path(name).stem + ".jpg" for name in PLATE_NAMES)
-MODEL_NAMES: tuple[str, ...] = (
-    "cali.jpg",
-    "prop-calipers.jpg",
-    "prop-compass.jpg",
-    "prop-dividers.jpg",
-    "prop-gate-key.jpg",
-    "prop-gavel.jpg",
-    "prop-loupe.jpg",
-    "prop-mallet.jpg",
-    "prop-pennant.jpg",
-    "prop-prism.jpg",
-    "prop-putter.jpg",
-    "prop-quill.jpg",
-    "prop-sluice-key.jpg",
-    "prop-spanner.jpg",
-    "prop-spirit-level.jpg",
-    "prop-spyglass.jpg",
-    "prop-try-square.jpg",
-    "prop-tweezers.jpg",
-    "prop-wax-stamp.jpg",
+MODEL_NAMES: tuple[str, ...] = ("cali.jpg",)
+INSTRUMENT_NAMES: tuple[str, ...] = (
+    "calipers.jpg",
+    "compass.jpg",
+    "dividers.jpg",
+    "gate-key.jpg",
+    "gavel.jpg",
+    "loupe.jpg",
+    "mallet.jpg",
+    "pennant.jpg",
+    "prism.jpg",
+    "putter.jpg",
+    "quill.jpg",
+    "sluice-key.jpg",
+    "spanner.jpg",
+    "spirit-level.jpg",
+    "spyglass.jpg",
+    "try-square.jpg",
+    "tweezers.jpg",
+    "wax-stamp.jpg",
+)
+DRAWING_NAMES: tuple[str, ...] = (
+    "archive-three-cabinets-ledger.jpg",
+    "atelier-composable-proof-sheet.jpg",
+    "chebyshev-box-chart.jpg",
+    "gatehouse-contract-ledger.jpg",
+    "kernel-axiom-certificate.jpg",
+    "recursion-cap-schedule.jpg",
+    "telescoping-four-drops-chart.jpg",
+    "three-worlds-convergence-spread.jpg",
 )
 PROP_NAMES: tuple[str, ...] = (
     "balanced-block-6x6.jpg",
+    "binary-merkle-tree-16-leaf.jpg",
+    "calculus-bench-trio.jpg",
     "chebyshev-frame-origin-board.jpg",
     "coarse-slot-loupe-and-two-pins.jpg",
     "complete-heptagon-k7.jpg",
+    "crystal-kinds-taxonomy.jpg",
     "dispatch-cylinder-and-press.jpg",
     "five-column-attribution-rack.jpg",
     "oak-crate-6x6-assembly.jpg",
     "oak-crate-6x6.jpg",
-    "oblique-sv-lattice-48-node.jpg",
+    "oblique-sv-lattice-27-node.jpg",
+    "recursive-compression-rail.jpg",
     "six-ray-emblems.jpg",
     "three-axiom-cabinets-28.jpg",
     "toffoli-rack-and-secant-curve.jpg",
@@ -506,14 +520,15 @@ class PagePolicy(HTMLParser):
             check("math" in self.tags, "missing equations")
         check(bool(self.comments), "missing Scout")
         scout = self.comments[0]
-        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES MODELS PROPS SCENES CLUTTER PICTURES INSTRUMENTS".split():
+        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES MODELS TOOLKIT DRAWINGS PROPS SCENES CLUTTER PICTURES INSTRUMENTS".split():
             check(scout.count(f"[SCOUT:{field}]") == 1, f"missing or repeated Scout {field}")
 
         def scout_lines(field: str) -> list[str]:
             return scout.split(f"[SCOUT:{field}]", 1)[1].split("[SCOUT:", 1)[0].strip().splitlines()
 
-        for folder, names in (("models", MODEL_NAMES), ("props", PROP_NAMES)):
-            check(scout_lines(folder.upper()) == [folder + "/" + name for name in names], f"wrong {folder} inventory")
+        for field, folder, names in (("MODELS", "models", MODEL_NAMES), ("TOOLKIT", "instruments", INSTRUMENT_NAMES),
+                                     ("DRAWINGS", "drawings", DRAWING_NAMES), ("PROPS", "props", PROP_NAMES)):
+            check(scout_lines(field) == [folder + "/" + name for name in names], f"wrong {folder} inventory")
         for folder in ("scenes", "clutter"):
             check(f"{folder}/README.md" in scout_lines(folder.upper()), f"missing {folder} guide")
         pictures = scout_lines("PICTURES")
@@ -662,6 +677,8 @@ def verify_jpeg_header(path: Path) -> None:
 def preflight() -> None:
     inventories = {
         "models": {"README.md", *MODEL_NAMES},
+        "instruments": {"README.md", *INSTRUMENT_NAMES},
+        "drawings": {"README.md", *DRAWING_NAMES},
         "props": {"README.md", *PROP_NAMES},
         "scenes": {"README.md"},
         "clutter": {"README.md"},

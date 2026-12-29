@@ -418,6 +418,8 @@ Here are four ways to extend that record so a colleague can replay a decision.
 
 ### What the kernel checks
 
+The Clear Optical Rock-Quartz Prism represents one unsplit claim. The archive separates the checked results into 14 Seafoam-Teal Hexagonal Beryl columns for Dominance, 8 Golden-Amber Tabular Rhombic Topaz specimens for Quantization and 6 Violet-Cobalt Stepped Bipyramids for Attribution. The three cabinets hold $14 + 8 + 6 = 28$ theorems.
+
 The library checks 28 public results in Lean 4.33.1 using only Init and local modules. The four groups below connect each rating question to the statements you can inspect.
 
 | Name | Statement in words |
