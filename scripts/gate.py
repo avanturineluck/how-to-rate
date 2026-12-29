@@ -4,6 +4,7 @@
 from urllib.parse import unquote, urlsplit
 import base64
 import hashlib
+import importlib
 from html.parser import HTMLParser
 import json
 import os
@@ -271,30 +272,67 @@ PLATES: dict[str, tuple[str, ...]] = {
     ),
 }
 PLATE_NAMES = tuple(name for plates in PLATES.values() for name in plates)
+PLATE_JPG_NAMES = tuple(Path(name).stem + ".jpg" for name in PLATE_NAMES)
 MODEL_NAMES: tuple[str, ...] = (
-    "cali.webp",
-    "prop-calipers.webp",
-    "prop-compass.webp",
-    "prop-dividers.webp",
-    "prop-gate-key.webp",
-    "prop-gavel.webp",
-    "prop-loupe.webp",
-    "prop-mallet.webp",
-    "prop-prism.webp",
-    "prop-putter.webp",
-    "prop-quill.webp",
-    "prop-sluice-key.webp",
-    "prop-spanner.webp",
-    "prop-spirit-level.webp",
-    "prop-spyglass.webp",
-    "prop-try-square.webp",
-    "prop-tweezers.webp",
-    "prop-wax-stamp.webp",
+    "cali.jpg",
+    "prop-calipers.jpg",
+    "prop-compass.jpg",
+    "prop-dividers.jpg",
+    "prop-gate-key.jpg",
+    "prop-gavel.jpg",
+    "prop-loupe.jpg",
+    "prop-mallet.jpg",
+    "prop-pennant.jpg",
+    "prop-prism.jpg",
+    "prop-putter.jpg",
+    "prop-quill.jpg",
+    "prop-sluice-key.jpg",
+    "prop-spanner.jpg",
+    "prop-spirit-level.jpg",
+    "prop-spyglass.jpg",
+    "prop-try-square.jpg",
+    "prop-tweezers.jpg",
+    "prop-wax-stamp.jpg",
+)
+PROP_NAMES: tuple[str, ...] = (
+    "balanced-block-6x6.jpg",
+    "chebyshev-frame-origin-board.jpg",
+    "coarse-slot-loupe-and-two-pins.jpg",
+    "complete-heptagon-k7.jpg",
+    "dispatch-cylinder-and-press.jpg",
+    "five-column-attribution-rack.jpg",
+    "oak-crate-6x6-assembly.jpg",
+    "oak-crate-6x6.jpg",
+    "oblique-sv-lattice-48-node.jpg",
+    "six-ray-emblems.jpg",
+    "three-axiom-cabinets-28.jpg",
+    "toffoli-rack-and-secant-curve.jpg",
+    "two-server-pir-racks.jpg",
+    "vector-commitment-tree-8-leaf.jpg",
 )
 
 
+def verify_webp_bytes(data: bytes, name: str) -> None:
+    check(len(data) >= 30 and data.startswith(b"RIFF") and data[8:16] == b"WEBPVP8 ", f"bad WebP header {name}")
+    check(int.from_bytes(data[4:8], "little") == len(data) - 8, f"wrong RIFF length {name}")
+    payload = int.from_bytes(data[16:20], "little")
+    check(payload >= 10 and (payload + 1) // 2 * 2 == len(data) - 20, f"unexpected chunks in {name}")
+    check(data[20] % 2 == 0 and data[23:26] == b"\x9d\x01\x2a", f"invalid keyframe {name}")
+    for start, expected in ((26, 1248), (28, 832)):
+        check(int.from_bytes(data[start:start + 2], "little") % 16384 == expected, f"wrong dimensions {name}")
+
+
 def asset_bytes() -> dict[str, bytes]:
-    return {"assets/" + name: (ROOT / "docs/assets" / name).read_bytes() for name in PLATE_NAMES}
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    pages = importlib.import_module("scripts.build_pages")
+
+    assets: dict[str, bytes] = {}
+    for name in PLATE_NAMES:
+        data = pages.render_plate_webp(ROOT / "docs/assets" / Path(name).with_suffix(".jpg"))
+        verify_webp_bytes(data, name)
+        assets["assets/" + name] = data
+    return assets
 
 
 def references(text: str) -> list[str]:
@@ -320,6 +358,7 @@ class PagePolicy(HTMLParser):
         self.comments: list[str] = []
         self.headings: list[tuple[str, str]] = []
         self.targets: dict[str, str] = {}
+        self.plate_parts: list[str] | None = None
         self.tags: set[str] = set()
         self.owner = ""
         self.main_count = 0
@@ -342,6 +381,13 @@ class PagePolicy(HTMLParser):
         names = [k for k, _ in pairs]
         check(len(names) == len(set(names)), "duplicate attribute")
         fields = dict(pairs)
+        if tag == "figure" and (fields.get("id") or "").startswith("webp-"):
+            check(self.plate_parts is None, "nested plate")
+            self.plate_parts = []
+        elif self.plate_parts is not None and tag in ("img", "div", "figcaption"):
+            if tag == "div":
+                check(fields.get("class") == "math-ledger", "unexpected plate content")
+            self.plate_parts.append(tag)
         check(tag not in ("link", "iframe", "object", "embed", "base", "form", "video", "audio", "source",
                           "track", "portal", "frame", "image", "foreignobject", "animate", "set", "feimage"),
               f"forbidden element {tag}")
@@ -412,12 +458,18 @@ class PagePolicy(HTMLParser):
             raise ValueError("broken comment")
 
     def handle_endtag(self, tag: str) -> None:
+        if self.plate_parts is not None and tag in ("div", "figcaption"):
+            self.plate_parts.append("/" + tag)
+        if tag == "figure" and self.plate_parts is not None:
+            check(self.plate_parts == ["img", "div", "/div", "figcaption", "/figcaption"], "wrong plate order")
+            self.plate_parts = None
         if tag == "head":
             self.in_head = False
         if tag == self.active:
             self.active = None
 
     def validate(self) -> None:
+        check(self.plate_parts is None, "unclosed plate")
         check(self.policy is not None, "missing head policy")
         rules = ["default-src 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'", "img-src 'self' data:"]
         for tag in ("style", "script"):
@@ -454,11 +506,20 @@ class PagePolicy(HTMLParser):
             check("math" in self.tags, "missing equations")
         check(bool(self.comments), "missing Scout")
         scout = self.comments[0]
-        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES MODELS INSTRUMENTS".split():
+        for field in "THESIS PAGE SITEMAP CONCEPTS CASES CODEBASE THEMES MODELS PROPS SCENES CLUTTER PICTURES INSTRUMENTS".split():
             check(scout.count(f"[SCOUT:{field}]") == 1, f"missing or repeated Scout {field}")
-        models = scout.split("[SCOUT:MODELS]", 1)[1].split("[SCOUT:", 1)[0].splitlines()
-        check([line for line in models if line.strip()] == ["models/" + name for name in MODEL_NAMES],
-              "wrong model sheet inventory")
+
+        def scout_lines(field: str) -> list[str]:
+            return scout.split(f"[SCOUT:{field}]", 1)[1].split("[SCOUT:", 1)[0].strip().splitlines()
+
+        for folder, names in (("models", MODEL_NAMES), ("props", PROP_NAMES)):
+            check(scout_lines(folder.upper()) == [folder + "/" + name for name in names], f"wrong {folder} inventory")
+        for folder in ("scenes", "clutter"):
+            check(f"{folder}/README.md" in scout_lines(folder.upper()), f"missing {folder} guide")
+        pictures = scout_lines("PICTURES")
+        check(len(pictures) == len(PLATE_NAMES), "wrong picture count")
+        for line, name in zip(pictures, PLATE_NAMES, strict=True):
+            check(line.startswith(f"docs/assets/{Path(name).stem}.jpg → assets/{name} | "), f"wrong picture {name}")
         identity = "standalone" if bundle else expected[0]
         check(identity in scout.split("[SCOUT:PAGE]", 1)[1].split("[SCOUT:", 1)[0], "Scout identity")
         for name in PLATES:
@@ -559,37 +620,68 @@ def pages(tmp: Path) -> None:
     verify_tree(single, True)
 
 
-def verify_webp_header(path: Path) -> None:
-    check(path.is_file() and not path.is_symlink(), f"invalid sheet {path.name}")
-    with path.open("rb") as stream:
-        header = stream.read(30)
-    check(len(header) == 30 and header[:4] == b"RIFF" and header[8:16] == b"WEBPVP8 ", f"invalid WebP {path.name}")
-    size = int.from_bytes(header[4:8], "little")
-    chunk = int.from_bytes(header[16:20], "little")
-    check(size + 8 == path.stat().st_size and chunk >= 10 and chunk + (chunk & 1) + 12 == size,
-          f"expected one VP8 chunk in {path.name}")
-    check(header[20] & 1 == 0 and header[23:26] == bytes.fromhex("9d 01 2a"), f"invalid key frame {path.name}")
-    width = int.from_bytes(header[26:28], "little") & 0x3FFF
-    height = int.from_bytes(header[28:30], "little") & 0x3FFF
-    check((width, height) == (1248, 832), f"wrong dimensions for {path.name}")
+def verify_jpeg_header(path: Path) -> None:
+    check(path.is_file() and not path.is_symlink(), f"invalid master {path}")
+    data = path.read_bytes()
+    check(data.startswith(b"\xff\xd8"), f"missing JPEG start in {path}")
+    offset = 2
+    frame = False
+    scanning = False
+    while offset < len(data):
+        if scanning:
+            offset = data.find(b"\xff", offset)
+            if offset < 0:
+                break
+        check(data[offset] == 255, f"missing JPEG marker in {path}")
+        while offset < len(data) and data[offset] == 255:
+            offset += 1
+        if offset >= len(data):
+            break
+        marker = data[offset]
+        offset += 1
+        if scanning and (marker == 0 or 0xD0 <= marker <= 0xD7):
+            continue
+        if marker == 0xD9:
+            check(frame and scanning and offset == len(data), f"invalid JPEG end in {path}")
+            return
+        scanning = marker == 0xDA
+        length = int.from_bytes(data[offset:offset + 2], "big")
+        check(2 <= length <= len(data) - offset, f"invalid JPEG segment in {path}")
+        if marker in (0xC0, 0xC1, 0xC2):
+            check(length >= 11 and length == 8 + 3 * data[offset + 7], f"invalid frame in {path}")
+            height = int.from_bytes(data[offset + 3:offset + 5], "big")
+            width = int.from_bytes(data[offset + 5:offset + 7], "big")
+            check((width, height) == (1248, 832), f"wrong dimensions for {path}")
+            frame = True
+        if scanning:
+            check(frame and length >= 8 and length == 6 + 2 * data[offset + 2], f"invalid scan in {path}")
+        offset += length
+    raise ValueError(f"missing JPEG end in {path}")
 
 
 def preflight() -> None:
-    models = ROOT / "models"
-    check(not models.is_symlink() and models.is_dir(), "invalid model directory")
-    catalog = models / "README.md"
-    check(catalog.is_file() and not catalog.is_symlink(), "invalid model catalog")
-    check({p.name for p in models.glob("*.webp")} == set(MODEL_NAMES), "unexpected model inventory")
-    for name in MODEL_NAMES:
-        verify_webp_header(models / name)
+    inventories = {
+        "models": {"README.md", *MODEL_NAMES},
+        "props": {"README.md", *PROP_NAMES},
+        "scenes": {"README.md"},
+        "clutter": {"README.md"},
+        "docs/assets": set(PLATE_JPG_NAMES),
+    }
+    for folder, expected in inventories.items():
+        directory = ROOT / folder
+        check(directory.is_dir() and not directory.is_symlink(), f"invalid directory {folder}")
+        entries = list(directory.iterdir())
+        check({entry.name for entry in entries} == expected, f"wrong inventory in {folder}")
+        for entry in entries:
+            check(entry.is_file() and not entry.is_symlink(), f"invalid entry {entry}")
+            if entry.suffix == ".jpg":
+                verify_jpeg_header(entry)
     files = ["pyproject.toml", "how_to_rate.py", "scripts/gate.py", "scripts/build_pages.py",
              "scripts/interactive_labs.py", "tests/test_interactive_labs.py",
              "tests/test_how_to_rate.py", "tests/test_layr_cases.py", "tests/test_pages_build.py",
              "lean/lean-toolchain", "lean/lakefile.lean", "lean/HowToRate.lean", "docs/how-to-rate.md",
              *(f"lean/HowToRate/{module}.lean" for module in MODULES)]
-    check(not (ROOT / "docs/assets").is_symlink(), "linked image directory")
-    check({p.name for p in (ROOT / "docs/assets").glob("*.webp")} == set(PLATE_NAMES), "unexpected plate inventory")
-    for extra in ["scripts/visual_atlas.py", *("docs/assets/" + plate for plate in PLATE_NAMES)]:
+    for extra in ("scripts/visual_atlas.py", "docs/visual-story-ledger.md"):
         path = ROOT / extra
         check(path.is_file() and not path.is_symlink(), f"invalid publication source {extra}")
     for file in files:

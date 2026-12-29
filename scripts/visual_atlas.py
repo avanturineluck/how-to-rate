@@ -97,55 +97,55 @@ _GOALS = (
 )
 _PLATES = {
     "pipeline-at-sea": (
-        "Cali holds a mahogany-and-brass wax-seal hand stamp with a four-point star and inspects the crystal verification seal press as a sealed brass cylinder travels from the harbor sensor to the moored sailboat.",
+        "Cali holds a wax stamp. One glass tide-gauge tube dips into the harbor and feeds one anemometer tower. Two teal beads and one gold ring record three times. Three dial gauges flank one sealed cylinder clamped in a crystal press. One boat cradle stands empty.",
         "Pipeline at sea · Trace the sensor bytes through the proof to the boat.",
     ),
     "index": (
-        "Cali holds a prism that splits sunlight into six rays beside brass calipers.",
+        "Cali holds one prism beside the calipers. One incoming beam splits into six outgoing spectral rays.",
         "Follow one question into six kinds of progress.",
     ),
     "three-worlds-observatory": (
-        "Cali holds an open round brass navigator's pocket compass over a geometric sketchbook as three observatory instruments converge on one crystal specimen.",
+        "Three stations surround one central crystal specimen. An open sketchbook lies between dividers and a magnifying glass, a geared card wheel stands behind, and a brass telescope casts one beam onto the crystal. Cali holds one open brass pocket compass.",
         "Judgment, search, and checking converge on one reproducible claim.",
     ),
     "vision": (
-        "A lighthouse beams toward a boat as Cali swims beneath the taut dispatch line holding a three-draw brass maritime spyglass.",
+        "Cali holds a spyglass. One lighthouse casts one beam. One sealed cylinder rides one taut dispatch line. One mast-lit receiver boat floats above soft shafts of underwater sunlight.",
         "Trace the claim from the instrument to the receiver.",
     ),
     "four-goals-harbor": (
-        "Cali holds an open round brass navigator's pocket compass in the harbor slip beside a compass rose chest, wax-seal press, cargo balance, crystal arch and four sand flasks.",
+        "Cali holds a pocket compass. A wax press seals the claim on the quay. A cargo jib balance weighs the load. A stone and crystal arch supports reuse. Four sand flasks represent the fourth goal together.",
         "Four shared goals anchor every measurement around one honest claim.",
     ),
     "concepts": (
-        "Cali holds an open-jaw polished brass workshop spanner by the stairs of a dry clifftop guildhouse with six workshops: a loom, vault, crystal desk, crates, sea-facing telescope and meshing gears.",
+        "Cali holds a spanner. Two rows divide the guildhouse. Three workshops occupy each row. Read across each row to match the six prism rays in order.",
         "Visit each workshop with a different measurement question.",
     ),
     "nautilus-scaling-jetty": (
-        "Cali spans a golden cutaway nautilus shell with hinged brass proportional dividers beside five ascending brass tide-gauge posts.",
+        "Cali holds dividers. One cutaway nautilus exposes its spiral. Five brass tide posts line the jetty. Each post rises higher than its predecessor.",
         "Asymptotic curves meet finite panels across ordered scales.",
     ),
     "pitfalls": (
-        "Cali waves a red warning pennant and holds a brass-headed wooden-shaft golf putter beside a cliff-edge golf ball and a table holding a brass wireframe cube with a teal block and tall terracotta rod.",
+        "Cali holds a pennant and putter. One golf ball rests at the cliff lip with zero slack before falling. One seafoam block fits inside one wireframe budget cube. One tall terracotta rod breaches the top rail behind the front rail and ahead of the back rail.",
         "A tiny change can cross a hard limit.",
     ),
     "loupe-rounding-bench": (
-        "Cali holds precision brass watchmaker's tweezers gripping a tiny sapphire pin beside an articulated brass magnifying loupe enlarging fine ruler ticks separating ruby and sapphire pins above coarse wooden slots.",
+        "Cali holds tweezers. Five wooden slots form the coarse scale. Both pins, ruby and sapphire, occupy the center slot. One loupe resolves distinct fine ticks.",
         "Zoom past the coarse grid before declaring a tie.",
     ),
     "calculus": (
-        "A golden nautilus shell, glass crystal cube, and four descending glass water tanks rest on an observatory table beside Cali holding straight brass Vernier calipers.",
+        "Cali holds Vernier calipers beside five stepped glass water tanks and four notched open brass spouts pouring four waterfalls. A nautilus sits beside a wire cube and teal crystal.",
         "Read structure, bounds, and four strictly descending stages in order.",
     ),
     "attribution-sluice-locks": (
-        "Cali holds a brass T-handle sluice-gate crank wrench above the rear locked glass water channel parallel to the adjusted foreground basin.",
+        "Cali holds a sluice wrench. Two parallel channels each have five chambers and four sluice gates. The foreground channel descends. The locked rear channel stays level.",
         "Hold companion channels flat while measuring the target change.",
     ),
     "cases-and-proofs": (
-        "Cali holds a brass-banded walnut judge's gavel and a small round brass magnifying glass beside a level two-pan brass balance weighing a quartz crystal against three calibrated brass weights.",
+        "Cali holds a gavel and magnifying glass. One two-pan balance rests level. One quartz theorem crystal occupies the left pan. Three calibrated brass premise weights occupy the right pan.",
         "Match each checked statement to its assumptions.",
     ),
     "crystal-archive-vault": (
-        "Cali holds a brass-ferrule observatory feather quill pen beside a lectern, a vertical plumb-bob and three oak crystal cabinets.",
+        "Cali holds a quill. Three oak cabinets hold 14 + 8 + 6 = 28 upright quartz crystals. The Lean 4 modules correspond to Dominance (14), Quantization (8) and Attribution (6). The plumb-bob hangs from its own stand beside the lectern marked ○ △ / ○.",
         "Every checked theorem rests inside its explicit axiom cabinet.",
     ),
 }
@@ -178,25 +178,201 @@ def visual_beacon(kind: str, visual_id: str, title: str) -> str:
 
 
 MODEL_SHEETS: tuple[str, ...] = (
-    "cali.webp",
-    "prop-calipers.webp",
-    "prop-compass.webp",
-    "prop-dividers.webp",
-    "prop-gate-key.webp",
-    "prop-gavel.webp",
-    "prop-loupe.webp",
-    "prop-mallet.webp",
-    "prop-prism.webp",
-    "prop-putter.webp",
-    "prop-quill.webp",
-    "prop-sluice-key.webp",
-    "prop-spanner.webp",
-    "prop-spirit-level.webp",
-    "prop-spyglass.webp",
-    "prop-try-square.webp",
-    "prop-tweezers.webp",
-    "prop-wax-stamp.webp",
+    "cali.jpg",
+    "prop-calipers.jpg",
+    "prop-compass.jpg",
+    "prop-dividers.jpg",
+    "prop-gate-key.jpg",
+    "prop-gavel.jpg",
+    "prop-loupe.jpg",
+    "prop-mallet.jpg",
+    "prop-pennant.jpg",
+    "prop-prism.jpg",
+    "prop-putter.jpg",
+    "prop-quill.jpg",
+    "prop-sluice-key.jpg",
+    "prop-spanner.jpg",
+    "prop-spirit-level.jpg",
+    "prop-spyglass.jpg",
+    "prop-try-square.jpg",
+    "prop-tweezers.jpg",
+    "prop-wax-stamp.jpg",
 )
+PROP_SHEETS: tuple[str, ...] = (
+    "balanced-block-6x6.jpg",
+    "chebyshev-frame-origin-board.jpg",
+    "coarse-slot-loupe-and-two-pins.jpg",
+    "complete-heptagon-k7.jpg",
+    "dispatch-cylinder-and-press.jpg",
+    "five-column-attribution-rack.jpg",
+    "oak-crate-6x6-assembly.jpg",
+    "oak-crate-6x6.jpg",
+    "oblique-sv-lattice-48-node.jpg",
+    "six-ray-emblems.jpg",
+    "three-axiom-cabinets-28.jpg",
+    "toffoli-rack-and-secant-curve.jpg",
+    "two-server-pir-racks.jpg",
+    "vector-commitment-tree-8-leaf.jpg",
+)
+
+
+STUDIO_GUIDES = {"scenes": "scenes/README.md", "clutter": "clutter/README.md"}
+
+PICTURE_LEDGER: dict[str, tuple[str, tuple[str, ...]]] = {
+    "cali-prism-hero.webp": ("1 → 6", (
+        "One beam enters the prism.",
+        "Cali holds one prism beside the calipers.",
+        "Six spectral rays leave it.",
+    )),
+    "three-worlds-observatory.webp": ("3 stations + 1 reference beam → 1 checked specimen", (
+        "Three stations surround one central crystal specimen.",
+        "An open sketchbook lies between dividers and a magnifying glass, a geared card wheel stands behind, and a brass telescope casts one beam onto the crystal.",
+        "Cali holds one open brass pocket compass.",
+    )),
+    "box-story-1-product-drive.webp": ("2 × 9 = 9 × 2 = 18", (
+        "One solid narrow terracotta pillar scores 2 × 9 = 18.",
+        "One solid flat ochre beam scores 9 × 2 = 18.",
+        "One star medal rewards equal area.",
+        "One ball faces one flag and one hole.",
+    )),
+    "box-story-2-six-by-six-crate.webp": ("6 × 6 = 36", (
+        "One pair of Vernier calipers reaches inside the stepped rim.",
+        "Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim.",
+        "One five-plank rabbeted lid lies flat on the dock to the right, with four seams.",
+        "The inner cavity accepts a 6 × 6 block.",
+    )),
+    "box-story-3-tall-and-wide-jam.webp": ("2 × 9 ≠ 6 × 6", (
+        "Two crates stand side by side. Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim.",
+        "One solid narrow terracotta pillar scores 2 × 9 = 18. It projects above the left rim.",
+        "One solid flat ochre beam scores 9 × 2 = 18. It overhangs the right rim.",
+        "One rabbeted lid rests beside the left crate.",
+    )),
+    "box-story-4-balanced-fits.webp": ("6 × 6 = 36", (
+        "One crate holds the block. Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim.",
+        "All 36 seafoam tiles sit flush in a 6 × 6 square inside the cavity.",
+        "One five-plank rabbeted lid lies flat on the dock to the right, with four seams.",
+    )),
+    "vision-sea-stations.webp": ("1 dispatch → 1 boat", (
+        "One lighthouse casts one beam.",
+        "One sealed cylinder rides one taut dispatch line.",
+        "One mast-lit receiver boat floats above soft shafts of underwater sunlight.",
+    )),
+    "pipeline-at-sea.webp": ("2 + 1 = 3 timestamps", (
+        "One glass tide-gauge tube dips into the harbor and feeds one anemometer tower.",
+        "Two teal beads and one gold ring record three times.",
+        "Three dial gauges flank one sealed cylinder clamped in a crystal press.",
+        "One boat cradle stands empty.",
+    )),
+    "four-goals-harbor.webp": ("4 goals", (
+        "A wax press seals the claim on the quay.",
+        "A cargo jib balance weighs the load.",
+        "A stone and crystal arch supports reuse.",
+        "Four sand flasks represent the fourth goal together.",
+    )),
+    "six-concept-ateliers.webp": ("2 × 3 = 6", (
+        "Two rows divide the guildhouse.",
+        "Three workshops occupy each row.",
+        "Read across each row to match the six prism rays in order.",
+    )),
+    "nautilus-scaling-jetty.webp": ("h₁ < h₂ < h₃ < h₄ < h₅", (
+        "One cutaway nautilus exposes its spiral.",
+        "Five brass tide posts line the jetty.",
+        "Each post rises higher than its predecessor.",
+    )),
+    "micro-golf-cliff.webp": ("slack = 0", (
+        "One golf ball rests at the cliff lip with zero slack before falling.",
+        "One seafoam block fits inside one wireframe budget cube.",
+        "One tall terracotta rod rises above the top edge behind the front top rail and in front of the rear top rail.",
+    )),
+    "loupe-rounding-bench.webp": ("2 pins → 1 slot", (
+        "Five wooden slots form the coarse scale.",
+        "Both pins, ruby and sapphire, occupy the center slot.",
+        "One loupe resolves distinct fine ticks.",
+    )),
+    "calculus-nautilus-chambers.webp": ("5 − 1 = 4", (
+        "Five clear glass tanks descend in steps.",
+        "Four notched open brass spouts pour four waterfalls.",
+        "One nautilus sits beside one wire cube and a teal crystal.",
+    )),
+    "calculus-stage-1-eligibility.webp": ("3 − 1 = 2", (
+        "Two passing chests carry seafoam triangular pegs.",
+        "One excluded chest carries a terracotta square peg.",
+        "The side bench keeps it outside the gate.",
+    )),
+    "calculus-stage-2-exact-frontier.webp": ("4 + 2 = 6", (
+        "Four seafoam quartz crystals line the front ledge.",
+        "The two tied center crystals both count.",
+        "Two dominated grey blocks sit on the upper rear tier.",
+    )),
+    "calculus-stage-3-chebyshev-box.webp": ("d∞ = max(abs Δx, abs Δy)", (
+        "One gold star pin marks the origin.",
+        "One brass L-square marks the target corner.",
+        "One seafoam crystal lies inside all four rails.",
+        "One amber crystal lies beyond the right rail.",
+    )),
+    "calculus-stage-4-attribution.webp": ("5 columns → 4 steps", (
+        "Four inverted brass U-pipes join five descending clear glass columns.",
+        "One flat companion channel runs behind columns 3 and 4.",
+        "Four front emblems read Keyhole Shield, Constellation Graph, Chambered Nautilus, Precision Gear in order.",
+    )),
+    "attribution-sluice-locks.webp": ("2 × 4 = 8 gates", (
+        "Two parallel channels each have five chambers and four sluice gates.",
+        "The foreground channel descends.",
+        "The locked rear channel stays level.",
+    )),
+    "kernel-balance-scale.webp": ("1 theorem ↔ 3 premises", (
+        "One two-pan balance rests level.",
+        "One quartz theorem crystal occupies the left pan.",
+        "Three calibrated brass premise weights occupy the right pan.",
+    )),
+    "case-1-shrincs-golf.webp": ("2⁴ = 16", (
+        "A binary Merkle tree has four branching tiers above the leaves.",
+        "Fifteen brass leaves and one glowing leaf make sixteen.",
+        "Four edges trace the authentication path to the root.",
+    )),
+    "case-2-commit-golf.webp": ("8 → 4 → 2 → 1", (
+        "Two cobalt and six seafoam orbs form eight leaves.",
+        "Four first-level joints feed two second-level joints and one royal-blue root orb.",
+        "The glowing cobalt path merges without dangling strings.",
+    )),
+    "case-3-recursion-fast.webp": ("3 stages → 1 proof", (
+        "Three tile stages shrink in sequence.",
+        "Curved feedback tubes connect them.",
+        "One concentric proof jewel marks the target.",
+    )),
+    "case-4-hermite-svp.webp": ("4 × 4 × 4 = 64", (
+        "A sheared stack of 3 × 3 × 3 cells has 64 lattice nodes.",
+        "One short royal-blue vector rod joins two cobalt endpoints.",
+        "There are no stray beads.",
+    )),
+    "case-5-doubly-efficient-pir.webp": ("2 ≠ 5", (
+        "Two separate server racks have six shelves each.",
+        "The left probe selects shelf 2 and the right selects shelf 5.",
+        "Two beaded channels feed one client basin.",
+    )),
+    "case-6-ecdsafail-challenge.webp": ("4 rails · 5 CCNOT gates", (
+        "Five vertical CCNOT rods each engage three of the four horizontal qubit rails.",
+        "Every ring sits on a wire.",
+        "One secant rod crosses one sculpted curve ribbon at three collinear cobalt spheres.",
+    )),
+    "case-7-consensus-fast-public.webp": ("K₇ · 7 × 6 / 2 = 21", (
+        "Seven medallions form a regular heptagon.",
+        "Six cords meet each vertex, giving 21 straight taut cords.",
+        "Two glowing blue messenger beads travel along the cords.",
+    )),
+    "crystal-archive-vault.webp": ("14 + 8 + 6 = 28", (
+        "Three oak cabinets hold 14 + 8 + 6 = 28 upright quartz crystals.",
+        "The Lean 4 modules correspond to Dominance (14), Quantization (8) and Attribution (6).",
+        "The plumb-bob hangs from its own stand beside the lectern marked ○ △ / ○.",
+    )),
+}
+
+
+def math_ledger_html(plate_key: str) -> str:
+    formula, notes = PICTURE_LEDGER[plate_key]
+    items = "".join(f"<li>{escape(note)}</li>" for note in notes)
+    return (f'<div class="math-ledger"><p class="math-formula"><strong>{escape(formula)}</strong></p>'
+            f'<ul class="math-list">{items}</ul></div>')
 
 
 def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[int, str, str], ...]],
@@ -242,6 +418,13 @@ def agent_scout_atlas(page_slug: str, sitemap_anchors: Mapping[str, tuple[tuple[
         lines.append(f"Ray {i+1} {theme} concepts.html#{key} {title} → {instrument}")
     lines.append("[SCOUT:MODELS]")
     lines.extend("models/" + name for name in MODEL_SHEETS)
+    lines.append("[SCOUT:PROPS]")
+    lines.extend("props/" + name for name in PROP_SHEETS)
+    lines.extend(("[SCOUT:SCENES]", STUDIO_GUIDES["scenes"], "Stage the subject against a clear horizon.",
+                  "[SCOUT:CLUTTER]", STUDIO_GUIDES["clutter"], "Keep ambient texture distinct from tokens.",
+                  "[SCOUT:PICTURES]"))
+    for name, (formula, notes) in PICTURE_LEDGER.items():
+        lines.append(f"docs/assets/{name.removesuffix('.webp')}.jpg → assets/{name} | {formula} | {' '.join(notes)}")
     lines.append("[SCOUT:INSTRUMENTS]")
     if instrument_ids:
         for page, uid in zip(PAGES, instrument_ids, strict=True):
@@ -253,6 +436,23 @@ def hero_plate(page_slug: str, src: str) -> str:
     return section_plate(page_slug, src)
 
 
+_SECTION_FILES = {
+    "pipeline-at-sea": "pipeline-at-sea.webp",
+    "index": "cali-prism-hero.webp",
+    "three-worlds-observatory": "three-worlds-observatory.webp",
+    "vision": "vision-sea-stations.webp",
+    "four-goals-harbor": "four-goals-harbor.webp",
+    "concepts": "six-concept-ateliers.webp",
+    "nautilus-scaling-jetty": "nautilus-scaling-jetty.webp",
+    "pitfalls": "micro-golf-cliff.webp",
+    "loupe-rounding-bench": "loupe-rounding-bench.webp",
+    "calculus": "calculus-nautilus-chambers.webp",
+    "attribution-sluice-locks": "attribution-sluice-locks.webp",
+    "cases-and-proofs": "kernel-balance-scale.webp",
+    "crystal-archive-vault": "crystal-archive-vault.webp",
+}
+
+
 def section_plate(plate_key: str, src: str) -> str:
     if plate_key not in _PLATES:
         raise ValueError(plate_key)
@@ -260,7 +460,7 @@ def section_plate(plate_key: str, src: str) -> str:
     uid = "webp-" + plate_key
     return (visual_beacon("webp", uid, caption) +
             f'<figure class="plate" id="{uid}"><img width="1248" height="832" src="{escape(src)}" '
-            f'alt="{escape(alt)}"><figcaption>{escape(caption)}</figcaption></figure>')
+            f'alt="{escape(alt)}">{math_ledger_html(_SECTION_FILES[plate_key])}<figcaption>{escape(caption)}</figcaption></figure>')
 
 
 def _svg(key: str, title: str, desc: str, art: str, width: int = 720, height: int = 220) -> str:
@@ -608,25 +808,25 @@ _STORY_PANELS: tuple[tuple[str, str, str, str], ...] = (
     (
         "box-story-1-product-drive",
         "1 · Winning the product game",
-        "On the clifftop putting green, a tall terracotta pillar and a wide ochre beam share a prize plinth beside a golf ball, pin flag and Cali holding a brass-headed wooden-shaft golf putter.",
+        "Cali holds a putter. One solid narrow terracotta pillar scores 2 × 9 = 18. One solid flat ochre beam scores 9 × 2 = 18. One star medal rewards equal area. One ball faces one flag and one hole.",
         "A narrow 2 × 9 pillar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
     ),
     (
         "box-story-2-six-by-six-crate",
         "2 · Measuring the delivery box",
-        "On a sunny stone harbor quay beside a moored sailboat, Cali measures the width and height of an open-top square brass-bound oak delivery crate with brass Vernier calipers.",
+        "Cali measures the 6 × 6 cavity. One pair of Vernier calipers reaches inside the stepped rim. Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim. One five-plank rabbeted lid lies flat on the dock to the right, with four seams. The inner cavity accepts a 6 × 6 block.",
         "Down on the harbor quay, Cali checks the sailboat’s square brass-bound delivery crate across both axes: six units wide by six units tall.",
     ),
     (
         "box-story-3-tall-and-wide-jam",
         "3 · Too tall and too wide",
-        "Cali holds a 90-degree brass-and-teak carpenter's L-square to check corner clearance beside two crates. A pillar sticks up out of one and a beam spans the rim of the other.",
+        "Cali holds a try square. Two crates stand side by side. Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim. One solid narrow terracotta pillar scores 2 × 9 = 18. It projects above the left rim. One solid flat ochre beam scores 9 × 2 = 18. It overhangs the right rim. One rabbeted lid rests beside the left crate.",
         "Fast (2 × 9) juts high above the top rim while Small (9 × 2) bridges across the side walls. Both score 18, and neither fits.",
     ),
     (
         "box-story-4-balanced-fits",
         "4 · Balanced clears every limit",
-        "Cali holds a brass-banded wooden shipwright's crate mallet beside a square seafoam-teal block sitting flush inside the oak crate.",
+        "Cali holds a mallet. One crate holds the block. Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim. All 36 seafoam tiles sit flush in a 6 × 6 square inside the cavity. One five-plank rabbeted lid lies flat on the dock to the right, with four seams.",
         "The square 6 × 6 block has product 36, twice the scalar score, yet settles cleanly inside the delivery crate ready to sail.",
     ),
 )
@@ -694,7 +894,7 @@ def picture_story_html(plate_src: Callable[[str], str] = lambda name: "assets/" 
         panels.append(
             visual_beacon("webp", uid, f"{beat_title} · {beat_prose}")
             + f'<figure class="comic-panel" id="{uid}"><img width="1248" height="832" '
-            f'src="{escape(src)}" alt="{escape(alt)}"><figcaption><strong>{escape(beat_title)}.</strong> '
+            f'src="{escape(src)}" alt="{escape(alt)}">{math_ledger_html(stem + ".webp")}<figcaption><strong>{escape(beat_title)}.</strong> '
             f'{escape(beat_prose)}</figcaption></figure>'
         )
     return ('<div class="picture-story" id="box-story"><strong>Four-Part Picture Story · Why a Small Product Can Miss the Box</strong>'
@@ -806,38 +1006,38 @@ _DOSSIERS = (
 _CASE_PLATES: tuple[tuple[str, str, str], ...] = (
     (
         "case-1-shrincs-golf",
-        "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, fifteen grounded brass leaves, and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
-        "Stateless binary Merkle authentication · One highlighted path climbs four tiers from leaf to root.",
+        "A binary Merkle tree has four branching tiers above the leaves. Fifteen brass leaves and one glowing leaf make sixteen. Four edges trace the authentication path to the root.",
+        "Binary Merkle authentication · Follow four edges from the glowing leaf to the root.",
     ),
     (
         "case-2-commit-golf",
-        "In a sunlit coastal observatory library overlooking the sea, a symmetrical triangular brass and seafoam-patina A-frame commitment pyramid stands on an oak workbench, crowned by a faceted royal-blue glass orb with hanging vertical sapphire plumb-bead threads and ten glowing cobalt-blue glass orbs along its base beam.",
-        "Vector commitment pavilion · One root orb crowns a hanging curtain and a row of ten glass orbs.",
+        "Two cobalt and six seafoam orbs form eight leaves. Four first-level joints feed two second-level joints and one royal-blue root orb. The glowing cobalt path merges without dangling strings.",
+        "Vector commitment · Two cobalt leaves share a path to one root.",
     ),
     (
         "case-3-recursion-fast",
-        "Along a straight brass rail on a sunlit observatory workbench, a tall rectangular frame of pale seafoam glass tiles, a medium square tile tray, and a compact tile cube—each gathered by an ornate brass curly-brace bracket with a glowing cobalt-blue bead and linked beneath by curved looping brass tubes—converge from left to right into a concentric ringed brass-and-glass bullseye target with a royal-blue center jewel.",
-        "Recursive proof pipeline · Three shrinking tile stages and feedback loops concentrate into one target proof.",
+        "Three tile stages shrink in sequence. Curved feedback tubes connect them. One concentric proof jewel marks the target.",
+        "Recursive proof compression · Three shrinking stages feed one proof jewel.",
     ),
     (
         "case-4-hermite-svp",
-        "On a carved limestone plinth on a sunlit coastal stone terrace overlooking a calm sea horizon, a brass and seafoam-patina wireframe lattice cube, three cells and four nodes along each edge, carries five cobalt-blue glass beads while a straight royal-blue glass rod runs corner to corner across the front-right face through four aligned nodes, three of them beaded.",
-        "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned grid nodes.",
+        "A sheared stack of 3 × 3 × 3 cells has 64 lattice nodes. One short royal-blue vector rod joins two cobalt endpoints. There are no stray beads.",
+        "Shortest vector · Three cells along each axis give four node positions per axis.",
     ),
     (
         "case-5-doubly-efficient-pir",
-        "In a sunlit seaside observatory rotunda, two mirrored vertical oak-and-brass server racks filled with horizontal rows of pale seafoam glass tiles are cradled by sweeping outer curved brass arch ribs while mirrored stepped seafoam-teal glass tubes pass from cobalt-blue anchor beads through midpoint royal-blue beads into a single double-ringed concentric brass-and-cyan glass client basin.",
-        "Two-server chalice circuit · Mirrored tile racks feed stepped glass channels into one client basin.",
+        "Two separate server racks have six shelves each. The left probe selects shelf 2 and the right selects shelf 5. Two beaded channels feed one client basin.",
+        "Private retrieval · Probes at different shelf heights feed the same client.",
     ),
     (
         "case-6-ecdsafail-challenge",
-        "On a sunlit oak observatory drafting table with a brass pocket compass and magnifying stand, an upright four-rail brass quantum-circuit wireframe rack with circular brass target rings and seafoam-and-cobalt gate beads stands beside a sculpted forest-green and seafoam-teal undulating elliptic-curve ribbon intersected by a straight golden-brass secant rod across three collinear cobalt-blue glass spheres.",
-        "Quantum circuit and elliptic curve · Gate rails stand beside three collinear secant points on a sculpted ribbon.",
+        "Five vertical CCNOT rods each engage three of the four horizontal qubit rails. Every ring sits on a wire. One secant rod crosses one sculpted curve ribbon at three collinear cobalt spheres.",
+        "Circuit and curve · Five CCNOT gates accompany a secant through three marked points.",
     ),
     (
         "case-7-consensus-fast-public",
-        "On a circular limestone table on a sunlit coastal stone balcony overlooking sailboats on a calm sea, seven ornate concentric brass-and-sapphire medallion beacons with geometric inlays form a tilted oval ring connected across the center by an all-to-all web of taut silver-blue cords while two glowing electric-blue glass messenger beads glide along upper strands.",
-        "Seven-node consensus ring · Every node links to every other as two light packets cross the table.",
+        "Seven medallions form a regular heptagon. Six cords meet each vertex, giving 21 straight taut cords. Two glowing blue messenger beads travel along the cords.",
+        "Complete consensus graph · Seven peers share twenty-one direct links.",
     ),
 )
 
@@ -872,7 +1072,7 @@ def case_dossier_card(
             visual_beacon("webp", f"webp-{stem}", f"{title} · {caption}") +
             f'<figure class="dossier-plate" id="webp-{stem}">'
             f'<img width="1248" height="832" src="{src}" alt="{escape(alt)}">'
-            f'<figcaption>{escape(caption)}</figcaption></figure>'
+            f'{math_ledger_html(stem + ".webp")}<figcaption>{escape(caption)}</figcaption></figure>'
             f'<div class="dossier-body"><strong>{title}</strong>'
             f'<p>{axes}.</p><p><strong>Entry</strong> · {guard}.</p><p><strong>Risk</strong> · {risk}</p>'
             f'<a href="https://github.com/{repo}/tree/{revision}">{repo} · {revision}</a> '
@@ -1136,42 +1336,27 @@ _CALCULUS_STAGES = (
     (
         "calculus-stage-1-eligibility", "1 · Eligibility", "#eligibility-and-exact-frontiers",
         "Check the contract · Contract & compare",
-        "In a sunlit stone observatory gatehouse overlooking a calm level sea, Cali holds an ornate brass gatehouse "
-        "key with a seafoam crystal bow and triangular bit beside a mounted keyhole gauge. Two brass-bound oak chests with seafoam-teal "
-        "triangular crystal key-pegs align on the runner through the arch while one mismatched chest with a square "
-        "terracotta peg sits aside on a side bench.",
+        "In a sunlit stone observatory gatehouse, Cali holds a gatehouse key. Two passing chests carry seafoam triangular pegs. One excluded chest carries a terracotta square peg. The side bench keeps it outside the gate.",
         "Check the executable, witness, and contract card before any ranking begins; mismatched cards stay outside the gate.",
     ),
     (
         "calculus-stage-2-exact-frontier", "2 · Exact Frontier", "#eligibility-and-exact-frontiers",
         "Prune dominated rows · frontier(entries)",
-        "In a sunlit coastal stone observatory loggia overlooking a calm level sea with sailboats, Cali holds "
-        "a round brass jeweler's magnifying glass beside a stone pedestal. Four gleaming seafoam-teal quartz crystals sit along "
-        "the sunny front pedestal ledge in front of a solid three-tier teak-and-limestone stepped platform, including "
-        "twin crystals standing side-by-side in the center, while two dull grey stone blocks sit higher up on the top "
-        "rear tier.",
+        "In a sunlit coastal stone observatory loggia, Cali holds a magnifying glass. Four seafoam quartz crystals line the front ledge. The two tied center crystals both count. Two dominated grey blocks sit on the upper rear tier.",
         "Keep every eligible entry with no strict dominator along the aligned panel, including equivalent ties; "
         "shaded dominated rows fall behind the step edge.",
     ),
     (
         "calculus-stage-3-chebyshev-box", "3 · Chebyshev Box", "#consumer-budgets",
         "Set consumer limits · chebyshev(x, t, z) ≤ 1",
-        "In a sunlit observatory drafting gallery beside arched sea windows with a level horizon, Cali holds a "
-        "90-degree brass-and-teak drafting L-square resting along the back corner rails of an open-top rectangular "
-        "brass boundary frame anchored at its lower-left corner by a golden four-point star pin on a teak trade-off "
-        "board. One seafoam-teal "
-        "crystal sits inside all four brass rails while an amber-ochre crystal sits cleanly outside the right rail.",
+        "In a sunlit observatory drafting gallery, Cali holds a try square. One gold star pin marks the origin. One brass L-square marks the target corner. One seafoam crystal lies inside all four rails. One amber crystal lies beyond the right rail.",
         "Anchor an ideal origin below the data and bound every axis at once; only candidates with largest normalized "
         "ratio at most one fit inside the frame.",
     ),
     (
         "calculus-stage-4-attribution", "4 · Four-Stage Attribution", "#attribution-across-a-panel",
         "Allocate savings · ΔM + ΔA + Δθ₀ + ΔI",
-        "In a sunlit Chambered Nautilus gallery with a golden cutaway shell and level sea windows, Cali holds a "
-        "mahogany-and-brass observatory spirit level beside five clear glass water columns stepping downward across four U-shaped "
-        "brass overflow pipes. A parallel rear glass water channel stays level behind the third-to-fourth step, while "
-        "a brass keyhole shield, a three-crystal cluster, a straight brass slide gauge, and a twelve-tooth brass gear "
-        "rest in order along the front ledge.",
+        "In a sunlit Chambered Nautilus gallery, Cali holds a spirit level. Four inverted brass U-pipes join five descending clear glass columns. One flat companion channel runs behind columns 3 and 4. Four front emblems read Keyhole Shield, Constellation Graph, Chambered Nautilus, Precision Gear in order.",
         "Step through four telescoping differences ΔM, ΔA, Δθ₀, and ΔI while holding companion workloads flat across "
         "target-only tuning.",
     ),
@@ -1195,7 +1380,7 @@ def nautilus_calculus_html(
         panels.append(
             visual_beacon("webp", uid, f"{title} · {prose}")
             + f'<figure class="comic-panel" id="{uid}"><img width="1248" height="832" src="{src}" '
-            f'alt="{escape(alt)}"><figcaption><strong>{escape(title)}.</strong> {escape(prose)} '
+            f'alt="{escape(alt)}">{math_ledger_html(stem + ".webp")}<figcaption><strong>{escape(title)}.</strong> {escape(prose)} '
             f'<a class="stage-jump" href="{href}">Read stage →</a></figcaption></figure>'
         )
     return ('<div class="picture-story calculus-story" id="calculus-pipeline">'
@@ -1216,6 +1401,15 @@ def _theme_style() -> str:
 
 
 VISUAL_STYLE: str = _theme_style() + """
+figure:has(>.math-ledger){display:flex;flex-direction:column}
+figure>.math-ledger{order:2}
+figure:has(>.math-ledger)>figcaption{order:1}
+figure:has(>.math-ledger)>img{order:0}
+.math-ledger{margin-block:1rem;padding:clamp(.65rem,2vw,1.1rem);background:#fff6e2;color:#39352e;border:1px solid #d5be96;border-radius:.6rem;overflow-wrap:anywhere}
+.math-ledger .math-formula{margin:0 0 .4rem;color:#70401d;font:1.1rem/1.35 Georgia,serif}
+.math-ledger .math-list{display:grid;gap:.35rem;margin:0;padding-left:1.25rem;font: .94rem/1.5 system-ui,sans-serif}
+.math-ledger .math-list li{margin:0;min-width:0}
+@media print{.math-ledger{break-inside:avoid;background:white;color:black}}
 .prism-icon{vertical-align:middle;flex:none;color:var(--theme-ink);filter:drop-shadow(0 1px 3px var(--theme-glow))}
 .crest,.ray,.dossier .pill{display:flex;align-items:center;gap:.85rem;padding:1rem;margin:1rem 0;
   background:var(--theme-wash);color:var(--theme-ink);border:1px solid var(--theme-accent);

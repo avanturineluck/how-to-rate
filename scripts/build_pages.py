@@ -5,9 +5,13 @@ import argparse
 import base64
 import hashlib
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unicodedata
 from collections.abc import Callable, Iterator, Sequence
+from functools import lru_cache
 from html import escape
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -425,6 +429,45 @@ PROMPTS = (
 )
 
 
+def verify_webp_header(data: bytes, name: str) -> None:
+    size = int.from_bytes(data[16:20], "little")
+    width = int.from_bytes(data[26:28], "little") & 0x3FFF
+    height = int.from_bytes(data[28:30], "little") & 0x3FFF
+    if (data[:4] != b"RIFF" or data[8:16] != b"WEBPVP8 " or size < 10
+            or int.from_bytes(data[4:8], "little") + 8 != len(data)
+            or 20 + size + (size & 1) != len(data)
+            or data[20] & 1 or data[23:26] != bytes.fromhex("9d012a")
+            or (width, height) != (1248, 832)):
+        raise RuntimeError(f"{name}: expected one 1248 × 832 VP8 keyframe")
+
+
+def render_plate_webp(jpg_path: Path) -> bytes:
+    path = jpg_path.resolve(strict=True)
+    stat = path.stat()
+    for encoder in ("cwebp", "magick", "convert"):
+        if shutil.which(encoder):
+            return _encode_plate(path, stat.st_mtime_ns, stat.st_size, encoder)
+    raise RuntimeError("Install cwebp or ImageMagick (magick or convert) to publish the atlas")
+
+
+@lru_cache(maxsize=64)
+def _encode_plate(path: Path, mtime_ns: int, size: int, encoder: str) -> bytes:
+    with tempfile.TemporaryDirectory() as folder:
+        output = Path(folder).resolve() / "plate.webp"
+        if encoder == "cwebp":
+            args = [encoder, "-quiet", "-q", "82", "-m", "6", "-metadata", "none", str(path), "-o", str(output)]
+        else:
+            args = [encoder, str(path), "-strip", "-quality", "82", "-define", "webp:lossless=false",
+                    "-define", "webp:method=6", str(output)]
+        try:
+            subprocess.run(args, cwd=folder, check=True, timeout=60)
+            data = output.read_bytes()
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise RuntimeError(f"{encoder} failed to render {path.name}: {exc}") from exc
+        verify_webp_header(data, path.name)
+        return data
+
+
 def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
@@ -460,8 +503,9 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
 
     def plate_src(filename: str) -> str:
-        path = "assets/" + filename
-        data = (ROOT / "docs" / path).read_bytes()
+        master = Path(filename).with_suffix(".jpg")
+        path = "assets/" + master.with_suffix(".webp").name
+        data = render_plate_webp(ROOT / "docs/assets" / master.name)
         if bundle:
             return "data:image/webp;base64," + base64.b64encode(data).decode()
         files[path] = data

@@ -6,6 +6,7 @@ import hashlib
 import io
 import importlib
 import re
+import struct
 import subprocess
 import sys
 from typing import Any
@@ -127,28 +128,105 @@ class PublicationTests(unittest.TestCase):
         return surface
 
     def test_plate_dimensions(self) -> None:
-        plates = sorted((ROOT / "docs/assets").glob("*.webp"))
-        self.assertEqual(len(plates), 28)
         gate = importlib.import_module("scripts.gate")
-        sheets = sorted((ROOT / "models").glob("*.webp"))
-        self.assertEqual(len(sheets), 18)
-        self.assertEqual([sheet.name for sheet in sheets], sorted(gate.MODEL_NAMES))
-        for plate in plates + sheets:
-            with self.subTest(plate=plate.name):
-                data = plate.read_bytes()
-                header = data[:30]
-                self.assertEqual(len(header), 30)
-                self.assertEqual(header[:4], b"RIFF")
-                self.assertEqual(header[8:16], b"WEBPVP8 ")
-                riff_sz = int.from_bytes(data[4:8], "little")
-                vp8_sz = int.from_bytes(data[16:20], "little")
-                self.assertEqual(riff_sz + 8, len(data))
-                self.assertEqual(vp8_sz + (vp8_sz & 1) + 12, riff_sz)
-                self.assertEqual(header[20] & 1, 0)
-                self.assertEqual(header[23:26], bytes.fromhex("9d 01 2a"))
-                width = int.from_bytes(header[26:28], "little") & 0x3FFF
-                height = int.from_bytes(header[28:30], "little") & 0x3FFF
-                self.assertEqual((width, height), (1248, 832))
+        for folder in ("docs/assets", "models", "props", "scenes", "clutter"):
+            self.assertEqual(list((ROOT / folder).rglob("*.webp")), [])
+        for folder, expected, count in (("docs/assets", gate.PLATE_JPG_NAMES, 28),
+                                        ("models", gate.MODEL_NAMES, 19), ("props", gate.PROP_NAMES, 14)):
+            masters = sorted((ROOT / folder).rglob("*.jpg"))
+            self.assertEqual(len(masters), count)
+            self.assertEqual([path.name for path in masters], sorted(expected))
+            for master in masters:
+                with self.subTest(master=master.name):
+                    gate.verify_jpeg_header(master)
+
+    def test_picture_ledger(self) -> None:
+        atlas = importlib.import_module("scripts.visual_atlas")
+        ledger = (ROOT / "docs/visual-story-ledger.md").read_text(encoding="utf-8")
+        rows = []
+        for line in ledger.splitlines():
+            if line.startswith("| ") and "../docs/assets/" in line:
+                cells = line.split("|")
+                filename = cells[1].split("../docs/assets/")[1].split(")")[0]
+                rows.append((Path(filename).with_suffix(".webp").name, cells[2].strip()))
+        self.assertEqual(len(rows), 28)
+        self.assertEqual(rows, [(name, entry[0]) for name, entry in atlas.PICTURE_LEDGER.items()])
+
+    def test_invalid_masters(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "sample.jpg"
+            frame = bytes.fromhex("ffd8 ffc0 000b 08 0340 04e0 01 011100")
+            scan = bytes.fromhex("ffda 0008 01 0100 003f00 12ff0034ffd056")
+            path.write_bytes(frame + scan + b"\xff\xd9")
+            gate.verify_jpeg_header(path)
+            for bad in (b"", frame[:6], frame + scan, frame + scan + b"\xff",
+                        frame.replace(b"\x04\xe0", b"\x04\xe1") + scan + b"\xff\xd9",
+                        bytes.fromhex("ffd8 ffe1 0001 ffd9")):
+                path.write_bytes(bad)
+                with self.assertRaises(ValueError):
+                    gate.verify_jpeg_header(path)
+            for name, inventory in (("models", gate.MODEL_NAMES), ("props", gate.PROP_NAMES),
+                                    ("scenes", ()), ("clutter", ()), ("docs/assets", gate.PLATE_JPG_NAMES)):
+                directory = root / name
+                directory.mkdir(parents=True)
+                if name != "docs/assets":
+                    (directory / "README.md").touch()
+                for filename in inventory:
+                    (directory / filename).touch()
+            with patch.object(gate, "ROOT", root), patch.object(gate, "verify_jpeg_header"):
+                for suffix in (".WEBP", ".png"):
+                    extra = root / "models" / ("extra" + suffix)
+                    extra.touch()
+                    with self.assertRaisesRegex(ValueError, "wrong inventory in models"):
+                        gate.preflight()
+                    extra.unlink()
+
+    def test_webp_rejections(self) -> None:
+        gate = importlib.import_module("scripts.gate")
+        frame = bytes.fromhex("100000 9d012a") + struct.pack("<HH", 1248, 832)
+        data = b"RIFF" + struct.pack("<I", 22) + b"WEBPVP8 " + struct.pack("<I", 10) + frame
+        extra = b"RIFF" + struct.pack("<I", 30) + data[8:] + b"EXIF" + bytes(4)
+        for verify in (pages.verify_webp_header, gate.verify_webp_bytes):
+            verify(data, "fixture")
+            for bad in (data[:19], b"FAIL" + data[4:], data.replace(b"WEBP", b"FAIL"),
+                        data.replace(b"VP8 ", b"VP8X"), extra, data[:20] + b"\x11" + data[21:],
+                        data[:26] + bytes(4), data[:23] + bytes(3) + data[26:]):
+                with self.assertRaises((RuntimeError, ValueError)):
+                    verify(bad, "fixture")
+
+    def test_encoder_selection(self) -> None:
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "fixture.jpg"
+            source.touch()
+            with patch.object(pages.shutil, "which", return_value=None), patch.object(pages.subprocess, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "cwebp"):
+                    pages.render_plate_webp(source)
+                run.assert_not_called()
+            for index, encoder in enumerate(("cwebp", "magick", "convert")):
+                error = subprocess.CalledProcessError(1, encoder)
+                with patch.object(pages.shutil, "which", side_effect=[None] * index + [encoder]) as which, \
+                        patch.object(pages.subprocess, "run", side_effect=error) as run:
+                    with self.assertRaisesRegex(RuntimeError, encoder):
+                        pages.render_plate_webp(source)
+                    self.assertEqual([call.args[0] for call in which.call_args_list],
+                                     ["cwebp", "magick", "convert"][:index + 1])
+                    self.assertEqual(run.call_args.args[0][0], encoder)
+                    self.assertEqual(run.call_args.kwargs["timeout"], 60)
+            with patch.object(pages.shutil, "which", return_value="cwebp"), \
+                    patch.object(pages.subprocess, "run", side_effect=subprocess.TimeoutExpired("cwebp", 60)):
+                with self.assertRaisesRegex(RuntimeError, "cwebp"):
+                    pages.render_plate_webp(source)
+
+    def test_markdown_without_encoder(self) -> None:
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "sample.md"
+            source.write_text("# Notes", encoding="utf-8")
+            with patch.object(pages, "render_plate_webp") as render, patch.object(pages.shutil, "which") as which:
+                self.assertEqual(pages.main(["--input-md", str(source), "--output-dir", folder]), 0)
+                render.assert_not_called()
+                which.assert_not_called()
 
     def test_book(self) -> None:
         gate = importlib.import_module("scripts.gate")
@@ -171,8 +249,20 @@ class PublicationTests(unittest.TestCase):
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
         self.assertIn('width="1248" height="832"', html)
         self.assertEqual(atlas.MODEL_SHEETS, gate.MODEL_NAMES)
-        for edition in [*chapters, html]:
-            self.assertEqual(edition.count("[SCOUT:MODELS]"), 1)
+        self.assertEqual(atlas.PROP_SHEETS, gate.PROP_NAMES)
+        self.assertEqual(tuple(atlas.PICTURE_LEDGER), gate.PLATE_NAMES)
+        for edition, count in zip([*chapters, html], (6, 3, 2, 2, 6, 9, 28), strict=True):
+            for field in ("MODELS", "PROPS", "SCENES", "CLUTTER", "PICTURES"):
+                self.assertEqual(edition.count(f"[SCOUT:{field}]"), 1)
+            self.assertEqual(edition.count('<div class="math-ledger">'), count)
+            panels = re.findall(r'<figure [^>]*id="webp-[^"]+">(.*?)</figure>', edition, re.S)
+            self.assertEqual(len(panels), count)
+            for panel in panels:
+                self.assertTrue(panel.startswith("<img "))
+                self.assertLess(panel.index('<div class="math-ledger">'), panel.index("<figcaption>"))
+                self.assertTrue(panel.endswith("</figcaption>"))
+            for prop in gate.PROP_NAMES:
+                self.assertIn(f"props/{prop}", edition)
             for sheet in gate.MODEL_NAMES:
                 self.assertIn(f"models/{sheet}", edition)
         descriptions = {key: unescape(value) for key, value in
@@ -202,6 +292,7 @@ class PublicationTests(unittest.TestCase):
         }
         for stem, tool in instruments.items():
             self.assertIn(tool, descriptions[stem], stem)
+        self.assertIn("pennant", descriptions["pitfalls"])
         self.assertIn("magnifying glass", descriptions["cases-and-proofs"])
         self.assertEqual(html.count('<figure class="plate"'), 13)
         self.assertEqual(html.count('<figure class="comic-panel"'), 8)
@@ -412,26 +503,26 @@ class PublicationTests(unittest.TestCase):
         self.assertIn(".dossier a:not(.pill):is(:hover,:focus-visible)", pages.SITE_STYLE)
         for stem, alt, caption in (
             ("case-1-shrincs-golf",
-             "In a sunlit three-arch limestone coastal observatory, a four-tier isometric binary Merkle tree sculpture of brass branching rods, pale seafoam-green bead junctions, fifteen grounded brass leaves, and one glowing leaf stands on an oak pedestal table while one glowing cobalt-blue and seafoam-cyan glass path rises from a single leaf through three sapphire joints to the apex.",
-             "Stateless binary Merkle authentication · One highlighted path climbs four tiers from leaf to root."),
+             "A binary Merkle tree has four branching tiers above the leaves. Fifteen brass leaves and one glowing leaf make sixteen. Four edges trace the authentication path to the root.",
+             "Binary Merkle authentication · Follow four edges from the glowing leaf to the root."),
             ("case-2-commit-golf",
-             "In a sunlit coastal observatory library overlooking the sea, a symmetrical triangular brass and seafoam-patina A-frame commitment pyramid stands on an oak workbench, crowned by a faceted royal-blue glass orb with hanging vertical sapphire plumb-bead threads and ten glowing cobalt-blue glass orbs along its base beam.",
-             "Vector commitment pavilion · One root orb crowns a hanging curtain and a row of ten glass orbs."),
+             "Two cobalt and six seafoam orbs form eight leaves. Four first-level joints feed two second-level joints and one royal-blue root orb. The glowing cobalt path merges without dangling strings.",
+             "Vector commitment · Two cobalt leaves share a path to one root."),
             ("case-3-recursion-fast",
-             "Along a straight brass rail on a sunlit observatory workbench, a tall rectangular frame of pale seafoam glass tiles, a medium square tile tray, and a compact tile cube—each gathered by an ornate brass curly-brace bracket with a glowing cobalt-blue bead and linked beneath by curved looping brass tubes—converge from left to right into a concentric ringed brass-and-glass bullseye target with a royal-blue center jewel.",
-             "Recursive proof pipeline · Three shrinking tile stages and feedback loops concentrate into one target proof."),
+             "Three tile stages shrink in sequence. Curved feedback tubes connect them. One concentric proof jewel marks the target.",
+             "Recursive proof compression · Three shrinking stages feed one proof jewel."),
             ("case-4-hermite-svp",
-             "On a carved limestone plinth on a sunlit coastal stone terrace overlooking a calm sea horizon, a brass and seafoam-patina wireframe lattice cube, three cells and four nodes along each edge, carries five cobalt-blue glass beads while a straight royal-blue glass rod runs corner to corner across the front-right face through four aligned nodes, three of them beaded.",
-             "Integer lattice cube · A straight royal-blue vector cuts cleanly across aligned grid nodes."),
+             "A sheared stack of 3 × 3 × 3 cells has 64 lattice nodes. One short royal-blue vector rod joins two cobalt endpoints. There are no stray beads.",
+             "Shortest vector · Three cells along each axis give four node positions per axis."),
             ("case-5-doubly-efficient-pir",
-             "In a sunlit seaside observatory rotunda, two mirrored vertical oak-and-brass server racks filled with horizontal rows of pale seafoam glass tiles are cradled by sweeping outer curved brass arch ribs while mirrored stepped seafoam-teal glass tubes pass from cobalt-blue anchor beads through midpoint royal-blue beads into a single double-ringed concentric brass-and-cyan glass client basin.",
-             "Two-server chalice circuit · Mirrored tile racks feed stepped glass channels into one client basin."),
+             "Two separate server racks have six shelves each. The left probe selects shelf 2 and the right selects shelf 5. Two beaded channels feed one client basin.",
+             "Private retrieval · Probes at different shelf heights feed the same client."),
             ("case-6-ecdsafail-challenge",
-             "On a sunlit oak observatory drafting table with a brass pocket compass and magnifying stand, an upright four-rail brass quantum-circuit wireframe rack with circular brass target rings and seafoam-and-cobalt gate beads stands beside a sculpted forest-green and seafoam-teal undulating elliptic-curve ribbon intersected by a straight golden-brass secant rod across three collinear cobalt-blue glass spheres.",
-             "Quantum circuit and elliptic curve · Gate rails stand beside three collinear secant points on a sculpted ribbon."),
+             "Five vertical CCNOT rods each engage three of the four horizontal qubit rails. Every ring sits on a wire. One secant rod crosses one sculpted curve ribbon at three collinear cobalt spheres.",
+             "Circuit and curve · Five CCNOT gates accompany a secant through three marked points."),
             ("case-7-consensus-fast-public",
-             "On a circular limestone table on a sunlit coastal stone balcony overlooking sailboats on a calm sea, seven ornate concentric brass-and-sapphire medallion beacons with geometric inlays form a tilted oval ring connected across the center by an all-to-all web of taut silver-blue cords while two glowing electric-blue glass messenger beads glide along upper strands.",
-             "Seven-node consensus ring · Every node links to every other as two light packets cross the table."),
+             "Seven medallions form a regular heptagon. Six cords meet each vertex, giving 21 straight taut cords. Two glowing blue messenger beads travel along the cords.",
+             "Complete consensus graph · Seven peers share twenty-one direct links."),
         ):
             uid = f"webp-{stem}"
             self.assertIn(uid, surface.ids)
@@ -655,7 +746,9 @@ class PublicationTests(unittest.TestCase):
     def test_repository_links(self) -> None:
         readme = ROOT / "README.md"
         sources = {path: path.read_text(encoding="utf-8") for path in
-                   (readme, ROOT / "CONTRIBUTING.md", ROOT / "lean/README.md", ROOT / "models/README.md", BOOK)}
+                   (readme, ROOT / "CONTRIBUTING.md", ROOT / "lean/README.md", ROOT / "models/README.md",
+                    ROOT / "props/README.md", ROOT / "scenes/README.md", ROOT / "clutter/README.md",
+                    ROOT / "docs/visual-story-ledger.md", BOOK)}
         targets = {path: github_ids(source) for path, source in sources.items()}
 
         def check_link(origin: Path, href: str) -> None:

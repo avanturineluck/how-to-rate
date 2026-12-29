@@ -1,0 +1,22 @@
+# Workshop blueprints
+
+SPDX-License-Identifier: MIT-0
+
+These 14 JPEG sheets measure 1248 × 832 pixels each. Use the [stage inventory](../scenes/README.md) to place an assembly and the [picture ledger](../docs/visual-story-ledger.md) to check its count. The shipwright fits the lid against the rabbet and measures usable space between the inner faces.
+
+| Blueprint | Reading the assembly | Plates |
+| --- | --- | --- |
+| [balanced-block-6x6.jpg](balanced-block-6x6.jpg) | Six rows of six tiles make a square of 36. | [box-story-4-balanced-fits.jpg](../docs/assets/box-story-4-balanced-fits.jpg) |
+| [chebyshev-frame-origin-board.jpg](chebyshev-frame-origin-board.jpg) | Read the four frame rails relative to the star pin at the origin. | [calculus-stage-3-chebyshev-box.jpg](../docs/assets/calculus-stage-3-chebyshev-box.jpg) |
+| [coarse-slot-loupe-and-two-pins.jpg](coarse-slot-loupe-and-two-pins.jpg) | The enlarged callout repeats the same ruby and sapphire pins from the center of five slots. Count two pins once. | [loupe-rounding-bench.jpg](../docs/assets/loupe-rounding-bench.jpg) |
+| [complete-heptagon-k7.jpg](complete-heptagon-k7.jpg) | The upper-right {7/2} step panel shows 14 cords, seven of them with sharp elbows. The bottom panels show all 21 straight cords. | [case-7-consensus-fast-public.jpg](../docs/assets/case-7-consensus-fast-public.jpg) |
+| [dispatch-cylinder-and-press.jpg](dispatch-cylinder-and-press.jpg) | One glass tide-gauge tube feeds one anemometer tower. Keep the sealed cylinder aligned with the press so the clamp reads as part of the apparatus. | [vision-sea-stations.jpg](../docs/assets/vision-sea-stations.jpg), [pipeline-at-sea.jpg](../docs/assets/pipeline-at-sea.jpg) |
+| [five-column-attribution-rack.jpg](five-column-attribution-rack.jpg) | Four inverted U-pipes bridge five columns. Keep the rear channel level behind columns 3 and 4. | [calculus-stage-4-attribution.jpg](../docs/assets/calculus-stage-4-attribution.jpg) |
+| [oak-crate-6x6-assembly.jpg](oak-crate-6x6-assembly.jpg) | Stage 1 lays out four representative horizontal battens. Stage 3 assembles all eight. In Stage 4 the five-plank rabbeted lid with four seams leans on the right. | [box-story-2-six-by-six-crate.jpg](../docs/assets/box-story-2-six-by-six-crate.jpg) |
+| [oak-crate-6x6.jpg](oak-crate-6x6.jpg) | Read the cavity from the inner faces. Each wall has six vertical planks with five vertical seams, proud outer corner posts, horizontal top and bottom battens, brass corner caps and a stepped two-layer rim. The bottom views show the five-plank rabbeted lid lying flat with four seams. | [box-story-2-six-by-six-crate.jpg](../docs/assets/box-story-2-six-by-six-crate.jpg), [box-story-3-tall-and-wide-jam.jpg](../docs/assets/box-story-3-tall-and-wide-jam.jpg), [box-story-4-balanced-fits.jpg](../docs/assets/box-story-4-balanced-fits.jpg) |
+| [oblique-sv-lattice-48-node.jpg](oblique-sv-lattice-48-node.jpg) | The oblique study has 48 nodes. The case uses 64 nodes because three cells along each axis require four boundary positions. | [case-4-hermite-svp.jpg](../docs/assets/case-4-hermite-svp.jpg) |
+| [six-ray-emblems.jpg](six-ray-emblems.jpg) | Match the six emblems to the six workshops in reading order. | [cali-prism-hero.jpg](../docs/assets/cali-prism-hero.jpg), [six-concept-ateliers.jpg](../docs/assets/six-concept-ateliers.jpg) |
+| [three-axiom-cabinets-28.jpg](three-axiom-cabinets-28.jpg) | Three oak cabinets hold 14 + 8 + 6 = 28 upright quartz crystals. The Lean 4 modules correspond to Dominance (14), Quantization (8) and Attribution (6). The plumb-bob hangs from its own stand beside the lectern marked ○ △ / ○. | [crystal-archive-vault.jpg](../docs/assets/crystal-archive-vault.jpg) |
+| [toffoli-rack-and-secant-curve.jpg](toffoli-rack-and-secant-curve.jpg) | Five three-wire gates cross four rails. Distinguish the three collinear spheres on the curve from the control beads and target rings on the circuit rails. | [case-6-ecdsafail-challenge.jpg](../docs/assets/case-6-ecdsafail-challenge.jpg) |
+| [two-server-pir-racks.jpg](two-server-pir-racks.jpg) | Read shelf 2 on the left and shelf 5 on the right before following the channels. | [case-5-doubly-efficient-pir.jpg](../docs/assets/case-5-doubly-efficient-pir.jpg) |
+| [vector-commitment-tree-8-leaf.jpg](vector-commitment-tree-8-leaf.jpg) | Trace eight leaves through four joints and two joints to one root. | [case-2-commit-golf.jpg](../docs/assets/case-2-commit-golf.jpg) |
