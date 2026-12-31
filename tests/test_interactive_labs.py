@@ -7,7 +7,9 @@ import json
 import re
 import unittest
 from fractions import Fraction as Q
+from html import unescape
 from html.parser import HTMLParser
+from itertools import combinations
 from typing import Any
 
 import how_to_rate as rating
@@ -62,7 +64,12 @@ class LabTests(unittest.TestCase):
             self.assertEqual(config["kind"], kind)
             self.assertIsInstance(config["data"], dict)
             self.assertTrue(config["initial"])
-            self.assertIn(config["initial"], "".join(surface.text))
+            result = html.split('<output data-result aria-live="polite">', 1)[1].split("</output>", 1)[0]
+            self.assertEqual(config["initial"], unescape(result))
+            self.assertIn("What still holds:", config["initial"])
+            self.assertEqual(html.split("<strong>", 1)[1].split("</strong>", 1)[0][-1], "?")
+            self.assertIn('initial?config.initial:value', labs.LAB_SCRIPT)
+            self.assertIn('initial=key==="reset"', labs.LAB_SCRIPT)
             self.assertIn("play-" + kind, surface.ids)
             self.assertIn("svg-" + kind, surface.graphics)
             self.assertEqual(len(surface.ids), len(set(surface.ids)))
@@ -96,10 +103,35 @@ class LabTests(unittest.TestCase):
             self.assertIn("> " + label + "</label>", html)
 
     def test_tolerance_axes(self) -> None:
+        self.assertIn("2880 vs 2888 bits", payload("loupe")["initial"])
         self.assertEqual(payload("loupe")["data"]["tolerance"]["axes"], ["1/2", "1/4"])
         theorem = labs.LAB_SCRIPT.split("const theorem=", 1)[1].split(";", 1)[0]
         self.assertLess(theorem.index('exact==="INCOMPARABLE"'), theorem.index('"false_strict"'))
         self.assertLess(theorem.index('"false_strict"'), theorem.index('"mono_pair"'))
+
+    def test_scaling_cheapest_methods(self) -> None:
+        script = labs.LAB_SCRIPT
+        self.assertIn("pairs.some(([x,y])=>x===minA && y===minB)", script)
+        self.assertIn("const reversal=cheapestStays?", script)
+        self.assertIn("The cheapest method stays the same, but two others swap places.", script)
+        self.assertIn("At least one pair", script)
+
+        def fan(k: int, n: int) -> tuple[Q, Q, Q]:
+            return Q(128 * k), Q(n), Q(n * n, 128)
+
+        for k, a, b, expected in (
+            (64, 200, 2048, (True, True, False)),
+            (64, 128, 2048, (True, True, True)),
+            (16, 128, 2048, (True, True, True)),
+            (2, 128, 2048, (False, True, True)),
+        ):
+            with self.subTest(k=k, a=a, b=b):
+                left, right = fan(k, a), fan(k, b)
+                pairs = tuple(zip(left, right, strict=True))
+                cheapest_stays = (min(left), min(right)) in pairs
+                split = any((x - u) * (y - v) < 0 for (x, y), (u, v) in combinations(pairs, 2))
+                partial = any(x == u or y == v for (x, y), (u, v) in combinations(pairs, 2))
+                self.assertEqual((cheapest_stays, split, partial), expected)
 
     def test_scaling_tie_at_either_cutoff(self) -> None:
         self.assertIn("const tied=[0,1].some(", labs.LAB_SCRIPT)
@@ -142,11 +174,28 @@ class LabTests(unittest.TestCase):
 
     def test_budget(self) -> None:
         data = payload("budget")["data"]
-        target, rows = data["presets"]["quality"]
-        self.assertEqual(data["frontier"], ["Service", "Spare"])
-        for name, row in rows.items():
-            ratio = rating.chebyshev(tuple(map(Q, row)), tuple(map(Q, target)), (Q(0),) * 3)
-            self.assertEqual(Q(data["ratios"][name]), ratio)
+        self.assertEqual(next(iter(data["presets"])), "balanced")
+        self.assertEqual(data["frontier"], ["Balanced"])
+        for key, caps, expected in (("balanced", (6, 6), ["Balanced"]),
+                                    ("balanced", (3, 9), ["Fast"]),
+                                    ("balanced", (9, 3), ["Small"]),
+                                    ("quality", (6, 6, 3), ["Service", "Spare"])):
+            target, rows = data["presets"][key]
+            fits = [name for name, row in rows.items() if all(a <= b for a, b in zip(row, caps, strict=True))]
+            self.assertEqual(fits, expected)
+            for name, row in rows.items():
+                ratio = rating.chebyshev(tuple(map(Q, row)), tuple(map(Q, caps)), (Q(0),) * len(caps))
+                self.assertEqual(ratio <= 1, name in expected)
+                if key == "balanced" and list(caps) == target:
+                    self.assertEqual(Q(data["ratios"][name]), ratio)
+        html = labs.playground_html("budget")
+        self.assertIn("data-gamma-row hidden", html)
+        self.assertIn("data-placing", labs.LAB_STYLE)
+        self.assertIn("data-signature-note hidden", html)
+        self.assertIn('data-receiver="3x9"', html)
+        self.assertIn('data-receiver="9x3"', html)
+        self.assertIn("touch-action:pan-y", labs.LAB_STYLE)
+        self.assertIn('data-factor min="1" max="64"', labs.playground_html("scaling"))
 
     def test_grid(self) -> None:
         issues = payload("loupe")["data"]

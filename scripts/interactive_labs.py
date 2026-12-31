@@ -42,8 +42,8 @@ def _svg(kind: str, title: str, art: str) -> str:
 
 def _budget() -> tuple[dict[str, Any], str, str, str]:
     presets: dict[str, tuple[list[int], dict[str, list[int]]]] = {
-        "quality": ([6, 6, 3], {"Copy": [1, 1, 30], "Service": [6, 5, 3], "Spare": [5, 6, 2]}),
         "balanced": ([6, 6], {"Fast": [2, 9], "Balanced": [6, 6], "Small": [9, 2]}),
+        "quality": ([6, 6, 3], {"Copy": [1, 1, 30], "Service": [6, 5, 3], "Spare": [5, 6, 2]}),
         "width": ([10, 4], {"Wide": [3, 8], "Narrow": [8, 4], "Slow": [10, 4]}),
         "shrincs": ([4121, 5024], {"Boundary": [4121, 5024], "Beyond": [4122, 5024], "Lean": [4120, 5025]}),
         "commit": ([3, 6], {"Quick": [2, 6], "Compact": [3, 4]}),
@@ -55,27 +55,32 @@ def _budget() -> tuple[dict[str, Any], str, str, str]:
     contract = rating.Contract("illustration", fields("workload users lifetime state inputs"),
                                fields("correctness security resources evidence"),
                                fields("oracle counter cache tariff hardware sampling"), None)
-    axes = tuple(rating.Axis(k, "units", rating.Direction.MIN, "total") for k in ("w", "s", "gamma"))
-    limits, rows = presets["quality"]
+    axes = tuple(rating.Axis(k, "units", rating.Direction.MIN, "total") for k in ("w", "s"))
+    limits, rows = presets["balanced"]
     target = tuple(map(_Q, limits))
     entries = {name: rating.Entry(contract, ("demo",), axes, (tuple(map(_Q, row)),)) for name, row in rows.items()}
     front = rating.frontier(tuple(entries.values()), (target,))
     names = [name for name, entry in entries.items() if entry in front]
-    ratios = {name: str(rating.chebyshev(e.values[0], target, (_Q(0),) * 3)) for name, e in entries.items()}
-    controls = (_buttons("preset", "quality balanced width shrincs commit", "Quality|Balanced|Width|SHRINCS|Commit")
+    ratios = {name: str(rating.chebyshev(e.values[0], target, (_Q(0),) * len(target))) for name, e in entries.items()}
+    controls = (_buttons("preset", "balanced quality width shrincs commit", "Crate (6×6)|Quality floor|Width cap|Signature|Commitment")
+                + '<p data-signature-note hidden>The Signature preset uses an illustrative box. '
+                'A smaller signature size S tightens both the cycle limit and the compression limit.</p>'
+                + '<div data-receivers>' + _buttons("receiver", "6x6 3x9 9x3", "Limits 6×6|Limits 3×9|Limits 9×3") + '</div>'
                 + _buttons("lens", "box linear product")
-                + _slider("tariff", "W weight / S weight", 1, 10, 1)
+                + _slider("tariff", "Checking work weight / size weight", 1, 10, 1)
                 + "".join(_slider("axis", label, 1, maximum, value).replace("data-axis ", f'data-axis="{key}" ').replace('data-value="axis"', f'data-value="{key}"')
-                          for key, label, maximum, value in (("w", "Work", 12, 6), ("s", "Space", 12, 6)))
-                + '<div data-gamma-row>' + _slider("gamma", "Gamma", 1, 30, 3).replace("data-gamma ", 'data-axis="gamma" ')
-                + '</div><div data-candidates>' + _buttons("pick", "Service Copy Spare")
+                          for key, label, maximum, value in (("w", "Checking work", 12, 6), ("s", "Size", 12, 6)))
+                + '<div data-gamma-row hidden>' + _slider("gamma", "Loss limit", 1, 30, 3).replace("data-gamma ", 'data-axis="gamma" ')
+                + '</div><div data-candidates>' + _buttons("pick", "Balanced Fast Small")
                 + '</div><label><input type="checkbox" data-place-custom> Place custom point</label>')
-    art = ('<rect data-box="" x="45" y="140" width="225" height="130" fill="#c6e8df"/>'
-           '<path d="M45 10V270H495M45 270L270 140" stroke="#126476" fill="none"/>'
-           '<circle cx="270" cy="140" r="10" fill="#bd8226"/><text x="52" y="30">Work × Space</text>'
-           '<text x="55" y="240">Service (6,5) · Spare (5,6)</text>')
+    art = ('<rect data-box="" x="45" y="145" width="225" height="125" fill="#c6e8df"/>'
+           '<path d="M45 10V270H495M45 270L270 145" stroke="#126476" fill="none"/>'
+           '<circle cx="270" cy="145" r="10" fill="#bd8226"/><text x="52" y="30">Checking work × Size</text>'
+           '<text x="270" text-anchor="middle" y="240">Fast (2,9) · Balanced (6,6) · Small (9,2)</text>')
     return ({"presets": presets, "frontier": names, "ratios": ratios}, art, controls,
-            f'Frontier · {", ".join(names)}. Chebyshev · ' + ", ".join(f"{k} {v}" for k, v in ratios.items()))
+            (f"Fast and Small tie for the lowest product at 18. Only {', '.join(names)} fits all limits with product 36.\n"
+             f"Frontier · {', '.join(names)}. Chebyshev · " + " · ".join(f"{k} {v}" for k, v in ratios.items()) +
+             "\nWhat still holds: each limit must pass separately."))
 
 
 def _loupe() -> tuple[dict[str, Any], str, str, str]:
@@ -89,13 +94,14 @@ def _loupe() -> tuple[dict[str, Any], str, str, str]:
         step = _Q(2**max(power, 0), 2**max(-power, 0))
         cases[key] = {"values": [str(a), str(b)], "axes": [x, y], "step": str(step), "summary": summary,
                       "gap": str(abs(a - b)), "rounded": [str(round(v / step) * step) for v in (a, b)]}
-    controls = (_buttons("issue", "148 3741 tolerance collision", "#148|#3741|Tolerance|Collision")
+    controls = (_buttons("issue", "148 3741 tolerance collision", "Same printout|Large gap|Tolerance|Collision")
                 + _buttons("view", "summary exact") + _slider("grid-step", "Grid exponent relative to ULP", -12, 4, 0)
                 + _slider("nudge", "Move A in sixteenths of an ULP", -32, 32, 0))
     art = ('<path d="M30 90H510M30 205H510M270 50V250" stroke="#146075"/>'
            '<text x="30" y="74">A · S 2880</text><text x="30" y="189">B · S 2888</text>')
-    return cases, art, controls, ("#148 · 262144.00000000006 shared. S favors A · false_strict. Exact gap "
-                                  + cases["148"]["gap"] + ". Both round to 262144. #3741 gap 2272 at spacing 8192.")
+    return cases, art, controls, ("A uses eight fewer bits, but B has the smaller length factor. The printout hides that trade.\n"
+                                 "false_strict · 2880 vs 2888 bits · " + cases["148"]["summary"] +
+                                 "\nWhat still holds: use the original fractions for decisions.")
 
 
 def _waterfall() -> tuple[dict[str, Any], str, str, str]:
@@ -108,13 +114,16 @@ def _waterfall() -> tuple[dict[str, Any], str, str, str]:
     for i, pair in enumerate(levels):
         for j, v in enumerate(pair):
             art += f'<rect x="{35+100*i+35*j}" y="{250-11*v}" width="30" height="{11*v}" fill="{colors[j]}"/>'
-    controls = (_buttons("step", "0 1 2 3 4", "Baseline|Model|Structure|Tuning|Realization")
+    controls = (_buttons("step", "0 1 2 3 4", "Baseline|Model|Structure|Target tuning|Realization")
                 + _slider("stage", "Stage", 0, 4, 0) + _buttons("chart", "levels deltas")
                 + _slider("companion-drift", "Companion at tuning", 12, 18, 15)
                 + _slider("count", "Final count", 1, 10, 5) + _slider("price", "Final price", 1, 2, 1)
                 + '<button type="button" data-order aria-pressed="false">Reverse order</button>'
                 '<p data-ledger>Count first · 10×2 → 5×2 → 5×1. Count saves 10 and price saves 5.</p>')
-    return {"levels": levels, "deltas": deltas}, art, controls, "Baseline (10, 20) · off_target_zero · " + str(deltas)
+    return {"levels": levels, "deltas": deltas}, art, controls, (
+        "The cost falls from 10 to 5. The other workload stays at 15 during tuning.\n"
+        "Baseline · 10 and 20 · off_target_zero\n"
+        "What still holds: tuning saves one unit with the other workload fixed.")
 
 
 def _auditor() -> tuple[dict[str, Any], str, str, str]:
@@ -144,7 +153,9 @@ def _auditor() -> tuple[dict[str, Any], str, str, str]:
                 + '<p data-evidence>Evidence checklist · panel, companion axis and exact payload pending.</p>')
     art = '<text x="20" y="65">v1 · /description</text><path d="M20 88H490" stroke="#146075"/>'
     return ({"samples": samples, "audits": audits}, art, controls,
-            " · ".join(f["code"] for f in audits["ecdsafail"]))
+            "The score combines two costs. Can the circuit fit the available space?\n"
+            + " · ".join(f["code"] for f in audits["ecdsafail"]) +
+            "\nWhat still holds: the score alone cannot settle a width limit.")
 
 
 def _claim() -> tuple[dict[str, Any], str, str, str]:
@@ -157,16 +168,21 @@ def _claim() -> tuple[dict[str, Any], str, str, str]:
                 + _slider("receiver-cap", "Receiver cap", 1, 12, 8))
     art = "".join(f'<text x="30" y="{50+i*65}">{i+1}. {title} ✓</text>'
                   for i, title in enumerate(stations))
-    return {"goals": goals, "stations": stations}, art, controls, "Packet accepted · proof checked, 6 of 8 units, interface pinned, controls matched."
+    return {"goals": goals, "stations": stations}, art, controls, (
+        "The packet passes all four checks and uses 6 of 8 units.\n"
+        "ACCEPTED · 6 / 8 units\nWhat still holds: the claim covers this receiver and these rules.")
 
 
 def _scaling() -> tuple[dict[str, Any], str, str, str]:
     controls = (_buttons("family", "pir fan batch", "PIR|Fan|Batch")
-                + _slider("factor", "Factor", 1, 8, 1) + _slider("overhead", "Setup", 0, 2048, 0)
+                + _slider("factor", "Factor", 1, 64, 1) + _slider("overhead", "Setup", 0, 2048, 0)
                 + _slider("n1", "First cutoff", 16, 4096, 128) + _slider("n2", "Second cutoff", 16, 4096, 2048))
     art = ('<path d="M40 20V260H510M40 255L510 35" fill="none" stroke="#126476"/>'
            '<text x="52" y="45">log³₂ n versus n</text><text x="52" y="290">16 → 4096</text>')
-    return {"domain": [16, 4096]}, art, controls, "INCOMPARABLE · panel_extension_splits · 343 vs 128, 1331 vs 2048. Limsup 0 and 1."
+    return {"domain": [16, 4096]}, art, controls, (
+        "The cheaper method changes between the two sizes.\n"
+        "INCOMPARABLE · panel_extension_splits · 343 vs 128, 1331 vs 2048\n"
+        "What still holds: each comparison covers just the two sizes shown.")
 
 
 def playground_html(kind: str) -> str:
@@ -174,27 +190,36 @@ def playground_html(kind: str) -> str:
     if kind not in PLAYGROUND_KINDS:
         raise ValueError(kind)
     title, build = {
-        "budget": ("Consumer budget and scalar collapse", _budget),
-        "claim": ("Claim and trust boundaries", _claim),
-        "scaling": ("Scaling and crossover", _scaling),
-        "loupe": ("Exact residual loupe", _loupe),
-        "waterfall": ("Attribution waterfall", _waterfall),
-        "auditor": ("Yukon contract auditor", _auditor),
+        "budget": ("Which offer fits your limits?", _budget),
+        "claim": ("Can this receiver accept the claim?", _claim),
+        "scaling": ("When does the cheaper method change?", _scaling),
+        "loupe": ("Did rounding hide a difference?", _loupe),
+        "waterfall": ("Which change saved the work?", _waterfall),
+        "auditor": ("What does the score leave out?", _auditor),
     }[kind]
     config, art, controls, result = build()
     payload = escape(json.dumps({"kind": kind, "initial": result, "data": config}, ensure_ascii=False))
     stage = _svg(kind, title, art)
+    hints = {
+        "budget": "Drag the brass corner or use the sliders. Product and linear scores use only the first two costs.",
+        "claim": "Change one promise or lower the receiver limit to locate the first failed check.",
+        "scaling": "Drag the cutoffs to compare costs at two sizes. The first two curves cross at most once in this range. For k log₂³ n versus n, set the factor to 64 and overhead to zero. The crossover then falls between 262144 and 524288, beyond the sliders (16–4096).",
+        "loupe": "Keep exact integer units or fractions for decisions. A rounded decimal printout can hide a gap.",
+        "waterfall": "How much time does one short proof save when you verify a long history? Replay that history with every check enabled. Separate the effects of a better method, a larger cache and a faster build.",
+        "auditor": "Choose a sample and mark the evidence you can supply. Open the source below to inspect the fields.",
+    }
+    extra = ""
     if kind == "waterfall":
-        stage += _svg("waterfall-area", "Count times price",
+        extra = '<details><summary>Count times price</summary>' + _svg("waterfall-area", "Count times price",
                       '<rect x="30" y="30" width="480" height="240" fill="#f3d9ac"/>'
-                      '<rect x="30" y="150" width="240" height="120" fill="#146075"/>')
+                      '<rect x="30" y="150" width="240" height="120" fill="#146075"/>') + '</details>'
     if kind == "auditor":
-        stage += '<pre><code data-manifest-json>' + escape(json.dumps(config["samples"]["ecdsafail"], indent=2)) + '</code></pre>'
+        extra = '<details><summary>Inspect the manifest</summary><pre><code data-manifest-json>' + escape(json.dumps(config["samples"]["ecdsafail"], indent=2)) + '</code></pre></details>'
     return (f'<!--[SCOUT:VISUAL kind=interactive id=play-{kind} title={title}]-->'
             f'<section class="lab" data-playground="{kind}" id="play-{kind}" data-lab-config="{payload}">'
-            f'<strong>{title}</strong><div class="lab-body"><div>{stage}</div><div>{controls}'
+            f'<strong>{title}</strong><div class="lab-body"><div>{stage}<p>{hints[kind]}</p></div><div>{controls}'
             f'<button type="button" data-reset>Reset</button><output data-result aria-live="polite">{escape(result)}</output>'
-            '</div></div></section>')
+            f'{extra}</div></div></section>')
 
 
 LAB_STYLE: str = """
@@ -205,7 +230,10 @@ border-top:5px solid var(--theme-strip, #b67729);container-type:inline-size}
 .lab-body>div{min-width:0;overflow-wrap:anywhere}
 .atlas .lab .lab-body svg{display:block;width:100%;min-width:0;height:auto;background:#fffdf6;
 border:1px solid var(--theme-glow, #dbc699);border-radius:1rem;margin-bottom:.6rem;touch-action:pan-y}
-.atlas .lab .lab-body svg[data-drag]{touch-action:none;cursor:crosshair}
+.atlas .lab .lab-body svg [data-drag]{touch-action:none;cursor:crosshair}
+.atlas .lab .lab-body svg[data-placing]{touch-action:none}
+.lab details summary{cursor:pointer;font-weight:700;padding:.5rem}
+.lab details summary:focus-visible{outline:3px solid currentColor}
 .lab svg text{font:16px system-ui;fill:#173744}
 .lab svg [data-index]{cursor:pointer}
 .lab [data-candidates]{display:flex;flex-wrap:wrap}
@@ -213,7 +241,7 @@ border:1px solid var(--theme-glow, #dbc699);border-radius:1rem;margin-bottom:.6r
 .lab button{margin:.16rem;min-height:2.6rem}
 .atlas .lab button[aria-pressed=true]{background:var(--theme-ink, #183640);color:white}
 .lab [hidden]{display:none!important}
-.lab [data-result]{display:block;margin:.7rem 0;padding:.85rem;border-left:4px solid var(--theme-accent, #10576a)}
+.lab [data-result]{display:block;white-space:pre-line;margin:.7rem 0;padding:.85rem;border-left:4px solid var(--theme-accent, #10576a)}
 .lab input{accent-color:var(--theme-accent, #10576a)}
 .lab label{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;padding:.32rem;font:600 .94rem system-ui}
 .lab input[type=range]{flex:1;min-width:5rem}
@@ -221,7 +249,7 @@ border:1px solid var(--theme-glow, #dbc699);border-radius:1rem;margin-bottom:.6r
 .lab label output{color:var(--theme-ink, #183640);background:var(--theme-num, #f8faf6);padding:.1rem .35rem}
 .lab pre{max-height:22rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 @container(max-width:48rem){.lab-body{grid-template-columns:1fr}}
-@media print{.lab-body{display:block}.lab pre{max-height:none}.lab button,.lab label{break-inside:avoid}}
+@media print{.lab details>*{display:block}.lab details::details-content{content-visibility:visible}.lab-body{display:block}.lab pre{max-height:none}.lab button,.lab label{break-inside:avoid}}
 """
 LAB_SCRIPT: str = r"""
 (() => {
@@ -285,7 +313,6 @@ LAB_SCRIPT: str = r"""
     return new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
   }
   function bindPointerDrag(svg,start,move) {
-    svg.setAttribute("data-drag","");
     let active;
     svg.addEventListener("pointerdown",e=>{
       if (active || e.button!==0) return;
@@ -324,7 +351,8 @@ LAB_SCRIPT: str = r"""
   function budget(ui) {
     const {data,svg,num,one,all,selected,set,report}=ui;
     const axes=all("[data-axis]");
-    let rows, limits;
+    let rows, limits, pick;
+    const fits=(name,caps)=>rows[name].every((cost,j)=>cost<=caps[j]);
     function preset() {
       const [bounds,points]=data.presets[selected("preset")];
       limits=bounds;
@@ -337,7 +365,10 @@ LAB_SCRIPT: str = r"""
         input.max=zoom ? bounds[i]+3 : i===2 ? 30 : 12;
         input.value=bounds[i]??3;
       });
-      set("pick",Object.keys(rows)[0]==="Copy"?"Service":Object.keys(rows)[0]);
+      one("[data-receivers]").hidden=selected("preset")!=="balanced";
+      one("[data-signature-note]").hidden=selected("preset")!=="shrincs";
+      const offers=Object.keys(rows);
+      pick=offers.find(name=>fits(name,bounds))??offers[0];
     }
     const max=i=>Number(axes[i].max);
     const min=i=>Number(axes[i].min);
@@ -347,21 +378,25 @@ LAB_SCRIPT: str = r"""
       if (Math.hypot(p.x-X(num("w")),p.y-Y(num("s")))<=12) return "corner";
       if (one("[data-place-custom]").checked) return "Custom";
       if (target.hasAttribute("data-index")) {
-        set("pick",target.dataset.index);
+        pick=target.dataset.index;
         render();
         return null;
       }
-      return "corner";
+      return null;
     },(key,p)=>{
       const pair=[clamp(base(0)+Math.round((p.x-45)*span(0)/450),min(0),max(0)),
                   clamp(base(1)+Math.round((270-p.y)*span(1)/250),min(1),max(1))];
       if (key==="Custom") {
         rows.Custom=limits.length===3?[...pair,num("gamma")]:pair;
-        set("pick","Custom");
+        pick="Custom";
       } else pair.forEach((v,i)=>{axes[i].value=v;});
       render();
     });
     function render() {
+      svg.toggleAttribute("data-placing",one("[data-place-custom]").checked);
+      if (selected("preset")==="balanced") {
+        set("receiver",axes.slice(0,2).map(input=>input.value).join("x"));
+      }
       const caps=axes.slice(0,limits.length).map(a=>Number(a.value));
       const [w,s]=caps, weights=[q(num("tariff")),q(1)];
       const target=caps.map(q), names=Object.keys(rows), vectors=Object.values(rows).map(row=>row.map(q));
@@ -373,7 +408,7 @@ LAB_SCRIPT: str = r"""
       g.rect(45,Y(s),X(w)-45,270-Y(s),"#a9d8c944").setAttribute("data-box","");
       g.rect(45,Y(s),X(w)-45,270-Y(s),"none").setAttribute("stroke",sea);
       g.path([[45,20],[45,270],[495,270]]);
-      g.text(270,297,"W · "+w+"     S · "+s);
+      g.text(270,297,"Checking work · "+w+"     Size · "+s);
       const stairs=[];
       let prior=20;
       // Project the feasible frontier onto W and S, retaining the best S at each W.
@@ -399,15 +434,17 @@ LAB_SCRIPT: str = r"""
       const buttons=one("[data-candidates]");
       const focused=document.activeElement?.dataset.pick;
       buttons.replaceChildren();
-      const lines=[];
+      const lines=[], products=[], hidden=[];
+      const fitting=names.filter(name=>fits(name,caps));
       names.forEach((name,i)=>{
-        const [a,b,c]=rows[name], picked=name===selected("pick");
+        const [a,b,c]=rows[name], picked=name===pick;
         const button=document.createElement("button");
         button.type="button";
         button.dataset.pick=name;
         button.textContent=name+" ("+rows[name].join(", ")+")";
         button.setAttribute("aria-pressed",String(picked));
         buttons.append(button);
+        if (c!==undefined && c>caps[2]) hidden.push(name+" is off the chart (loss "+c+", limit "+caps[2]+").");
         if (c===undefined || c<=caps[2]) {
           g.dot(X(a),Y(b),picked?10:7,front.includes(vectors[i])?sea:rust).setAttribute("data-index",name);
           g.text(X(a),Y(b)+(i%2?25:-14),name).setAttribute("data-index",name);
@@ -415,25 +452,35 @@ LAB_SCRIPT: str = r"""
         const v=vectors[i], pair=v.slice(0,2);
         const score=lens==="box"?chebyshev(v,target,v.map(()=>q(0))):
           lens==="linear"?linear(pair,weights):product(pair,[1,1]);
-        lines.push(name+" · "+score);
+        lines.push(name+" "+score);
+        products.push(a*b);
       });
-      if (focused) buttons.querySelector("[aria-pressed=true]").focus({preventScroll:true});
+      if (focused) buttons.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});
       const handle=g.dot(X(w),Y(s),10,gold);
       handle.setAttribute("stroke","#563617");
-      handle.setAttribute("pointer-events","none");
-      const i=names.indexOf(selected("pick")), v=vectors[i];
-      report("Frontier · "+(names.filter((k,j)=>front.includes(vectors[j])).join(", ")||"empty")+
-        "\n"+lens+" · "+lines.join(" · ")+"\n"+names[i]+" · Chebyshev "+chebyshev(v,target,v.map(()=>q(0)))+
-        " · slack "+v.map((a,j)=>slack(a,target[j])).join(", ")+"\n"+
-        names.flatMap((k,j)=>i===j?[]:[compare(v,vectors[j])+" "+k]).join(" · ")+
-        "\nDrag the brass cap. Click a dot to inspect. Linear and product use W,S only. "+
-        "SHRINCS uses N,S at 4121S = 5024N as an illustrative box. Commit uses (2,6) and (3,4) at product 12.");
+      handle.setAttribute("data-drag","");
+      const best=Math.min(...products);
+      const winners=names.filter((name,j)=>products[j]===best);
+      const winnerText=winners.join(" and ")+(winners.length>1?" tie for the lowest product at ":" has the lowest product at ")+best+". ";
+      const fitText=fitting.length===1?"Only "+fitting[0]+" fits all limits with product "+products[names.indexOf(fitting[0])]+".":
+        fitting.length?fitting.join(" and ")+" fit the limits.":"No offer fits the limits.";
+      const i=names.indexOf(pick), v=vectors[i];
+      const saved=names.filter((name,j)=>front.includes(vectors[j])).join(", ")||"empty";
+      report(winnerText+fitText+(hidden.length?" "+hidden.join(" "):"")+
+        "\nFrontier · "+saved+". "+(lens==="box"?"Chebyshev":lens)+" · "+lines.join(" · ")+
+        "\nWhat still holds: each limit must pass separately."+
+        "\n"+names[i]+" slack · "+v.map((x,j)=>slack(x,target[j])).join(", ")+"\n"+
+        names.flatMap((k,j)=>i===j?[]:[compare(v,vectors[j])+" "+k]).join(" · "));
     }
     return key=>{
       if (key==="preset" || key==="reset") preset();
-      if (["placeCustom","axis"].includes(key) && one("[data-place-custom]").checked) {
+      if (key==="pick") pick=selected("pick");
+      if (key==="receiver") {
+        selected("receiver").split("x").forEach((value,i)=>{ axes[i].value=value; });
+      }
+      if (["placeCustom","axis","receiver"].includes(key) && one("[data-place-custom]").checked) {
         rows.Custom=axes.slice(0,limits.length).map(a=>Number(a.value));
-        set("pick","Custom");
+        pick="Custom";
       }
       render();
     };
@@ -470,14 +517,20 @@ LAB_SCRIPT: str = r"""
         g.text(x,32+i%2*28,(i+1)+" "+name);
         if (i===stop || (stop<0 && i===3)) g.rect(x-8,y-7,16,14,"#ffdc86");
       });
-      report((stop<0?"Accepted":"Stopped at "+stations[stop])+" · "+work+" / "+cap+" units\n"+
-        data.goals.map((goal,i)=>(faults[i]?"✕ ":"✓ ")+goal+" · "+flags[i].dataset.claimToggle).join("\n"));
+      report((stop<0?"The packet passes all four checks.":"The packet stops at "+stations[stop]+".")+
+        "\n"+(stop<0?"ACCEPTED":"STOPPED")+" · "+work+" / "+cap+" units\n"+
+        "What still holds: "+(stop<0?"the claim covers this receiver and these rules.":
+        "the packet uses "+work+" units. These checks failed: "+stations.filter((label,i)=>faults[i]).join(", ")+".")+
+        "\n"+data.goals.map((goal,i)=>(faults[i]?"✕ ":"✓ ")+goal).join("\n"));
     };
   }
 
   function scaling({one,num,selected,svg,report}) {
     const X=n=>40+460*(Math.log2(n)-4)/8;
-    bindPointerDrag(svg,p=>Math.abs(X(num("n1"))-p.x)<Math.abs(X(num("n2"))-p.x)?"n1":"n2",
+    bindPointerDrag(svg,p=>{
+      const first=Math.abs(X(num("n1"))-p.x), second=Math.abs(X(num("n2"))-p.x);
+      return Math.min(first,second)<=12?(first<second?"n1":"n2"):null;
+    },
       (key,p)=>{
         one("[data-"+key+"]").value=Math.round(2**(4+8*(p.x-40)/460));
         render();
@@ -499,13 +552,16 @@ LAB_SCRIPT: str = r"""
         g.text(x+30,301,names[i],"start");
       });
       for (const n of [a,b]) {
-        g.line(X(n),22,X(n),265,gold);
+        g.line(X(n),22,X(n),265,gold).setAttribute("data-drag","");
         g.text(X(n),18,n);
         curves.forEach(f=>g.dot(X(n),Y(f(n)),6,sea));
       }
       const pairs=curves.map(f=>[f(a),f(b)]);
+      const minA=Math.min(...pairs.map(([x])=>x)), minB=Math.min(...pairs.map(([,y])=>y));
+      const cheapestStays=pairs.some(([x,y])=>x===minA && y===minB);
       const split=pairs.some(([x,y],i)=>pairs.slice(i+1).some(([u,v])=>(x-u)*(y-v)<0));
       const tied=[0,1].some(j=>pairs.every(p=>p[j]===pairs[0][j]));
+      const partial=pairs.some(([x,y],i)=>pairs.slice(i+1).some(([u,v])=>x===u || y===v));
       const crossings=[];
       for (let n=16;n<=4096;n++) {
         const gap=curves[0](n)-curves[1](n);
@@ -514,11 +570,17 @@ LAB_SCRIPT: str = r"""
           g.dot(X(n),Y(curves[1](n)),8,"none").setAttribute("stroke",rust);
         }
       }
-      report((a===b||tied?"SINGLE-POINT COLLAPSE · ":"")+
+      const reversal=cheapestStays?"The cheapest method stays the same, but two others swap places.":
+        "The cheaper method changes between the two sizes.";
+      const answer=a===b?"Both cutoffs select the same size. Move one to compare two sizes.":
+        split?reversal+(partial?" At least one pair ties at a cutoff.":""):
+        tied?"All methods tie at one or both cutoffs.":
+        partial?"Some methods tie at a cutoff. No pair reverses order.":"The order holds at both cutoffs.";
+      report(answer+"\n"+(a===b||tied?"SINGLE-POINT COLLAPSE · ":"")+
         (split?"INCOMPARABLE · panel_extension_splits":"No reversal observed")+
         "\n"+pairs.map((row,i)=>names[i]+" · "+row.map(v=>+v.toFixed(3)).join(" → ")).join("\n")+
-        "\nlimsup exponents · "+({pir:"0, 1",fan:"0, 1, 2",batch:"0, 0"})[family]+
-        " · log axes, n = 16…4096. Drag the nearest cutoff. First pair crossover · "+(crossings.join(", ")||"none in range"));
+        "\nWhat still holds: "+(a===b?"only the selected size was checked.":"the comparison covers these two sizes.")+"\nlimsup exponents · "+({pir:"0, 1",fan:"0, 1, 2",batch:"0, 0"})[family]+
+        " · log axes, n = 16…4096. First pair crossover · "+(crossings.join(", ")||"none in range"));
     }
     return render;
   }
@@ -564,10 +626,12 @@ LAB_SCRIPT: str = r"""
         exact==="INCOMPARABLE"?(grid===exact?"tradeoff":"false_strict"):
         grid!==exact?"collision_tie":
         snapped[0].cmp(snapped[1])===0?"mono_pair":"reflect_lt on this pair";
+      const story=theorem==="false_strict"?"Each candidate wins one exact comparison. Rounding hides that trade.":
+        "Compare the exact costs and the rounded costs below.";
       const fixture=published?"\nPublished pair · "+relation([q(0),q(0)])+" (shared first coordinate)":"";
-      report("Exact · "+exact+"\nGrid · "+grid+" · "+theorem+fixture+
+      report(story+"\nExact · "+exact+"\nGrid · "+grid+" · "+theorem+fixture+
         "\nA − B = "+gap+" · spacing "+step+"\n"+selected("view")+" · "+shown.join(" vs ")+
-        "\nResiduals · "+values.map((v,i)=>v.sub(snapped[i])).join(", ")+
+        "\nWhat still holds: decide from the original fractions.\nResiduals · "+values.map((v,i)=>v.sub(snapped[i])).join(", ")+
         (c.summary?"\nPublished fixture · "+c.summary+" (before nudging)":"\nBinary64 ULP · 8192"));
     };
   }
@@ -584,7 +648,7 @@ LAB_SCRIPT: str = r"""
       const levels=structuredClone(data.levels);
       levels[3][1]=num("companion-drift");
       const g=draw(one("[data-plot]")), stack=selected("chart")==="deltas";
-      const names=["Base","Model","Structure","Tuning","Build"];
+      const names=["Baseline","Model","Structure","Target tuning","Realization"];
       g.rect(18+stage*102,12,96,270,"#f8eaca");
       g.line(258,85,362,85,gold,3).setAttribute("data-control","");
       levels.forEach((pair,i)=>{
@@ -612,7 +676,11 @@ LAB_SCRIPT: str = r"""
       one("[data-ledger]").textContent=(reversed?"Price":"Count")+" first · 10×2 → "+
         (reversed?"10×"+p:n+"×2")+" → "+n+"×"+p+". Count saves "+count+", price saves "+price+
         ". Corner "+(10-n)*(2-p)+" belongs to "+(reversed?"price":"count")+".";
-      report(names[stage]+" · target, companion ("+levels[stage]+")\n"+guard);
+      report((levels[3][1]===15?"The cost falls from 10 to 5. The other workload stays at 15 during tuning.":
+        "The companion changed during tuning. We cannot isolate the effect on the target.")+
+        "\n"+names[stage]+" · "+levels[stage].join(" and ")+" · "+guard+
+        "\nWhat still holds: "+(levels[3][1]===15?"tuning saves one unit with the other workload fixed.":
+        "the total saving is five units."));
     };
   }
 
@@ -678,8 +746,15 @@ LAB_SCRIPT: str = r"""
       g.text(270,282,findings.length+" findings · "+paths.length+" pointers");
       one("[data-evidence]").textContent="Evidence only · "+checks.slice(1).map(c=>
         c.dataset.fix.replaceAll("_"," ")+(c.checked?" marked supplied":" pending")).join(" · ");
-      report("Reduced fixture · "+(findings.map(f=>f.track+" · "+f.code+" · "+f.path+"\n"+f.detail).join("\n")||
-        "No matching heuristic. Check workload coverage and circuit depth separately."));
+      const width=findings.some(f=>f.code==="PRODUCT_SCALAR");
+      const codes=findings.map(f=>f.code).join(" · ")||"No matching heuristic";
+      const pareto=id==="ecdsafail" && checks[0].checked;
+      report((width?"The score combines two costs. Can the circuit fit the available space?":
+        findings.length?"Review the flagged fields before choosing a winner.":"The sample clears these checks.")+
+        "\n"+codes+"\nWhat still holds: "+(width?"the score alone cannot settle a width limit.":
+        pareto?"Check workload coverage and circuit depth separately.":
+        "a manifest describes the rules. Measurements need separate evidence.")+
+        "\n"+findings.map(f=>f.track+" · "+f.path+" · "+f.detail).join("\n"));
     };
   }
 
@@ -691,10 +766,20 @@ LAB_SCRIPT: str = r"""
       for (const b of all("button[data-"+k+"]")) b.setAttribute("aria-pressed",String(b.dataset[k]===value));
     }
     const inputs=all("input"), buttons=all("button[aria-pressed=true]");
-    const render=controller({one,all,selected,set,svg:one("svg"),data:JSON.parse(root.dataset.labConfig).data,
+    function restoreDefaults() {
+      inputs.forEach(input=>{input.value=input.defaultValue; input.checked=input.defaultChecked;});
+      for (const button of buttons) {
+        const key=Object.keys(button.dataset)[0];
+        set(key,button.dataset[key]);
+      }
+    }
+    const config=JSON.parse(root.dataset.labConfig);
+    let initial=true;
+    const render=controller({one,all,selected,set,svg:one("svg"),data:config.data,
       num:k=>Number(one("[data-axis='"+k+"']")?.value??one("[data-"+k+"]").value),
       report:value=>{
-        one("[data-result]").textContent=value;
+        one("[data-result]").textContent=initial?config.initial:value;
+        initial=false;
         for (const input of inputs) {
           const output = input.closest("label")?.querySelector("output");
           if (output) output.textContent=input.value;
@@ -704,21 +789,29 @@ LAB_SCRIPT: str = r"""
       const button=event.target.closest("button");
       if (!button || !root.contains(button)) return;
       const key=Object.keys(button.dataset)[0];
-      if (key==="reset") {
-        inputs.forEach(i=>{i.value=i.defaultValue; i.checked=i.defaultChecked;});
-        buttons.forEach(b=>{
-          const k=Object.keys(b.dataset)[0];
-          set(k,b.dataset[k]);
-        });
-      } else if (button.hasAttribute("aria-pressed")) set(key,button.dataset[key]);
+      if (key==="reset") restoreDefaults();
+      else if (button.hasAttribute("aria-pressed")) set(key,button.dataset[key]);
+      initial=key==="reset";
       render(key);
     });
     root.addEventListener("input",e=>{
       const key=Object.keys(e.target.dataset)[0];
       render(key);
     });
+    restoreDefaults();
     render("reset");
   }
+  const openedForPrint=[];
+  window.addEventListener("beforeprint",()=>{
+    for (const panel of document.querySelectorAll(".lab details:not([open])")) {
+      openedForPrint.push(panel);
+      panel.open=true;
+    }
+  });
+  window.addEventListener("afterprint",()=>{
+    for (const panel of openedForPrint) panel.open=false;
+    openedForPrint.length=0;
+  });
   for (const [kind,controller] of Object.entries(controllers)) {
     document.querySelectorAll('[data-playground="'+kind+'"]').forEach(root=>mount(root,controller));
   }

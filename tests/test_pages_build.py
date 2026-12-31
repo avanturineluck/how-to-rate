@@ -513,7 +513,8 @@ class PublicationTests(unittest.TestCase):
             self.assertIn(token, html)
         self.assertTrue(set("network shield crystals cube nautilus gear".split()) <= set(surface.controls["data-theme"]))
         expected = {
-            "budget": {"preset": "quality balanced width shrincs commit",
+            "budget": {"preset": "balanced quality width shrincs commit",
+                       "receiver": "6x6 3x9 9x3",
                         "lens": "box linear product", "axis": "w s gamma"},
             "loupe": {"issue": "148 3741 tolerance collision",
                         "view": "summary exact"},
@@ -627,7 +628,9 @@ class PublicationTests(unittest.TestCase):
         for title in ("Three Worlds", "Truth without trust", "Real-world deployment fitness",
                       "Cumulative, reusable science", "Honest attribution of progress", *concepts):
             self.assertIn(title, visible)
-        for word in ("Service", "Spare", "262144.00000000006", "10", "20"):
+        for word in ("Service", "Spare"):
+            self.assertIn(word, html)
+        for word in ("Fast", "Balanced", "Small", "262144.00000000006", "10", "20"):
             self.assertIn(word, visible)
         self.assertIn(".atlas .cali button,.atlas .cali .cali-count{display:none}", pages.SITE_STYLE)
         base_css = pages.SITE_STYLE.split("@media(min-width:64rem)", 1)[0]

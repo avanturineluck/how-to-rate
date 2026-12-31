@@ -28,6 +28,12 @@ theorem box_mono {b : J → X} (h : ∀ a b c, R a b → R b c → R a c)
     (xy : Weak R x y) (yb : Box R b y) : Box R b x :=
   weak_trans h xy yb
 
+-- The tightest receiver for y uses y itself as its limit.
+example (r : ∀ a, R a a) (h : ∀ a b c, R a b → R b c → R a c) :
+    Guard R k l x y ↔ (k = l ∧ ∀ b, Box R b y → Box R b x) :=
+  ⟨fun g => ⟨g.1, fun _ yb => box_mono h g.2 yb⟩,
+   fun g => ⟨g.1, g.2 y (weak_refl r)⟩⟩
+
 theorem corner_uneliminated {b c : J → X} (i j : J)
     (hi : ¬ R (x i) (c i)) (hj : ¬ R (c j) (b j)) :
     ¬ Weak R x c ∧ ¬ Box R b c :=

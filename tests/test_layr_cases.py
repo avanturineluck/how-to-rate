@@ -130,6 +130,8 @@ class Profiles(unittest.TestCase):
 
         replay("work space loss", "6 6 3", ("1 1 30", "6 5 3", "5 6 2"), "10 1 1", (0, 1, 2), (1, 2))
         replay("cycles bytes", "6 6", ("2 9", "6 6", "9 2"), "3/2 1 3/2", (0, 1, 2), (1,))
+        replay("cycles bytes", "3 9", ("2 9", "6 6", "9 2"), "1 2 3", (0, 1, 2), (0,))
+        replay("cycles bytes", "9 3", ("2 9", "6 6", "9 2"), "3 2 1", (0, 1, 2), (2,))
         replay("operations width", "10 4", ("3 8", "8 4", "10 4"), "2 1 1", (0, 1), (1,))
 
     def test_bad_root(self) -> None:

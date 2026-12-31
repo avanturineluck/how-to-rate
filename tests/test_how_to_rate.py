@@ -44,6 +44,13 @@ def mixed_entries() -> tuple[Entry, Entry, Entry, Entry]:
 
 
 class Order(unittest.TestCase):
+    def test_singleton_receiver_boxes(self) -> None:
+        for x, y in itertools.product(PAIRS, repeat=2):
+            left, right = entry(x), entry(y)
+            covers = all(not frontier((right,), (limit,)) or frontier((left,), (limit,)) == (left,)
+                         for limit in PAIRS)
+            self.assertEqual(covers, all(a <= b for a, b in zip(x, y, strict=True)))
+
     def test_frontier_order(self) -> None:
         a, b, c, d = mixed_entries()
         self.assertIsNot(a, d)
