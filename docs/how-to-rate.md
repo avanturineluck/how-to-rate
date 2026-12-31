@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 ### Machine-Checked Algorithmic Science
 
-When someone makes an algorithm faster, what can the next researcher build on? Imagine handing them the idea, the program that runs it and a proof they can check together. They can change the workload, ask which guarantee still holds and see where the saving came from.
+**The reach of a result** depends on what the next person can decide from the evidence you leave behind. Imagine a small receiver with room for six units of work and six units of data. Fast uses two and nine, Small uses nine and two. Both score 18 by multiplication. Only Balanced at six and six fits, even though its score is 36. Publishing the two costs lets the next designer repeat the decision with different limits.
 
 Imagine a paper about a sensor that sends a record to a distant receiver every evening. The authors have found a way to send a shorter record. What I want to take home from the paper is the little sentence that makes the saving possible. If two readings share a time stamp, we can store it once and still recover both readings in order.
 
@@ -169,6 +169,8 @@ A single observation can be exact and leave the slope entirely open. Suppose the
 
 A second row would distinguish these three hypotheses. Even a thousand rows leave room for a function that agrees everywhere tested and changes course tomorrow. A bound gives the reader a reason to expect something outside the panel. Keep its threshold and constants. A proof of an upper bound can leave considerable room below it.
 
+Choose the scaling fan at factor 1 and setup 0. Its costs are 128, n and n²/128. Multiply all three by two to recover this table. At size 128 the lab shows a tie at 128 and the table shows a tie at 256. The common factor preserves every comparison.
+
 At the other extreme the index in [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z gives both constant and cubed logarithmic work exponent zero. Write $n=2^k$. For the second envelope the numerator eventually becomes $3\log_2 k$ and the denominator becomes $k$. Their ratio tends to zero. At $k=20$ the unscaled cube already amounts to 8000 units against one for constant work. Both the limit and the adjacent rows earn their space on the page.
 
 ### Quantization and summary collapse
@@ -181,6 +183,8 @@ Imagine that you maintain the report generator. A reader sends two rows from a l
 | B | 16 | 2888 | $262144+1/10^{18}$ | 262144.00000000006 |
 
 Subtract the common integer part and multiply both remaining fractions by the same positive denominator. A asks for eight fewer bits and allows two units of excess where B allows one. If the summary becomes the input to comparison, the last column ties and the eight bits give A a strict victory. This tiny example supplies a regression test with a known answer on each side of the export boundary.
+
+The loupe’s tolerance example reverses the scale. Maximizing success p gives the same choice as minimizing failure 1 - p. Under p → 1 - p, successes 1/2 and 3/4 become losses 1/2 and 1/4. The second choice wins both ways. Subtract before rounding to keep rare failures visible.
 
 [Issue #3741](https://github.com/Layr-Labs/hermite-svp/issues/3741), captured 2026-12-27T10:14:16Z, gives `cyclesExact` of 56392931679990097728 and `scores[0]` of 56392931679990100000. Subtract the decimal strings as integers to obtain 2272. Binary64 ceases to cover consecutive integers above $2^{53}$. Some larger integers still have exact representations. Test the precise conversion path before assigning a cause. Both reports leave hosted decisions open.
 
@@ -230,7 +234,7 @@ Use `Fraction` for every cell. Parsing `Fraction("1.249")` gives 1249/1000. Read
 
 B improves one cell in each row with no loss. D gives up quiet throughput in exchange for space and busy throughput. Keep B and D. To build the exact frontier, retain each eligible entry with no strict dominator in its aligned group, including every copy of an equivalent efficient result. A new measurement axis can split a tie. Preserve the underlying entries so that question stays answerable.
 
-Call `frontier(entries, ceilings=None)` with one nonempty cohort. Its full signature is `frontier(entries: Sequence[Entry], ceilings: Grid | None = None) -> tuple[Entry, ...]`. Every entry must share the same contract, panel order and axis definitions. A change of contract starts a separate comparison. Omit ceilings to see the whole frontier. To apply a budget, supply one rational bound per axis for every observation. MIN accepts values at or below the bound and MAX accepts values at or above it. Filter first, then keep every survivor without a strict dominator in input order, including ties. With ceilings in place, an empty tuple means nobody fits. By `box_mono`, a weak improvement of an entry that fits will also fit.
+Call `frontier(entries, ceilings=None)` with one nonempty cohort. Its full signature is `frontier(entries: Sequence[Entry], ceilings: Grid | None = None) -> tuple[Entry, ...]`. Every entry must share the same contract, panel order and axis definitions. A change of contract starts a separate comparison. Omit ceilings to see the whole frontier. To apply a budget, supply one rational bound per axis for every observation. MIN accepts values at or below the bound and MAX accepts values at or above it. Filter first, then keep every survivor without a strict dominator in input order, including ties. With ceilings in place, an empty tuple means nobody fits. By `box_mono`, a weak improvement of an entry that fits will also fit. Under the same contract, x weakly dominates y exactly when every receiver box that fits y also fits x. To see the reverse direction, set each limit to the corresponding cost of y.
 
 When you issue a result, keep four layers of the record visible. The contract defines the population. The algorithm family describes work as the population changes. A vector gives each event a unit and a phase. A realization tells us what it costs on a particular device. A reader can walk back up from a surprising time to a work count and from that count to the definition that made the event chargeable.
 
@@ -307,9 +311,15 @@ For the signature description, `KEY_UNSCORED` invites the public-key column and 
 
 Each source link identifies a repository revision followed by the UTC instant at which its text was captured. Issue snapshots have their own dates. These are readings of public contracts and reports. The proposed receipts describe what a reader would need for an independent experiment.
 
+Cali steps outside for these seven plates so you can trace the paths through each apparatus from end to end.
+
 #### shrincs.golf
 
-What does a shorter signature buy the receiver? [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z fixes a stateless 16-byte public key, then minimizes signature length S and breaks ties by total program bytes including data. The classical single-user strong unforgeability experiment permits up to $2^{40}$ signing requests and bounds success by $Q/2^{127}$. One valid HASH on n bytes invokes H once and costs $n/64$ compressions. The shared Q includes calls made by key generation, signing, adversary queries and final verification. For generation and signing, let B be 395263 and 3744996 compressions respectively. The exponential moment condition for each secret key gives a tail bound of $2^{-16(t-1)}$ for reaching at least $tB$ compressions when $t\ge 1$. The signer’s tail obligation and the verifier’s universal ceilings cover different populations.
+A signing device dies. Can its replacement use yesterday’s backup? A stateful hash-based signer risks using a signing slot twice after a restore. A stateless signer avoids that bookkeeping. Check which promise the receiver relies on before comparing lengths.
+
+Source · [Layr-Labs/shrincs.golf](https://github.com/Layr-Labs/shrincs.golf/tree/79e069af35c6cc7b8ed2ebdb166ee297db099754) `79e069af35c6cc7b8ed2ebdb166ee297db099754` captured 2026-12-27T10:14:16Z.
+
+The pinned specification fixes a stateless 16-byte public key, then minimizes signature length S and breaks ties by total program bytes including data. The classical single-user strong unforgeability experiment permits up to $2^{40}$ signing requests and bounds success by $Q/2^{127}$. One valid HASH on n bytes invokes H once and costs $n/64$ compressions. The shared Q includes calls made by key generation, signing, adversary queries and final verification. For generation and signing, let B be 395263 and 3744996 compressions respectively. The exponential moment condition for each secret key gives a tail bound of $2^{-16(t-1)}$ for reaching at least $tB$ compressions when $t\ge 1$. The signer’s tail obligation and the verifier’s universal ceilings cover different populations.
 
 The experimental [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip/tree/f1af5a76edaec3dc7330bad2a237c08b0f78fc1b) `f1af5a76edaec3dc7330bad2a237c08b0f78fc1b` captured 2026-12-27T11:52:46Z gives [a different interface](#model-fidelity-and-security-boundary-integrity). Its random 48-byte generation seed splits into three 16-byte seeds. Its distinct 48-byte public key concatenates `pk_seed`, `sl_root` and `sf_root`. In `T_sl` the 16-byte public seed followed by 48 zero bytes fills the first SHA-256 block. Only identical prefixes support reuse of that midstate. Record whether the signer retains state, whether the cache lasts one call or a whole key lifetime, and the cost of constructing and discarding it. The benchmark gives no separate public seed field or repeated-block allowance. Keep each experiment’s Q, security statement and measured costs on its own card.
 
@@ -317,7 +327,11 @@ The experimental [SHRINCS/shrincs-bip](https://github.com/SHRINCS/shrincs-bip/tr
 
 #### commit.golf
 
-Which part of an opening would you improve if the price of a permutation changed? [Layr-Labs/commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) `f86a4e12660e10b0256fd06587d6244048e03524` captured 2026-12-27T10:14:16Z charges one complete commitment and one opening at 128 distinct positions among $2^{24}$ leaves of 2048 bits. Keep the 32-byte commitment and 120-bit binding and hiding goals on the card. Let C denote worst-case honest commitment plus opening cycles and B the opening-proof byte bound.
+A receiver wants to check 128 entries against one Merkle root. Paths from nearby leaves can share branches. How many bytes travel in the batch opening, and how much work does the receiver do?
+
+Source · [Layr-Labs/commit.golf](https://github.com/Layr-Labs/commit.golf/tree/f86a4e12660e10b0256fd06587d6244048e03524) `f86a4e12660e10b0256fd06587d6244048e03524` captured 2026-12-27T10:14:16Z.
+
+The pinned specification charges one complete commitment and one opening at 128 distinct positions among $2^{24}$ leaves of 2048 bits. Keep the 32-byte commitment and 120-bit binding and hiding goals on the card. Let C denote worst-case honest commitment plus opening cycles and B the opening-proof byte bound.
 
 | Track pair | Compression input to output in bytes | Compression cycles | Permutation or inverse cycles | Scalar | Separate losses |
 | --- | --- | --- | --- | --- | --- |
@@ -329,7 +343,11 @@ Keep a separate frontier under each tariff. The last row changes what one compre
 
 #### recursion.fast
 
-How large a proof must a receiver be ready to handle? [Layr-Labs/recursion.fast](https://github.com/Layr-Labs/recursion.fast/tree/58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13) `58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13` captured 2026-12-27T10:14:16Z distinguishes the final proof from the maximum across the computation. A short final proof can follow a large intermediate one. Keep the intermediate verification caps visible and give the size field the meaning of its track.
+A proof can summarize a long history by folding each new event into the previous proof. A small final message helps the reader. Can the machine building it hold the largest intermediate proof?
+
+Source · [Layr-Labs/recursion.fast](https://github.com/Layr-Labs/recursion.fast/tree/58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13) `58c98d9ae4a8b44c6fe79f7a75d7cfe06b75bc13` captured 2026-12-27T10:14:16Z.
+
+The pinned specification distinguishes the final proof from the maximum across the computation. A short final proof can follow a large intermediate one. Keep the intermediate verification caps visible and give the size field the meaning of its track.
 
 Both tracks list the product and its two factors. At fixed units, if one positive pair is weakly smaller in both cells, multiplying the two inequalities gives the same order on the product. Projection back to the original pair recovers every original comparison. Recompute each product from the exact factors before dropping the extra column. A rounded or inconsistent product needs investigation.
 
@@ -337,13 +355,21 @@ The `alloc_zeroed` concern in [#362](https://github.com/Layr-Labs/recursion.fast
 
 #### hermite-svp
 
-Which smaller clients can reuse the certificate? [Layr-Labs/hermite-svp](https://github.com/Layr-Labs/hermite-svp/tree/f07becf105b498dd398432d0f7c419c0ffa5da71) `f07becf105b498dd398432d0f7c419c0ffa5da71` captured 2026-12-27T10:14:16Z indexes cutoffs from 2 through 1024. At cutoff d the guarantee runs from dimension one through d with success at least 99 percent for every eligible basis. Align worst-case cycles W, space S in bits and length factor gamma at that same cutoff. A certificate through ten covers nine. A space bound measured only through nine may fail at ten.
+A safety margin based on the difficulty of finding a short lattice vector depends on which dimensions you cover. Does the guarantee hold at every smaller cutoff a client might choose?
+
+Source · [Layr-Labs/hermite-svp](https://github.com/Layr-Labs/hermite-svp/tree/f07becf105b498dd398432d0f7c419c0ffa5da71) `f07becf105b498dd398432d0f7c419c0ffa5da71` captured 2026-12-27T10:14:16Z.
+
+The pinned specification indexes cutoffs from 2 through 1024. At cutoff d the guarantee runs from dimension one through d with success at least 99 percent for every eligible basis. Align worst-case cycles W, space S in bits and length factor gamma at that same cutoff. A certificate through ten covers nine. A space bound measured only through nine may fail at ten.
 
 The [projection examples](#quantization-and-summary-collapse) from [#148](https://github.com/Layr-Labs/hermite-svp/issues/148) and [#3741](https://github.com/Layr-Labs/hermite-svp/issues/3741), both captured 2026-12-27T10:14:16Z, concern a local fixture and a reported summary. Neither establishes a hosted ranking decision. Publish the exact strings, the projection procedure and comparisons before and after projection per cutoff. Include the statement and eligibility hypotheses so a client can [specialize the guarantee](#composable-proof-architecture).
 
 #### doubly-efficient-pir
 
-When will the index help a service owner? [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z asks two noncolluding servers to support a stateless client with perfect correctness, information-theoretic privacy against one server and quasilinear storage. The six claims T (probes), S (storage), C (communication), P (preprocessing), U (online work) and L (client computation) must hold together for one construction and one parameter choice. The manual frontier uses `probe_growth` under `pir-server-work-v1`. After acceptance of all six bounds and the correctness, privacy and resource obligations, the selected field is U at zero-based index four, total online bit-work across both servers. Keep probe count T distinct.
+A light client wants one record without revealing which one to either of two independent servers. How much work do the servers save per request once they have built their index?
+
+Source · [Layr-Labs/doubly-efficient-pir](https://github.com/Layr-Labs/doubly-efficient-pir/tree/f21931ad5a240929bf973f0102e9ad9b93a38e26) `f21931ad5a240929bf973f0102e9ad9b93a38e26` captured 2026-12-27T10:14:16Z.
+
+The pinned specification asks two noncolluding servers to support a stateless client with perfect correctness, information-theoretic privacy against one server and quasilinear storage. The six claims T (probes), S (storage), C (communication), P (preprocessing), U (online work) and L (client computation) must hold together for one construction and one parameter choice. The manual frontier uses `probe_growth` under `pir-server-work-v1`. After acceptance of all six bounds and the correctness, privacy and resource obligations, the selected field is U at zero-based index four, total online bit-work across both servers. Keep probe count T distinct.
 
 For a proved envelope $U(n)=O(B_U(n))$, take the limit superior as n tends to infinity of the following ratio. The maximum in the numerator keeps small positive bounds and even zero away from a logarithm of zero.
 
@@ -353,7 +379,9 @@ A loose envelope can conceal an excellent program. Publish the full six bounds, 
 
 #### ecdsafail-challenge
 
-What can a consumer with a width cap learn from [Layr-Labs/ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) `a47300a2c2b9618daa705750b71ee862a2ee2961` captured 2026-12-27T11:52:46Z?
+A published key may need to stay safe for decades. Cheaper reversible point addition can lower one component of the quantum resources needed to put exposed public keys at risk. How many qubits must be available at once?
+
+Source · [Layr-Labs/ecdsafail-challenge](https://github.com/Layr-Labs/ecdsafail-challenge/tree/a47300a2c2b9618daa705750b71ee862a2ee2961) `a47300a2c2b9618daa705750b71ee862a2ee2961` captured 2026-12-27T11:52:46Z.
 
 The root manifest names a qubit–Toffoli product for a reversible point-addition task.
 
@@ -365,7 +393,11 @@ That gives the [budget holder](#multi-regime-trade-off-mastery) the fields neede
 
 #### consensus-fast-public
 
-What clock does the certificate cover? [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z separates the obligation to prove `Consensus.Certificate submission` in `Solution.lean` against the fixed `Consensus/` definitions from the observations collected in the evaluator.
+Seven replicas must agree even when two send conflicting messages. Which delay can the fixed committee promise, and which delay did a simulation measure?
+
+Source · [Layr-Labs/consensus-fast-public](https://github.com/Layr-Labs/consensus-fast-public/tree/4324f3d69b5fc155594e0782e3b9340a6e58491a) `4324f3d69b5fc155594e0782e3b9340a6e58491a` captured 2026-12-27T11:52:46Z.
+
+The pinned specification separates the obligation to prove `Consensus.Certificate submission` in `Solution.lean` against the fixed `Consensus/` definitions from the observations collected in the evaluator.
 
 The full track uses synthetic one-shot agreement latency at seven nodes over all 21 faulty pairs with four behavior weights of 40/20/20/20.
 
@@ -417,6 +449,8 @@ Here are four ways to extend that record so a colleague can replay a decision.
 4. **Show who can use the result.** Name consumer boxes and publish targets, ideals, units, direction, verified checkpoint costs and original exact strings or fractions alongside the trusted result. Show the raw frontier, filtered choices and largest ratio for each regime.
 
 ### What the kernel checks
+
+The kernel rechecks every proof step independently against the definitions and assumptions. The 28 theorems verify the comparison rules. The seven benchmark systems each need their own verification.
 
 The Clear Optical Rock-Quartz Prism represents one unsplit claim. The archive separates the checked results into 14 Seafoam-Teal Hexagonal Beryl columns for Dominance, 8 Golden-Amber Tabular Rhombic Topaz specimens for Quantization and 6 Violet-Cobalt Stepped Bipyramids for Attribution. The three cabinets hold $14 + 8 + 6 = 28$ theorems.
 

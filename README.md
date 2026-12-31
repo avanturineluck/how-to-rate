@@ -1,6 +1,14 @@
 # How to rate algorithmic progress
 
-When someone makes an algorithm faster, what can the next researcher build on? Imagine handing them the idea, the program that runs it and a proof they can check together. They can change the workload, ask which guarantee still holds and see where the saving came from.
+**The reach of a result** depends on what the next person can decide from the evidence you leave behind. Imagine choosing a verification scheme for a small receiver. Fast and Small tie at 18 when you multiply checking work by message size. Which one can you install?
+
+| Scheme | Checking work | Size | Score | Limits 6 and 6 | Limits 3 and 9 | Limits 9 and 3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fast | 2 | 9 | 18 | Too large | Fits | Too large |
+| Balanced | 6 | 6 | 36 | Fits | Too much work | Too large |
+| Small | 9 | 2 | 18 | Too much work | Too much work | Fits |
+
+Read each pair of limits in order, work first and size second. At six and six, only Balanced fits. Publishing both costs lets a new receiver make its own decision without repeating the experiment.
 
 SPDX-License-Identifier: MIT-0
 
@@ -40,7 +48,7 @@ From a checkout with Python 3.11 or later substitute `python -m how_to_rate` for
 
 ## Explore the atlas
 
-The 73 original 1248 × 832 JPEG masters include 28 [story plates](docs/visual-story-ledger.md) in `docs/assets/`, one [Cali character sheet](models/README.md), 18 [instruments](instruments/README.md), eight [drawings](drawings/README.md) and 18 [props](props/README.md). The [scenes](scenes/README.md) define the setting and [clutter](clutter/README.md) distinguishes decoration from objects to count. Install `cwebp` or ImageMagick (`magick` or `convert`) for atlas publication. The build renders the plates as WebP and places a visible `<div class="math-ledger">` beside each illustration to explain its formula and counts.
+The 73 original 1248 × 832 JPEG masters include 28 [story plates](docs/visual-story-ledger.md) in `docs/assets/`, one [Cali character sheet](models/README.md), 18 [instruments](instruments/README.md), eight [drawings](drawings/README.md) and 18 [props](props/README.md). The [scenes](scenes/README.md) define the setting and [clutter](clutter/README.md) distinguishes decoration from objects to count. Install `cwebp` or ImageMagick (`magick` or `convert`) for atlas publication. The build renders the plates as WebP and places an expandable `<details class="math-ledger">` count card below each caption to explain its formula and counts.
 
 Run `python scripts/build_pages.py --output-dir _site` and open `_site/index.html`. Keep the six HTML files together with their assets. The alias `--out-dir` works with the same destination. For a single portable copy run `python scripts/build_pages.py --standalone-file atlas.html` and open `atlas.html` offline.
 

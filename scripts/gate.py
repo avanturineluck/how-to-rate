@@ -238,11 +238,11 @@ def wheel(tmp: Path, expected: dict[str, str]) -> None:
 PLATES: dict[str, tuple[str, ...]] = {
     "index.html": (
         "cali-prism-hero.webp",
-        "three-worlds-observatory.webp",
         "box-story-1-product-drive.webp",
         "box-story-2-six-by-six-crate.webp",
         "box-story-3-tall-and-wide-jam.webp",
         "box-story-4-balanced-fits.webp",
+        "three-worlds-observatory.webp",
     ),
     "vision.html": (
         "vision-sea-stations.webp",
@@ -398,8 +398,8 @@ class PagePolicy(HTMLParser):
         if tag == "figure" and (fields.get("id") or "").startswith("webp-"):
             check(self.plate_parts is None, "nested plate")
             self.plate_parts = []
-        elif self.plate_parts is not None and tag in ("img", "div", "figcaption"):
-            if tag == "div":
+        elif self.plate_parts is not None and tag in ("img", "figcaption", "details", "summary", "div"):
+            if tag == "details":
                 check(fields.get("class") == "math-ledger", "unexpected plate content")
             self.plate_parts.append(tag)
         check(tag not in ("link", "iframe", "object", "embed", "base", "form", "video", "audio", "source",
@@ -472,10 +472,10 @@ class PagePolicy(HTMLParser):
             raise ValueError("broken comment")
 
     def handle_endtag(self, tag: str) -> None:
-        if self.plate_parts is not None and tag in ("div", "figcaption"):
+        if self.plate_parts is not None and tag in ("div", "details", "summary", "figcaption"):
             self.plate_parts.append("/" + tag)
         if tag == "figure" and self.plate_parts is not None:
-            check(self.plate_parts == ["img", "div", "/div", "figcaption", "/figcaption"], "wrong plate order")
+            check(self.plate_parts == ["img", "figcaption", "details", "summary", "/summary", "/details", "/figcaption"], "wrong plate order")
             self.plate_parts = None
         if tag == "head":
             self.in_head = False

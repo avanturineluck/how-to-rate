@@ -270,7 +270,8 @@ def document(markdown: str) -> tuple[list[Heading], str]:
 
 
 def emit(source: list[Block], titles: dict[int, Heading], route: Route = safe_url,
-         before: dict[int, str] | None = None, after: dict[int, str] | None = None) -> str:
+         before: dict[int, str] | None = None, after: dict[int, str] | None = None,
+         targets: dict[int, str] | None = None) -> str:
     body: list[str] = []
     active = ""
     for number, tag, value in source:
@@ -296,7 +297,8 @@ def emit(source: list[Block], titles: dict[int, Heading], route: Route = safe_ur
             elif tag == "table":
                 body.append(table(value, route))
             else:
-                body.append(f"<p>{inline(value, route=route)}</p>")
+                target = f' id="{escape(targets[number])}"' if targets and number in targets else ""
+                body.append(f"<p{target}>{inline(value, route=route)}</p>")
             if after and number in after:
                 if active:
                     body.append(f"</{active}>")
@@ -514,8 +516,14 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
     def section_plate(page: visual_atlas.PageSpec) -> str:
         return visual_atlas.section_plate(page.section_key, plate_src(page.section_key + ".webp"))
 
+    pending_lab = ""
+    goal_targets: dict[int, str] = {}
     for block in source:
         number, tag, value = block
+        if tag in ("h2", "h3") and pending_lab:
+            tail = groups[owner.slug][-1][0]
+            after[tail] = after.get(tail, "") + interactive_labs.playground_html(pending_lab)
+            pending_lab = ""
         if tag == "h2":
             part += 1
             owner = next(p for p in specs if p.part == part)
@@ -534,6 +542,9 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
                 key = keys[ordinal - 1]
                 if key == "pipeline":
                     after[number] = visual_atlas.section_plate("pipeline-at-sea", plate_src("pipeline-at-sea.webp"))
+                elif key in ("loupe", "waterfall"):
+                    pending_lab = key
+                    after[number] = ""
                 elif key in interactive_labs.PLAYGROUND_KINDS:
                     after[number] = interactive_labs.playground_html(key)
                 else:
@@ -546,6 +557,8 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
             dossiers.append(number)
         elif owner == pitfalls and value.startswith("A hard ceiling"):
             before[number] = visual_atlas.pitfall_diagram("cliff")
+        elif owner == vision and counts[1] == 2 and tag == "p" and value.startswith("**"):
+            goal_targets[number] = visual_atlas.GOAL_IDS[len(goal_targets)]
         if number in titles:
             before[number] = before.get(number, "") + visual_atlas.section_beacon(titles[number][2], part, owner.slug)
         groups[owner.slug].append(block)
@@ -562,6 +575,9 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
     owners = {key: slug for slug, rows in sitemap_anchors.items() for _, _, key in rows}
     landmarks = {
         "webp-three-worlds-observatory": "index",
+        "opening-decision": "index",
+        "field-guide": "index",
+        **dict.fromkeys(visual_atlas.GOAL_IDS, "vision"),
         "play-budget": "index",
         "box-story": "index",
         "play-claim": "vision",
@@ -614,9 +630,11 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
         if chapter == home:
             links = {p.slug: route(p.slug) for p in specs}
             links.update({key: route("#" + key) for level, _, key in sitemap_anchors[concepts.slug] if level == 3})
-            hero += visual_atlas.prism_rays_html(links)
+            links.update({key: route("#" + key) for key in visual_atlas.GOAL_IDS})
         if chapter == calculus:
             hero += visual_atlas.nautilus_calculus_html(plate_src, route)
+            hero += ('<p>Teal columns mark candidates. Amber tablets mean “Get the ruler: limits and rounding”. '
+                     'Violet bipyramids track credit for a change.</p>')
         else:
             hero += visual_atlas.chapter_strip_html(slug, route)
         intro = ""
@@ -630,12 +648,14 @@ def publication(markdown: str, bundle: bool) -> dict[str, bytes]:
                     intro += f'<h{level} id="{anchor}" tabindex="-1">{escape(title)}</h{level}>'
                     if level == 1:
                         intro += hero
-        body = emit(groups[slug], titles, route, before, after)
+        content = groups[slug][:1] if chapter == home else groups[slug]
+        body = emit(content, titles, route, before, after, goal_targets)
         if chapter == home:
-            body += section_plate(home)
-            body += visual_atlas.home_atlas_html(links) + interactive_labs.playground_html("budget")
-            body += visual_atlas.picture_story_html(plate_src)
-            body += '<div class="cards">' + "".join(card(i, route, "✦") for i in range(1, 6)) + "</div>"
+            body += visual_atlas.opening_html(route)
+            body += visual_atlas.picture_story_html(plate_src) + interactive_labs.playground_html("budget")
+            body += visual_atlas.prism_rays_html(links) + visual_atlas.field_guide_html()
+            body += section_plate(home) + visual_atlas.home_atlas_html(links)
+            body += emit(groups[slug][1:], titles, route)
         if chapter == vision:
             body += interactive_labs.playground_html("claim")
         if chapter == concepts:

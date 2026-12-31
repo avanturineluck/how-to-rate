@@ -153,6 +153,9 @@ class PublicationTests(unittest.TestCase):
                 cells = line.split("|")
                 filename = cells[1].split("../docs/assets/")[1].split(")")[0]
                 rows.append((Path(filename).with_suffix(".webp").name, cells[2].strip()))
+                notes = atlas.PICTURE_LEDGER[rows[-1][0]][1]
+                self.assertIn(len(notes), (1, 2, 3))
+                self.assertEqual(cells[3].strip(), " ".join(notes))
         self.assertEqual(len(rows), 28)
         self.assertEqual(rows[22][1], "54 → 36 → 27 → 1")
         self.assertEqual(rows[23][1], "3 × 3 × 3 = 27 nodes · 54 segments")
@@ -255,6 +258,21 @@ class PublicationTests(unittest.TestCase):
             gate.verify_tree(single, True)
             html = path.read_bytes().decode("utf-8-sig")
             chapters = [first[Path(spec.filename)].decode("utf-8-sig") for spec in atlas.PAGES]
+        opening = chapters[0].split('<div class="chapter">', 1)[1]
+        markers = ('id="opening-decision"', 'id="box-story"', 'id="play-budget"', 'class="prism"',
+                   'id="field-guide"', 'id="webp-three-worlds-observatory"', 'id="svg-three-worlds"')
+        positions = [opening.index(marker) for marker in markers]
+        self.assertEqual(positions, sorted(positions))
+        self.assertEqual(opening.count('class="ray"'), 6)
+        self.assertEqual(opening.count('class="atlas-grid"'), 2)
+        for key in atlas.GOAL_IDS:
+            self.assertIn(f'href="{atlas.PAGES[1].filename}#{key}"', opening)
+            self.assertIn(f'<p id="{key}">', chapters[1])
+        for document, lab_id, heading in ((chapters[3], "loupe", "quantization-and-summary-collapse"),
+                                          (chapters[4], "waterfall", "attribution-across-a-panel")):
+            section = document.split(f'<h3 id="{heading}"', 1)[1].split("<h3 ", 1)[0]
+            self.assertLess(section.index('id="webp-'), section.index(f'id="play-{lab_id}"'))
+            self.assertLess(section.index("<p>"), section.index(f'id="play-{lab_id}"'))
         labs = importlib.import_module("scripts.interactive_labs")
         self.assertIn('width="1248" height="832"', html)
         self.assertEqual(atlas.MODEL_SHEETS, gate.MODEL_NAMES)
@@ -265,13 +283,14 @@ class PublicationTests(unittest.TestCase):
         for edition, count in zip([*chapters, html], (6, 3, 2, 2, 6, 9, 28), strict=True):
             for field in ("MODELS", "TOOLKIT", "DRAWINGS", "PROPS", "SCENES", "CLUTTER", "PICTURES", "INSTRUMENTS"):
                 self.assertEqual(edition.count(f"[SCOUT:{field}]"), 1)
-            self.assertEqual(edition.count('<div class="math-ledger">'), count)
+            self.assertEqual(edition.count('<details class="math-ledger">'), count)
             panels = re.findall(r'<figure [^>]*id="webp-[^"]+">(.*?)</figure>', edition, re.S)
             self.assertEqual(len(panels), count)
             for panel in panels:
                 self.assertTrue(panel.startswith("<img "))
-                self.assertLess(panel.index('<div class="math-ledger">'), panel.index("<figcaption>"))
-                self.assertTrue(panel.endswith("</figcaption>"))
+                self.assertIn('><figcaption><p class="plate-caption">', panel)
+                self.assertIn('</p><details class="math-ledger"><summary>Count it yourself</summary>', panel)
+                self.assertTrue(panel.endswith("</ul></details></figcaption>"))
             for field, folder, names in (("TOOLKIT", "instruments", gate.INSTRUMENT_NAMES),
                                          ("DRAWINGS", "drawings", gate.DRAWING_NAMES)):
                 block = edition.split(f"[SCOUT:{field}]", 1)[1].split("[SCOUT:", 1)[0]
@@ -523,32 +542,32 @@ class PublicationTests(unittest.TestCase):
         self.assertIn(".dossier a:not(.pill):is(:hover,:focus-visible)", pages.SITE_STYLE)
         for stem, alt, caption in (
             ("case-1-shrincs-golf",
-             "A self-supporting brass Merkle tree rests on its leaves atop a limestone loggia pedestal. It has 31 orbs, 15 Y-junctions and no vertical support poles. The eleventh leaf glows cobalt between ten brass leaves on the left and five on the right. Four illuminated edges lead from index 10 (1010₂) to the apex root.",
+             "A blue path climbs four forks from the eleventh leaf of a sixteen-leaf tree.",
              "Binary Merkle authentication · Trace four edges from leaf eleven to the root."),
             ("case-2-commit-golf",
-             "Two cobalt and six seafoam orbs form eight leaves. Four first-level joints feed two second-level joints and one royal-blue root orb. The glowing cobalt path merges without dangling strings.",
+             "Two blue leaves among eight converge at a single root.",
              "Vector commitment · Two cobalt leaves share a path to one root."),
             ("case-3-recursion-fast",
-             "On the rotunda oak bench a brass rail carries 6 × 9 = 54 tiles in nine rows of six, then 6 × 6 = 36 tiles, then 3 × 3 × 3 = 27 cubes and one faceted cobalt jewel in concentric brass rings. Only the open cap schedule lies beside the rail.",
+             "A rail links two shrinking tile arrays, a cube and a tiny jewel.",
              "Recursive proof compression · Follow 54 → 36 → 27 → 1 along the rail."),
             ("case-4-hermite-svp",
-             "A sheared lattice of 2 × 2 × 2 cells on a terrace plinth has 27 nodes and 54 segments. Twelve straight unbroken brass edges frame collinear seafoam interior rods. All 25 brass and two glowing cobalt spheres sit on grid vertices. The royal-blue rod joining the cobalt endpoints represents the primitive diagonal lattice vector (1, 0, 1). The roughly 95° shear makes it longer than a basis edge. A shortest sum of these two basis vectors would require at least 120° between them.",
-             "Primitive diagonal · Trace (1, 0, 1) across the 27 nodes and 54 segments."),
+             "A royal-blue rod crosses the tilted lattice between two cobalt nodes, spanning more than a basis edge.",
+             "A tempting shortcut · The blue diagonal is longer than a basis edge."),
             ("case-5-doubly-efficient-pir",
-             "Two separate server racks have six shelves each. The left probe selects shelf 2 and the right selects shelf 5. Two beaded channels feed one client basin.",
+             "Two probes touch different shelves on separate racks above one basin.",
              "Private retrieval · Probes at different shelf heights feed the same client."),
             ("case-6-ecdsafail-challenge",
-             "Five vertical CCNOT rods each engage three of the four horizontal qubit rails. Every ring sits on a wire. One secant rod crosses one sculpted curve ribbon at three collinear cobalt spheres.",
+             "Five gates straddle four rails beside three points on a curve.",
              "Circuit and curve · Five CCNOT gates accompany a secant through three marked points."),
             ("case-7-consensus-fast-public",
-             "Seven medallions form a regular heptagon. Six cords meet each vertex, giving 21 straight taut cords. Two glowing blue messenger beads travel along the cords.",
+             "Six cords radiate from each of seven medallions around a ring.",
              "Complete consensus graph · Seven peers share twenty-one direct links."),
         ):
             uid = f"webp-{stem}"
             self.assertIn(uid, surface.ids)
             panel = html.split(f'id="{uid}"', 1)[1].split("</figure>", 1)[0]
             self.assertIn(f'alt="{alt}"', panel)
-            self.assertIn(f"<figcaption>{caption}</figcaption>", panel)
+            self.assertIn(f'<figcaption><p class="plate-caption">{caption}</p>', panel)
         self.assertIn(atlas.picture_story_html(), first[Path("index.html")].decode("utf-8-sig"))
         calculus = first[Path("calculus.html")].decode("utf-8-sig")
         self.assertNotIn('<ol class="strip"', calculus)
@@ -568,17 +587,17 @@ class PublicationTests(unittest.TestCase):
         self.assertIn(".atlas .page-panel .calculus-rail a,.atlas .page-panel .comic a.stage-jump"
                       "{color:black;background:white;border-color:black}", pages.SITE_STYLE)
         stages = (
-            ("1-eligibility", "Eligibility", "In a sunlit stone observatory gatehouse", "Check the executable, witness"),
-            ("2-exact-frontier", "Exact Frontier", "In a sunlit coastal stone observatory loggia", "Keep every eligible entry"),
-            ("3-chebyshev-box", "Chebyshev Box", "In a sunlit observatory drafting gallery", "Anchor an ideal origin"),
-            ("4-attribution", "Four-Stage Attribution", "In a sunlit Chambered Nautilus gallery", "Step through four telescoping differences"),
+            ("1-eligibility", "Eligibility", "Cali turns a gatehouse key as two triangular pegs pass and a square peg waits.", "Check the program,"),
+            ("2-exact-frontier", "Exact Frontier", "A magnifying glass aligns two equal heights among four survivors.", "Keep both twins."),
+            ("3-chebyshev-box", "Chebyshev Box", "Cali holds a try square where two rails meet, with one stone beyond the right rail.", "Slide both rails"),
+            ("4-attribution", "Four-Stage Attribution", "A spirit level bridges the rear pair while five columns descend in front.", "Read four successive drops"),
         )
         for number, (suffix, title, alt, prose) in enumerate(stages, 1):
             uid = f"webp-calculus-stage-{suffix}"
             self.assertIn(uid, surface.ids)
             panel = calculus.split(f'id="{uid}"', 1)[1].split("</figure>", 1)[0]
             self.assertIn(f'alt="{alt}', panel)
-            self.assertIn(f'<figcaption><strong>{number} · {title}.</strong> {prose}', panel)
+            self.assertIn(f'<figcaption><p class="plate-caption"><strong>{number} · {title}.</strong> {prose}', panel)
         for edition in (calculus, html):
             story = edition.split('id="calculus-pipeline"', 1)[1].split("</ol>", 1)
             targets = ["#eligibility-and-exact-frontiers", "#eligibility-and-exact-frontiers",
@@ -619,7 +638,8 @@ class PublicationTests(unittest.TestCase):
         self.assertIn("transform:none!important", reduced)
         self.assertIn("transform:none!important", print_css)
         self.assertIn(".atlas .cali>div:before{display:none}", pages.SITE_STYLE)
-        self.assertIn("Slide a cutoff across the crossover to see the order flip!", html)
+        self.assertIn("Move the cutoff and compare again.", html)
+        self.assertEqual(len({tip for page in atlas.PAGES for tip in page.tips}), 24)
         self.assertNotIn("Slide the two cutoffs to watch the crossover move!", html)
         for token in ("cali-cheer", "cali-fin-wave", "cali-shadow-pulse", "cali-sparkle-burst",
                       ".cali-floating .cali.cali-cheer .cali-sparkle {animation:cali-sparkle-burst",
@@ -652,27 +672,27 @@ class PublicationTests(unittest.TestCase):
             self.assertNotIn("style=", mascot)
             self.assertNotIn("<animate", mascot)
         for caption in (
-            "Follow one question into six kinds of progress.",
-            "Judgment, search, and checking converge on one reproducible claim.",
+            "One ray for each question you can ask about a faster program. Which matters to your receiver?",
+            "People choose the rules. The card wheel searches for a proof. The telescope checks it.",
             "Trace the claim from the instrument to the receiver.",
-            "Pipeline at sea · Follow the two beads and the ring to read three timestamps.",
+            "Pipeline at sea · The boat gets two readings and one shared timestamp. The ring belongs to both beads.",
             "1 · Winning the product game",
-            "A 2 × 9 solid bar and a flat 9 × 2 beam each score an area of 18, winning scalar-product golf before anyone checks the cargo hatch.",
+            "Fast checks in two units but needs nine for size. Small reverses those costs. Multiply them and both score 18.",
             "2 · Measuring the delivery box",
-            "Down on the harbor quay, Cali checks the sailboat’s square brass-bound delivery crate across both axes: six units wide by six units tall.",
+            "Cali measures the opening. The receiver can spend six units on checking and accept six units of data.",
             "3 · Too tall and too wide",
-            "Fast (2 × 9) juts high above the top rim while Small (9 × 2) bridges across the side walls. Both score 18, and neither fits.",
+            "Fast, drawn here as a round pole, is too tall. Small is too wide. Each misses one limit by three.",
             "4 · Balanced clears every limit",
-            "The square 6 × 6 block has product 36, twice the scalar score, yet settles cleanly inside the delivery crate ready to sail.",
-            "Four shared goals anchor every measurement around one honest claim.",
-            "Visit each workshop with a different measurement question.",
-            "Asymptotic curves meet finite panels across ordered scales.",
+            "Balanced scores 36. It costs twice as much by the product rule and fits the receiver exactly.",
+            "Choose a goal first. Do you need to check a proof or decide whether a device can run it?",
+            "Take one question into each workshop. Start upstairs on the left.",
+            "Try two input sizes. The faster method at the first size can lose at the second.",
             "A tiny change can cross a hard limit.",
             "Zoom past the coarse grid before declaring a tie.",
-            "Read structure, bounds, and four strictly descending stages in order.",
-            "Hold companion channels flat while measuring the target change.",
-            "Match each checked statement to its assumptions.",
-            "Every checked theorem rests inside its explicit axiom cabinet.",
+            "Read the five heights from left to right. Subtract each height from the one before it to find four savings.",
+            "At Gate 3 the front level drops. The back level must stay fixed so you can measure the effect.",
+            "The kernel checks one claim. Its proof can draw on up to three axioms. Match each weight to a rule.",
+            "The colored dots in the book are a key. Count the crystals in the three cabinets to find the proof total.",
         ):
             self.assertIn(caption, visible)
         for draw, keys in (
@@ -689,19 +709,23 @@ class PublicationTests(unittest.TestCase):
         case_titles = [(name, key) for level, name, key in pages.headings(markdown) if level == 4]
         for number, (name, key) in enumerate(case_titles, 1):
             card = atlas.case_dossier_card(name, route=lambda href: "concepts.html" + href)
-            heading = cases.index(f'<h4 id="{key}"')
-            dossier = cases.index(card)
+            heading_pos = cases.index(f'<h4 id="{key}"')
+            dossier_pos = cases.index(card)
             stem = name.replace(".", "-")
-            plate = cases.index(f'<figure class="dossier-plate" id="webp-case-{number}-{stem}">')
-            self.assertLess(heading, dossier)
-            self.assertLess(dossier, plate)
-            self.assertNotIn("<h4", cases[heading + 1:plate])
-            self.assertEqual(cases[cases.index("</h4>", heading) + len("</h4>"):dossier].strip(), "")
+            plate_pos = cases.index(f'<figure class="dossier-plate" id="webp-case-{number}-{stem}">')
+            self.assertLess(heading_pos, dossier_pos)
+            self.assertLess(dossier_pos, plate_pos)
+            self.assertNotIn("<h4", cases[heading_pos + 1:plate_pos])
+            self.assertEqual(cases[cases.index("</h4>", heading_pos) + len("</h4>"):dossier_pos].strip(), "")
         generic = pages.render(markdown)
         article = html.split("<main>", 1)[1].split("</main>", 1)[0]
         generic_main = generic.split("<main>", 1)[1].split("</main>", 1)[0]
         for token in ("<li>", "<blockquote>", "<math ", "<table>", "<pre>", "<tr>", "<th "):
             self.assertGreaterEqual(article.count(token), generic_main.count(token))
+        for gid in atlas.GOAL_IDS:
+            opening = f'<p id="{gid}">'
+            self.assertEqual(article.count(opening), 1, gid)
+            article = article.replace(opening, "<p>", 1)
         cursor = 0
         for line in pages.document(markdown)[1].splitlines():
             if line.startswith(("<h", "<ul>", "<ol>", "</ul>", "</ol>")):

@@ -28,7 +28,7 @@ The five checks cover unit tests and manifest audits, strict type analysis, kern
 
 ## Audit the illustrations
 
-Start with the 28 [story plates](docs/visual-story-ledger.md) in `docs/assets/`. Check each formula against the objects and compare the alt text, caption, visible ledger and Scout entry in each chapter and the portable edition. The 45 reference sheets and 28 plates total 73 JPEG masters at 1248 × 832 pixels.
+Start with the 28 [story plates](docs/visual-story-ledger.md) in `docs/assets/`. Check each formula against the objects and compare the alt text, caption, expandable `<details class="math-ledger">` ledger and Scout entry in each chapter and the portable edition. The 45 reference sheets and 28 plates total 73 JPEG masters at 1248 × 832 pixels.
 
 - Compare Cali’s proportions with [Cali](models/README.md) and the grip with each of the 18 [instruments](instruments/README.md).
 - Match the eight [drawings](drawings/README.md) to their physical counterparts. Count the archive shelves independently of the miniature dots.
@@ -43,7 +43,7 @@ Check the prism, lighthouse, atelier, cliff, calipers and balance chapter icons 
 
 Drag the brass budget corner, inspect a candidate, place a custom point and compare all five presets under each lens. Send a sound claim, inject each fault and lower the receiver cap. Drag both scaling cutoffs through the crossover and inspect the three-way tie at 128. Compare both views of all four loupe fixtures, changing the grid and nudging across a midpoint. Step through the waterfall, induce companion drift, switch charts and reverse the count and price order at a fixed stage. Read each of the five Yukon previews, change the scalar objectives and check that marking evidence leaves the manifest findings intact.
 
-Enable reduced motion and repeat the packet and drag checks. Print preview all six chapters with Cali open and tucked. Disable JavaScript, reload both editions offline and check continuous reading, visible initial results, diagrams and manifest text. Compare equations and column headers with the book.
+Enable reduced motion and repeat the packet and drag checks. Print preview all six chapters with Cali open and tucked. Disable JavaScript, reload both editions offline and check continuous reading, visible initial results and diagrams. Expand the count diagram and raw manifest with their `<details>` controls and check both in print preview. Compare equations and column headers with the book.
 
 ## Writing for the compiler
 
